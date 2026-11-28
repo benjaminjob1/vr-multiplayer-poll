@@ -36,22 +36,93 @@
           <span class="chip hot">🗓 <span data-session-date>Sunday</span></span>
           <span class="chip">🕙 10:00 UK start</span>
         </div>
-        <p class="hero-intro">For Ben. Swap the picks for next week — the Vote, Games and WhatsApp fallback pages update to match.</p>
+        <p class="hero-intro">For Ben. Swap the picks for next week — the Vote, Games and WhatsApp fallback pages update to match, for everyone.</p>
         <nav class="site-nav" id="site-nav" aria-label="Pages"></nav>
       </header>
 
+      <!-- Passcode -->
+      <section class="card" aria-labelledby="pass-title" id="pass-card">
+        <span class="kicker">Manage access</span>
+        <div class="card-head" style="margin-top:4px;">
+          <h2 id="pass-title">Unlock Manage</h2>
+        </div>
+        <p class="card-sub" id="pass-sub">Loading…</p>
+        <form class="req-form" id="pass-form">
+          <div>
+            <label for="pass-input">Passcode</label>
+            <input id="pass-input" type="password" required minlength="4" maxlength="128" autocomplete="current-password" placeholder="Enter your passcode" />
+          </div>
+          <div id="pass-confirm-wrap" hidden>
+            <label for="pass-confirm">Confirm passcode</label>
+            <input id="pass-confirm" type="password" minlength="4" maxlength="128" autocomplete="new-password" placeholder="Type it again" />
+          </div>
+          <div class="vote-actions">
+            <button class="btn-vote" type="submit" id="pass-submit">Unlock</button>
+            <button class="btn-ghost" type="button" id="pass-lock" hidden>Lock</button>
+          </div>
+        </form>
+        <p class="manage-note" id="pass-note">Viewing results and requests below doesn't need the passcode — only changing things does. The passcode is set once, on first use, and unlocks this browser for 12 hours.</p>
+      </section>
+
+      <!-- Shared results (read-only, no passcode needed) -->
+      <section class="card" aria-labelledby="results-title">
+        <span class="kicker">This week</span>
+        <div class="card-head" style="margin-top:4px;">
+          <h2 id="results-title">Shared results</h2>
+        </div>
+        <p class="card-sub">Live for the whole group.</p>
+        <div id="results-body"></div>
+      </section>
+
+      <!-- Edit this week's games -->
       <section class="card" aria-labelledby="edit-title">
         <span class="kicker">Next week</span>
         <div class="card-head" style="margin-top:4px;">
           <h2 id="edit-title">Change the games</h2>
         </div>
-        <p class="card-sub">Edit a game's poll line, short label, details and store links. Changes save on this device as you type, and apply to the Vote, Games and Fallback pages.</p>
+        <p class="card-sub">Edit a game's poll line, short label, details and store links. Press Save to update the poll for everyone.</p>
+        <div id="manage-locked" class="locked-note">🔒 Unlock Manage above to change anything.</div>
         <div id="game-edit-list"></div>
         <div class="edit-actions">
           <button class="btn-add" id="btn-add-game" type="button">+ Add a game</button>
           <button class="btn-reset" id="btn-reset-games" type="button">Reset to defaults</button>
+          <button class="btn-vote" id="btn-save-games" type="button">Save changes for everyone</button>
         </div>
-        <p class="manage-note">Note: changes are saved on this device only. There is no shared backend, so edits made here do not change the games on anyone else's phone.</p>
+        <p class="manage-note">Changes save to the shared poll — the Vote, Games and Fallback pages update for everyone straight away.</p>
+      </section>
+
+      <!-- Next week's draft -->
+      <section class="card" aria-labelledby="draft-title">
+        <span class="kicker">Next week</span>
+        <div class="card-head" style="margin-top:4px;">
+          <h2 id="draft-title">Next week's draft</h2>
+        </div>
+        <p class="card-sub">When Sunday rolls over, the new week starts with these games. Approved requests land here automatically.</p>
+        <ul class="req-list" id="draft-list"></ul>
+        <p class="result-empty" id="draft-empty">No draft yet — next week will start with this week's games.</p>
+        <div class="edit-actions">
+          <button class="btn-add" id="btn-draft-current" type="button">Use this week's games as next week's</button>
+        </div>
+      </section>
+
+      <!-- Requests -->
+      <section class="card" aria-labelledby="req-title">
+        <span class="kicker">Requests</span>
+        <div class="card-head" style="margin-top:4px;">
+          <h2 id="req-title">Game requests</h2>
+        </div>
+        <p class="card-sub">Approve a request and it joins next week's draft. Decline it and it is marked not picked.</p>
+        <ul class="req-list" id="req-list"></ul>
+        <p class="result-empty" id="req-empty">No requests yet.</p>
+      </section>
+
+      <!-- Past weeks -->
+      <section class="card" aria-labelledby="past-title" id="past-card" hidden>
+        <span class="kicker">History</span>
+        <div class="card-head" style="margin-top:4px;">
+          <h2 id="past-title">Past weeks</h2>
+        </div>
+        <ul class="req-list" id="past-list"></ul>
       </section>
 
       <section class="card" aria-labelledby="session-title">
@@ -72,14 +143,114 @@
     <script>
       (function () {
         "use strict";
-        var games = VRPoll.loadGames();
+        var TOKEN_KEY = "vrpoll.manage.token.v1";
+        var state = null;
+        var games = VRPoll.cloneGames(VRPoll.DEFAULT_GAMES);
+        var draft = null;
+        var requests = [];
+        var unlocked = false;
+        var passcodeSet = false;
+        var token = null;
+        try { token = sessionStorage.getItem(TOKEN_KEY); } catch (e) {}
+
         VRPoll.setSessionDate();
         VRPoll.renderNav("manage");
 
+        var passForm = document.getElementById("pass-form");
+        var passInput = document.getElementById("pass-input");
+        var passConfirmWrap = document.getElementById("pass-confirm-wrap");
+        var passConfirm = document.getElementById("pass-confirm");
+        var passSubmit = document.getElementById("pass-submit");
+        var passLock = document.getElementById("pass-lock");
+        var passSub = document.getElementById("pass-sub");
+
+        function saveToken(t) {
+          token = t;
+          try { sessionStorage.setItem(TOKEN_KEY, t); } catch (e) {}
+        }
+        function clearToken() {
+          token = null;
+          try { sessionStorage.removeItem(TOKEN_KEY); } catch (e) {}
+        }
+
+        function setUnlocked(u) {
+          unlocked = u;
+          passLock.hidden = !u;
+          passForm.hidden = u;
+          document.getElementById("manage-locked").hidden = u;
+          document.querySelectorAll("#game-edit-list input, #game-edit-list textarea, #game-edit-list button").forEach(function (el) {
+            el.disabled = !u;
+          });
+          ["btn-add-game", "btn-reset-games", "btn-save-games", "btn-draft-current"].forEach(function (id) {
+            document.getElementById(id).disabled = !u;
+          });
+          document.querySelectorAll("#req-list button").forEach(function (el) {
+            el.disabled = !u;
+          });
+          if (u) loadPastWeeks();
+          else document.getElementById("past-card").hidden = true;
+        }
+
+        function renderPassForm() {
+          if (!passcodeSet) {
+            passSub.textContent = "No passcode is set yet. Choose one now — it protects Manage for everyone, and you'll need it every time you unlock it.";
+            passSubmit.textContent = "Set passcode";
+            passConfirmWrap.hidden = false;
+            passConfirm.required = true;
+          } else if (unlocked) {
+            passSub.textContent = "Manage is unlocked in this browser for now.";
+          } else {
+            passSub.textContent = "Enter the Manage passcode to change the poll, approve requests, or set next week's games.";
+            passSubmit.textContent = "Unlock";
+            passConfirmWrap.hidden = true;
+            passConfirm.required = false;
+          }
+        }
+
+        passForm.addEventListener("submit", function (e) {
+          e.preventDefault();
+          var pw = passInput.value;
+          if (!passcodeSet) {
+            if (pw.length < 4) { VRPoll.toast("Pick a passcode of at least 4 characters"); return; }
+            if (pw !== passConfirm.value) { VRPoll.toast("The two passcodes don't match"); return; }
+            passSubmit.disabled = true;
+            VRPoll.manageCall("setup", { passcode: pw }).then(function (data) {
+              passSubmit.disabled = false;
+              saveToken(data.token);
+              passcodeSet = true;
+              passInput.value = "";
+              passConfirm.value = "";
+              setUnlocked(true);
+              renderPassForm();
+              VRPoll.toast("Passcode set — Manage is unlocked ✓");
+            }).catch(function (err) {
+              passSubmit.disabled = false;
+              VRPoll.toast(err && err.message === "passcode-already-set" ? "A passcode is already set — unlock with it instead" : "Couldn't set the passcode — try again");
+            });
+          } else {
+            passSubmit.disabled = true;
+            VRPoll.manageCall("verify", { passcode: pw }).then(function (data) {
+              passSubmit.disabled = false;
+              saveToken(data.token);
+              passInput.value = "";
+              setUnlocked(true);
+              renderPassForm();
+              VRPoll.toast("Unlocked ✓");
+            }).catch(function () {
+              passSubmit.disabled = false;
+              VRPoll.toast("Wrong passcode — try again");
+            });
+          }
+        });
+        passLock.addEventListener("click", function () {
+          clearToken();
+          setUnlocked(false);
+          renderPassForm();
+          VRPoll.toast("Manage locked");
+        });
+
+        /* ---------- Editor (this week's games) ---------- */
         var editList = document.getElementById("game-edit-list");
-
-        function save() { VRPoll.saveGames(games); }
-
         function renderEditor() {
           editList.innerHTML = "";
           games.forEach(function (g, i) {
@@ -98,7 +269,6 @@
             rm.addEventListener("click", function () {
               if (games.length <= 1) { VRPoll.toast("A poll needs at least one option"); return; }
               games.splice(i, 1);
-              save();
               renderEditor();
             });
             top.appendChild(title);
@@ -111,7 +281,7 @@
               var inp = isTextarea ? document.createElement("textarea") : document.createElement("input");
               if (!isTextarea) inp.type = "text";
               inp.value = value || "";
-              inp.addEventListener("input", function () { onInput(inp.value); save(); });
+              inp.addEventListener("input", function () { onInput(inp.value); });
               wrap.appendChild(l);
               wrap.appendChild(inp);
             }
@@ -133,13 +303,13 @@
               lab.placeholder = "Label, e.g. Steam";
               lab.value = l.label || "";
               lab.setAttribute("aria-label", "Link label");
-              lab.addEventListener("input", function () { games[i].links[j].label = lab.value; save(); });
+              lab.addEventListener("input", function () { games[i].links[j].label = lab.value; });
               var url = document.createElement("input");
               url.type = "url";
               url.placeholder = "https://…";
               url.value = l.url || "";
               url.setAttribute("aria-label", "Link URL");
-              url.addEventListener("input", function () { games[i].links[j].url = url.value; save(); });
+              url.addEventListener("input", function () { games[i].links[j].url = url.value; });
               var del = document.createElement("button");
               del.type = "button";
               del.className = "btn-remove";
@@ -147,7 +317,6 @@
               del.setAttribute("aria-label", "Remove link");
               del.addEventListener("click", function () {
                 games[i].links.splice(j, 1);
-                save();
                 renderEditor();
               });
               row.appendChild(lab);
@@ -162,31 +331,226 @@
             addLink.addEventListener("click", function () {
               games[i].links = games[i].links || [];
               games[i].links.push({ label: "", url: "" });
-              save();
               renderEditor();
             });
             linksWrap.appendChild(addLink);
             wrap.appendChild(linksWrap);
-
             editList.appendChild(wrap);
           });
+          setUnlocked(unlocked);
         }
 
         document.getElementById("btn-add-game").addEventListener("click", function () {
           games.push({ line: "", tag: "", blurb: "", links: [] });
-          save();
           renderEditor();
-          var inputs = editList.querySelectorAll("input");
-          var last = inputs[inputs.length - 1];
-          if (last) last.focus();
         });
         document.getElementById("btn-reset-games").addEventListener("click", function () {
-          games = VRPoll.resetGames();
+          games = VRPoll.cloneGames(VRPoll.DEFAULT_GAMES);
           renderEditor();
-          VRPoll.toast("Games reset to this week's picks");
+          VRPoll.toast("Games reset to this week's picks — press Save to apply");
+        });
+        document.getElementById("btn-save-games").addEventListener("click", function () {
+          var btn = document.getElementById("btn-save-games");
+          btn.disabled = true;
+          VRPoll.manageCall("set-games", { games: games }, token).then(function () {
+            btn.disabled = false;
+            VRPoll.toast("Saved — the poll is updated for everyone ✓");
+            refreshState();
+          }).catch(function (err) {
+            btn.disabled = false;
+            VRPoll.toast(err && err.message === "unauthorised" ? "Unlock Manage first" : "Save didn't work — try again");
+          });
         });
 
-        renderEditor();
+        /* ---------- Next-week draft ---------- */
+        function renderDraft() {
+          var list = document.getElementById("draft-list");
+          var empty = document.getElementById("draft-empty");
+          list.innerHTML = "";
+          var d = draft || [];
+          empty.hidden = d.length > 0;
+          d.forEach(function (g, i) {
+            var li = document.createElement("li");
+            li.className = "req-item";
+            var strong = document.createElement("strong");
+            strong.textContent = g.line || "(unnamed game)";
+            li.appendChild(strong);
+            if (g.tag) {
+              var p = document.createElement("p");
+              p.textContent = g.tag;
+              li.appendChild(p);
+            }
+            var actions = document.createElement("div");
+            actions.className = "req-actions";
+            var rm = document.createElement("button");
+            rm.type = "button";
+            rm.className = "btn-remove";
+            rm.textContent = "Remove from draft";
+            rm.disabled = !unlocked;
+            rm.addEventListener("click", function () {
+              var next = draft.slice();
+              next.splice(i, 1);
+              saveDraft(next);
+            });
+            actions.appendChild(rm);
+            li.appendChild(actions);
+            list.appendChild(li);
+          });
+        }
+        function saveDraft(next) {
+          VRPoll.manageCall("set-next-week", { games: next }, token).then(function () {
+            draft = next;
+            renderDraft();
+            VRPoll.toast("Next week's draft saved ✓");
+          }).catch(function () {
+            VRPoll.toast("Draft didn't save — try again");
+          });
+        }
+        document.getElementById("btn-draft-current").addEventListener("click", function () {
+          saveDraft(VRPoll.cloneGames(games));
+        });
+
+        /* ---------- Requests ---------- */
+        var STATUS_LABELS = {
+          "pending": "Pending",
+          "approved": "Approved for next week ✓",
+          "not-picked": "Not picked this time"
+        };
+        function renderRequests() {
+          var list = document.getElementById("req-list");
+          var empty = document.getElementById("req-empty");
+          list.innerHTML = "";
+          empty.hidden = requests.length > 0;
+          requests.forEach(function (r) {
+            var li = document.createElement("li");
+            li.className = "req-item";
+            var head = document.createElement("div");
+            head.className = "req-head";
+            var strong = document.createElement("strong");
+            strong.textContent = r.name;
+            head.appendChild(strong);
+            var badge = document.createElement("span");
+            badge.className = "status-badge status-" + (r.status || "pending");
+            badge.textContent = STATUS_LABELS[r.status] || "Pending";
+            head.appendChild(badge);
+            li.appendChild(head);
+            if (r.why) {
+              var p = document.createElement("p");
+              p.textContent = r.why;
+              li.appendChild(p);
+            }
+            if (r.link) {
+              var a = document.createElement("a");
+              a.href = r.link;
+              a.target = "_blank";
+              a.rel = "noopener";
+              a.textContent = r.link;
+              li.appendChild(a);
+            }
+            var meta = document.createElement("div");
+            meta.className = "req-meta";
+            meta.textContent = r.by ? "Suggested by " + r.by : "Suggested in the group";
+            li.appendChild(meta);
+            var actions = document.createElement("div");
+            actions.className = "req-actions";
+            var okBtn = document.createElement("button");
+            okBtn.type = "button";
+            okBtn.className = "btn-copy";
+            okBtn.textContent = "Approve for next week";
+            okBtn.disabled = !unlocked || r.status === "approved";
+            okBtn.addEventListener("click", function () {
+              VRPoll.manageCall("approve-request", { id: r.id }, token).then(function (data) {
+                VRPoll.toast("Approved — added to next week's draft ✓");
+                refreshState();
+              }).catch(function () { VRPoll.toast("Approval didn't work — try again"); });
+            });
+            var noBtn = document.createElement("button");
+            noBtn.type = "button";
+            noBtn.className = "btn-remove";
+            noBtn.textContent = "Not picked";
+            noBtn.disabled = !unlocked || r.status === "not-picked";
+            noBtn.addEventListener("click", function () {
+              VRPoll.manageCall("reject-request", { id: r.id }, token).then(function () {
+                VRPoll.toast("Marked as not picked");
+                refreshState();
+              }).catch(function () { VRPoll.toast("That didn't work — try again"); });
+            });
+            actions.appendChild(okBtn);
+            actions.appendChild(noBtn);
+            li.appendChild(actions);
+            list.appendChild(li);
+          });
+        }
+
+        /* ---------- Past weeks ---------- */
+        function loadPastWeeks() {
+          if (!token) return;
+          VRPoll.getManageWeeks(token).then(function (data) {
+            var list = document.getElementById("past-list");
+            list.innerHTML = "";
+            var weeks = (data.weeks || []).filter(function (w) { return w.week !== (state && state.week); });
+            document.getElementById("past-card").hidden = weeks.length === 0;
+            weeks.forEach(function (w) {
+              var li = document.createElement("li");
+              li.className = "req-item";
+              var strong = document.createElement("strong");
+              strong.textContent = "Sunday " + w.dateStr;
+              li.appendChild(strong);
+              var p = document.createElement("p");
+              p.textContent = w.results.summary + " · " + w.results.voters + (w.results.voters === 1 ? " voter" : " voters");
+              li.appendChild(p);
+              list.appendChild(li);
+            });
+          }).catch(function () {
+            // Token may have expired; lock again.
+            clearToken();
+            setUnlocked(false);
+            renderPassForm();
+          });
+        }
+
+        /* ---------- Load ---------- */
+        function refreshState() {
+          return VRPoll.fetchState().then(function (s) {
+            applyState(s);
+          }).catch(function () {
+            VRPoll.toast("Couldn't reach the shared poll — try reloading");
+          });
+        }
+        function applyState(s) {
+          state = s;
+          passcodeSet = !!s.passcodeSet;
+          games = VRPoll.cloneGames(s.games && s.games.length ? s.games : VRPoll.DEFAULT_GAMES);
+          draft = s.nextWeekDraft || null;
+          requests = s.requests || [];
+          if (s.dateStr) {
+            document.querySelectorAll("[data-session-date]").forEach(function (el) {
+              el.textContent = "Sunday " + s.dateStr;
+            });
+          }
+          if (s.poll2Question) {
+            document.querySelectorAll("[data-poll2-question]").forEach(function (el) {
+              el.textContent = s.poll2Question;
+            });
+          }
+          VRPoll.renderResultsBars(document.getElementById("results-body"), s.results, s.myVote);
+          renderEditor();
+          renderDraft();
+          renderRequests();
+          renderPassForm();
+        }
+
+        // If a token is already saved, check it still works.
+        if (token) {
+          VRPoll.getManageWeeks(token).then(function () {
+            setUnlocked(true);
+          }).catch(function () {
+            clearToken();
+            setUnlocked(false);
+          });
+        }
+        setUnlocked(false);
+        refreshState();
       })();
     </script>
   </body>

@@ -1,14 +1,13 @@
 /* Sunday VR Poll — shared data and helpers.
-   Loaded by every page. Games and requests are stored in localStorage,
-   so edits on the Manage page show up on the Vote, Games and Fallback
-   pages on the same device/browser. There is no backend: nothing here
-   is shared across different people's phones. */
+   Loaded by every page. The shared truth lives in the Vercel Blob store
+   behind /api/state (see api/ and lib/state.js); localStorage is only a
+   cache and a home for this device's random voter id. Pages must fetch
+   shared state on load and say so plainly if it cannot be reached. */
 (function () {
   "use strict";
 
-  var GAMES_KEY = "vrpoll.games.v1";
-  var REQUESTS_KEY = "vrpoll.requests.v1";
-  var VOTE_KEY = "vrpoll.vote.v1";
+  var DEVICE_KEY = "vrpoll.device.v1";
+  var STATE_CACHE_KEY = "vrpoll.state.cache.v1";
 
   var DEFAULT_GAMES = [
     {
@@ -55,9 +54,7 @@
     return "🎯 Sunday VR - playing " + info.when + ", " + info.dateStr + "?";
   }
 
-  /* ---------- Storage ---------- */
-  /* localStorage with an in-memory fallback, so the pages still work
-     in-session where localStorage is unavailable (private mode, file://). */
+  /* ---------- Storage (cache + device id only) ---------- */
   var memStore = {};
   function lsGet(key) {
     try { return localStorage.getItem(key); } catch (e) { return key in memStore ? memStore[key] : null; }
@@ -65,11 +62,17 @@
   function lsSet(key, value) {
     try { localStorage.setItem(key, value); } catch (e) { memStore[key] = value; }
   }
-  function lsRemove(key) {
-    try { localStorage.removeItem(key); } catch (e) { delete memStore[key]; }
+  function getDeviceId() {
+    var id = lsGet(DEVICE_KEY);
+    if (id) return id;
+    var chars = "abcdefghijklmnopqrstuvwxyz0123456789";
+    var out = "d-";
+    for (var i = 0; i < 20; i++) out += chars[Math.floor(Math.random() * chars.length)];
+    lsSet(DEVICE_KEY, out);
+    return out;
   }
   function cloneGames(list) {
-    return list.map(function (g) {
+    return (list || []).map(function (g) {
       return {
         line: g.line || "",
         tag: g.tag || "",
@@ -78,44 +81,70 @@
       };
     });
   }
-  function loadGames() {
+
+  /* ---------- Shared state API ---------- */
+  function cachedState() {
     try {
-      var raw = lsGet(GAMES_KEY);
-      if (!raw) return cloneGames(DEFAULT_GAMES);
-      var parsed = JSON.parse(raw);
-      if (!Array.isArray(parsed) || !parsed.length) return cloneGames(DEFAULT_GAMES);
-      return cloneGames(parsed);
-    } catch (e) { return cloneGames(DEFAULT_GAMES); }
-  }
-  function saveGames(games) {
-    lsSet(GAMES_KEY, JSON.stringify(cloneGames(games)));
-  }
-  function resetGames() {
-    var games = cloneGames(DEFAULT_GAMES);
-    saveGames(games);
-    return games;
-  }
-  function loadRequests() {
-    try {
-      var parsed = JSON.parse(lsGet(REQUESTS_KEY) || "[]");
-      return Array.isArray(parsed) ? parsed : [];
-    } catch (e) { return []; }
-  }
-  function saveRequests(reqs) {
-    lsSet(REQUESTS_KEY, JSON.stringify(reqs));
-  }
-  function loadVote() {
-    try {
-      var parsed = JSON.parse(lsGet(VOTE_KEY) || "null");
-      if (parsed && Array.isArray(parsed.games) && typeof parsed.attendance === "string") return parsed;
+      var parsed = JSON.parse(lsGet(STATE_CACHE_KEY) || "null");
+      if (parsed && Array.isArray(parsed.games)) return parsed;
     } catch (e) {}
     return null;
   }
-  function saveVote(vote) {
-    lsSet(VOTE_KEY, JSON.stringify(vote));
+  function cacheState(state) {
+    try { lsSet(STATE_CACHE_KEY, JSON.stringify(state)); } catch (e) {}
   }
-  function clearVote() {
-    lsRemove(VOTE_KEY);
+  function fetchState() {
+    var url = "/api/state?deviceId=" + encodeURIComponent(getDeviceId());
+    return fetch(url, { headers: { Accept: "application/json" } }).then(function (r) {
+      if (!r.ok) throw new Error("state " + r.status);
+      return r.json();
+    }).then(function (state) {
+      cacheState(state);
+      return state;
+    });
+  }
+  function postJson(path, body) {
+    return fetch(path, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify(body || {})
+    }).then(function (r) {
+      return r.json().then(function (data) {
+        if (!r.ok) {
+          var err = new Error(data && data.error ? data.error : "request failed");
+          err.status = r.status;
+          err.data = data;
+          throw err;
+        }
+        return data;
+      });
+    });
+  }
+  function submitVote(games, attendance) {
+    return postJson("/api/vote", { deviceId: getDeviceId(), games: games, attendance: attendance });
+  }
+  function submitRequest(req) {
+    return postJson("/api/request", req);
+  }
+  function manageCall(action, body, token) {
+    var payload = Object.assign({ action: action }, body || {});
+    if (token) payload.token = token;
+    return postJson("/api/manage", payload);
+  }
+  function getManageWeeks(token) {
+    return fetch("/api/manage?weeks=1", {
+      headers: { Accept: "application/json", Authorization: "Bearer " + token }
+    }).then(function (r) {
+      return r.json().then(function (data) {
+        if (!r.ok) throw new Error(data && data.error ? data.error : "request failed");
+        return data;
+      });
+    });
+  }
+  function isVotingOpen(state) {
+    if (!state) return true;
+    if (typeof state.votingOpen === "boolean") return state.votingOpen;
+    return true;
   }
 
   /* ---------- Toast + clipboard ---------- */
@@ -254,27 +283,84 @@
     render();
   }
 
+  /* ---------- Shared results bars ---------- */
+  function renderResultsBars(container, results, myVote) {
+    if (!container) return;
+    container.innerHTML = "";
+    if (!results) return;
+    var voters = results.voters || 0;
+    function barRow(label, count) {
+      var row = document.createElement("div");
+      row.className = "result-bar-row";
+      var top = document.createElement("div");
+      top.className = "result-bar-top";
+      var lab = document.createElement("span");
+      lab.textContent = label;
+      var cnt = document.createElement("span");
+      cnt.className = "result-bar-count";
+      cnt.textContent = count + (count === 1 ? " vote" : " votes");
+      top.appendChild(lab);
+      top.appendChild(cnt);
+      var track = document.createElement("div");
+      track.className = "result-bar-track";
+      var fill = document.createElement("div");
+      fill.className = "result-bar-fill";
+      fill.style.width = (voters ? Math.round((count / voters) * 100) : 0) + "%";
+      track.appendChild(fill);
+      row.appendChild(top);
+      row.appendChild(track);
+      return row;
+    }
+    var gamesTitle = document.createElement("div");
+    gamesTitle.className = "result-bar-group-title";
+    gamesTitle.textContent = "🎮 What VR game?";
+    container.appendChild(gamesTitle);
+    (results.games || []).forEach(function (g) {
+      container.appendChild(barRow(g.line, g.count));
+    });
+    var attTitle = document.createElement("div");
+    attTitle.className = "result-bar-group-title";
+    attTitle.textContent = "🎯 Playing Sunday?";
+    container.appendChild(attTitle);
+    ATTENDANCE.forEach(function (a) {
+      container.appendChild(barRow(a, (results.attendance || {})[a] || 0));
+    });
+    var summary = document.createElement("p");
+    summary.className = "result-summary";
+    summary.textContent = voters
+      ? results.summary + " · " + voters + (voters === 1 ? " voter" : " voters") + " so far"
+      : "No votes yet — be the first.";
+    container.appendChild(summary);
+    if (myVote) {
+      var mine = document.createElement("p");
+      mine.className = "result-mine";
+      mine.textContent = "Your vote: " + myVote.games.join(", ") + " · " + myVote.attendance;
+      container.appendChild(mine);
+    }
+  }
+
   window.VRPoll = {
     DEFAULT_GAMES: DEFAULT_GAMES,
     ATTENDANCE: ATTENDANCE,
     POLL1_QUESTION: POLL1_QUESTION,
     nextSundayInfo: nextSundayInfo,
     poll2Question: poll2Question,
-    loadGames: loadGames,
-    saveGames: saveGames,
-    resetGames: resetGames,
     cloneGames: cloneGames,
-    loadRequests: loadRequests,
-    saveRequests: saveRequests,
-    loadVote: loadVote,
-    saveVote: saveVote,
-    clearVote: clearVote,
+    getDeviceId: getDeviceId,
+    cachedState: cachedState,
+    fetchState: fetchState,
+    submitVote: submitVote,
+    submitRequest: submitRequest,
+    manageCall: manageCall,
+    getManageWeeks: getManageWeeks,
+    isVotingOpen: isVotingOpen,
     toast: toast,
     copyText: copyText,
     emojiOf: emojiOf,
     nameOf: nameOf,
     setSessionDate: setSessionDate,
     renderNav: renderNav,
-    renderCards: renderCards
+    renderCards: renderCards,
+    renderResultsBars: renderResultsBars
   };
 })();

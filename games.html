@@ -53,7 +53,8 @@
         <div class="card-head" style="margin-top:4px;">
           <h2 id="request-title">Request a game</h2>
         </div>
-        <p class="card-sub">Suggest a game for a future Sunday. Requests are saved on this device only — copy one into WhatsApp so the whole group sees it.</p>
+        <p class="card-sub">Suggest a game for a future Sunday. Everyone in the group sees the requests here, and Ben picks the ones that go into next week's poll.</p>
+        <div id="req-offline" class="offline-note" hidden>Couldn’t reach the shared list — requests can’t be added or seen right now.</div>
         <form class="req-form" id="req-form">
           <div>
             <label for="req-name">Game name</label>
@@ -76,7 +77,7 @@
           </div>
         </form>
         <ul class="req-list" id="req-list"></ul>
-        <p class="result-empty" id="req-empty">No requests yet on this device.</p>
+        <p class="result-empty" id="req-empty">No requests yet — be the first to suggest one.</p>
       </section>
 
       <footer>Sunday VR · VR Multiplayer group · Sundays, 10:00 UK</footer>
@@ -90,11 +91,19 @@
         "use strict";
         VRPoll.setSessionDate();
         VRPoll.renderNav("games");
-        VRPoll.renderCards(document.getElementById("game-list"), VRPoll.loadGames());
 
         var form = document.getElementById("req-form");
         var list = document.getElementById("req-list");
         var empty = document.getElementById("req-empty");
+        var offlineNote = document.getElementById("req-offline");
+        var requests = [];
+        var online = true;
+
+        var STATUS_LABELS = {
+          "pending": "Pending",
+          "approved": "Approved for next week ✓",
+          "not-picked": "Not picked this time"
+        };
 
         function requestText(r) {
           var t = "🎮 Game request: " + r.name;
@@ -105,15 +114,21 @@
         }
 
         function renderRequests() {
-          var reqs = VRPoll.loadRequests();
           list.innerHTML = "";
-          empty.hidden = reqs.length > 0;
-          reqs.forEach(function (r, i) {
+          empty.hidden = requests.length > 0;
+          requests.forEach(function (r) {
             var li = document.createElement("li");
             li.className = "req-item";
+            var head = document.createElement("div");
+            head.className = "req-head";
             var strong = document.createElement("strong");
             strong.textContent = r.name;
-            li.appendChild(strong);
+            head.appendChild(strong);
+            var badge = document.createElement("span");
+            badge.className = "status-badge status-" + (r.status || "pending");
+            badge.textContent = STATUS_LABELS[r.status] || "Pending";
+            head.appendChild(badge);
+            li.appendChild(head);
             if (r.why) {
               var p = document.createElement("p");
               p.textContent = r.why;
@@ -138,42 +153,57 @@
             copyBtn.className = "btn-copy";
             copyBtn.textContent = "Copy request for WhatsApp";
             copyBtn.addEventListener("click", function () { VRPoll.copyText(requestText(r), copyBtn); });
-            var rmBtn = document.createElement("button");
-            rmBtn.type = "button";
-            rmBtn.className = "btn-remove";
-            rmBtn.textContent = "Remove";
-            rmBtn.addEventListener("click", function () {
-              var reqs2 = VRPoll.loadRequests();
-              reqs2.splice(i, 1);
-              VRPoll.saveRequests(reqs2);
-              renderRequests();
-            });
             actions.appendChild(copyBtn);
-            actions.appendChild(rmBtn);
             li.appendChild(actions);
             list.appendChild(li);
           });
         }
 
+        function applyState(s, isOffline) {
+          online = !isOffline;
+          offlineNote.hidden = online;
+          VRPoll.renderCards(document.getElementById("game-list"), VRPoll.cloneGames(s.games));
+          requests = s.requests || [];
+          renderRequests();
+          if (s.dateStr) {
+            document.querySelectorAll("[data-session-date]").forEach(function (el) {
+              el.textContent = "Sunday " + s.dateStr;
+            });
+          }
+        }
+
         form.addEventListener("submit", function (e) {
           e.preventDefault();
+          if (!online) { VRPoll.toast("Can't add a request right now — the shared list is unreachable"); return; }
           var name = document.getElementById("req-name").value.trim();
           if (!name) { VRPoll.toast("Give the game a name first"); return; }
-          var reqs = VRPoll.loadRequests();
-          reqs.unshift({
+          var btn = form.querySelector("button[type=submit]");
+          btn.disabled = true;
+          VRPoll.submitRequest({
             name: name,
             link: document.getElementById("req-link").value.trim(),
             why: document.getElementById("req-why").value.trim(),
-            by: document.getElementById("req-by").value.trim(),
-            when: new Date().toISOString()
+            by: document.getElementById("req-by").value.trim()
+          }).then(function (data) {
+            btn.disabled = false;
+            requests.unshift(data.request);
+            form.reset();
+            renderRequests();
+            VRPoll.toast("Request added ✓");
+          }).catch(function () {
+            btn.disabled = false;
+            VRPoll.toast("Request didn't save — try again");
           });
-          VRPoll.saveRequests(reqs);
-          form.reset();
-          renderRequests();
-          VRPoll.toast("Request added ✓");
         });
 
-        renderRequests();
+        VRPoll.renderCards(document.getElementById("game-list"), VRPoll.DEFAULT_GAMES);
+        VRPoll.fetchState().then(function (s) {
+          applyState(s, false);
+        }).catch(function () {
+          var cached = VRPoll.cachedState();
+          if (cached) applyState(cached, true);
+          else offlineNote.hidden = false;
+        });
       })();
     </script>
   </body>

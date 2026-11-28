@@ -49,38 +49,43 @@
         <div class="card-head" style="margin-top:4px;">
           <h2 id="vote-title">One poll, both questions</h2>
         </div>
-        <p class="card-sub">Answer both questions here on this page — no other site, no account, no sign-up.</p>
+        <p class="card-sub">Answer both questions here on this page — no other site, no account, no sign-up. Everyone in the group sees the same results.</p>
 
-        <div class="poll-block">
-          <div class="poll-q" id="vote-q1">🎮 What VR game?</div>
-          <div class="poll-mode">Multiple answers — tap everything you'd play</div>
-          <div class="vote-options" id="vote-options-1" role="group" aria-label="Choose VR games"></div>
-        </div>
+        <div id="vote-loading" class="result-empty">Loading the shared poll…</div>
+        <div id="vote-offline" class="offline-note" hidden>Couldn’t reach the shared poll — showing the last saved copy, which may be out of date. Voting is paused until it’s back.</div>
 
-        <div class="poll-block">
-          <div class="poll-q" id="vote-q2" data-poll2-question>🎯 Sunday VR</div>
-          <div class="poll-mode">Single answer — tap one</div>
-          <div class="vote-options single" id="vote-options-2" role="radiogroup" aria-label="Are you playing Sunday?"></div>
-        </div>
+        <div id="vote-body" hidden>
+          <div class="poll-block">
+            <div class="poll-q" id="vote-q1">🎮 What VR game?</div>
+            <div class="poll-mode">Multiple answers — tap everything you'd play</div>
+            <div class="vote-options" id="vote-options-1" role="group" aria-label="Choose VR games"></div>
+          </div>
 
-        <div class="vote-actions">
-          <button class="btn-vote" id="btn-vote" type="button">Vote</button>
-          <button class="btn-ghost" id="btn-change-vote" type="button" hidden>Change my vote</button>
+          <div class="poll-block">
+            <div class="poll-q" id="vote-q2" data-poll2-question>🎯 Sunday VR</div>
+            <div class="poll-mode">Single answer — tap one</div>
+            <div class="vote-options single" id="vote-options-2" role="radiogroup" aria-label="Are you playing Sunday?"></div>
+          </div>
+
+          <div class="vote-actions">
+            <button class="btn-vote" id="btn-vote" type="button">Vote</button>
+            <button class="btn-ghost" id="btn-change-vote" type="button" hidden>Change my vote</button>
+          </div>
+          <div class="vote-status" id="vote-status" role="status" aria-live="polite">
+            <strong>Vote recorded ✓</strong>
+            <span id="vote-summary"></span>
+          </div>
+          <p class="vote-note" id="vote-note">One vote per device — you can change it any time before Sunday 10:00 UK.</p>
         </div>
-        <div class="vote-status" id="vote-status" role="status" aria-live="polite">
-          <strong>Vote recorded ✓</strong>
-          <span id="vote-summary"></span>
-        </div>
-        <p class="vote-note">Your vote is saved on this device only, so it is still here if you come back to this page.</p>
       </section>
 
       <!-- Results -->
       <section class="card" aria-labelledby="results-title">
         <span class="kicker">Results</span>
         <div class="card-head" style="margin-top:4px;">
-          <h2 id="results-title">What you voted</h2>
+          <h2 id="results-title">Shared results</h2>
         </div>
-        <p class="card-sub">This is the vote recorded on this device. There is no shared group tally on this page yet — votes are kept on each person's own device, so the group tally happens in WhatsApp.</p>
+        <p class="card-sub">Live for the whole group — every vote here counts towards the same tally.</p>
         <div id="results-body"></div>
         <div class="vote-actions" id="results-actions" hidden>
           <button class="btn-copy-big" id="btn-share-vote" type="button">Copy my vote for WhatsApp</button>
@@ -108,16 +113,15 @@
     <script>
       (function () {
         "use strict";
-        var games = VRPoll.loadGames();
-        var saved = VRPoll.loadVote();
+        var state = null;
+        var games = VRPoll.DEFAULT_GAMES;
         var selectedGames = {};
         var selectedAttendance = "";
         var hasVoted = false;
-        if (saved) {
-          hasVoted = true;
-          saved.games.forEach(function (g) { selectedGames[g] = true; });
-          selectedAttendance = saved.attendance || "";
-        }
+        var myVote = null;
+        var votingOpen = true;
+        var offline = false;
+
         VRPoll.setSessionDate();
         VRPoll.renderNav("vote");
         document.getElementById("vote-q1").textContent = VRPoll.POLL1_QUESTION;
@@ -127,6 +131,7 @@
         var changeVoteBtn = document.getElementById("btn-change-vote");
         var voteStatus = document.getElementById("vote-status");
         var voteSummary = document.getElementById("vote-summary");
+        var voteNote = document.getElementById("vote-note");
 
         function makeVoteOption(label, selected, isSingle, onPick) {
           var btn = document.createElement("button");
@@ -135,7 +140,7 @@
           btn.setAttribute("aria-pressed", selected ? "true" : "false");
           if (isSingle) btn.setAttribute("role", "radio");
           if (isSingle) btn.setAttribute("aria-checked", selected ? "true" : "false");
-          btn.disabled = hasVoted;
+          btn.disabled = hasVoted || !votingOpen || offline;
           var check = document.createElement("span");
           check.className = "vote-check";
           check.textContent = "✓";
@@ -162,7 +167,7 @@
           games.forEach(function (g) {
             if (!g.line) return;
             list1.appendChild(makeVoteOption(g.line, !!selectedGames[g.line], false, function () {
-              if (hasVoted) return;
+              if (hasVoted || !votingOpen || offline) return;
               if (selectedGames[g.line]) delete selectedGames[g.line];
               else selectedGames[g.line] = true;
               renderVoteOptions();
@@ -171,66 +176,83 @@
           list2.innerHTML = "";
           VRPoll.ATTENDANCE.forEach(function (a) {
             list2.appendChild(makeVoteOption(a, selectedAttendance === a, true, function () {
-              if (hasVoted) return;
+              if (hasVoted || !votingOpen || offline) return;
               selectedAttendance = a;
               renderVoteOptions();
             }));
           });
-          voteBtn.hidden = hasVoted;
-          changeVoteBtn.hidden = !hasVoted;
+          voteBtn.hidden = hasVoted || !votingOpen;
+          changeVoteBtn.hidden = !hasVoted || !votingOpen;
           voteStatus.classList.toggle("show", hasVoted);
           if (hasVoted) {
             var picked = games.filter(function (g) { return selectedGames[g.line]; }).map(function (g) { return g.line; });
             voteSummary.textContent = "You picked: " + picked.join(", ") + " · Playing: " + selectedAttendance;
           }
+          voteNote.textContent = !votingOpen
+            ? "Voting closed at Sunday 10:00 UK — results below are final."
+            : offline
+              ? "Voting is paused while the shared poll can't be reached."
+              : "One vote per device — you can change it any time before Sunday 10:00 UK.";
         }
 
-        function renderResults() {
+        function renderResults(results) {
           var body = document.getElementById("results-body");
           var actions = document.getElementById("results-actions");
-          body.innerHTML = "";
-          if (!hasVoted) {
-            var p = document.createElement("p");
-            p.className = "result-empty";
-            p.textContent = "You haven't voted yet — vote above and your pick will show up here.";
-            body.appendChild(p);
+          if (!results) {
+            body.innerHTML = "<p class=\"result-empty\">Results aren't available right now — try reloading the page.</p>";
             actions.hidden = true;
             return;
           }
-          var picked = games.filter(function (g) { return selectedGames[g.line]; }).map(function (g) { return g.line; });
-          var ul = document.createElement("ul");
-          ul.className = "result-list";
-          var li1 = document.createElement("li");
-          li1.textContent = "🎮 " + (picked.length ? picked.join(", ") : "No game picked");
-          var s1 = document.createElement("span");
-          s1.textContent = "Games you would play";
-          li1.appendChild(s1);
-          var li2 = document.createElement("li");
-          li2.textContent = "🎯 " + selectedAttendance;
-          var s2 = document.createElement("span");
-          s2.textContent = "Playing on " + VRPoll.nextSundayInfo().dateStr;
-          li2.appendChild(s2);
-          ul.appendChild(li1);
-          ul.appendChild(li2);
-          body.appendChild(ul);
-          actions.hidden = false;
+          VRPoll.renderResultsBars(body, results, myVote);
+          actions.hidden = !myVote;
+        }
+
+        function applyState(s, isOffline) {
+          state = s;
+          offline = !!isOffline;
+          games = VRPoll.cloneGames(s.games && s.games.length ? s.games : VRPoll.DEFAULT_GAMES);
+          votingOpen = VRPoll.isVotingOpen(s);
+          myVote = s.myVote || null;
+          hasVoted = !!myVote;
+          selectedGames = {};
+          selectedAttendance = "";
+          if (myVote) {
+            myVote.games.forEach(function (g) { selectedGames[g] = true; });
+            selectedAttendance = myVote.attendance || "";
+          }
+          document.getElementById("vote-loading").hidden = true;
+          document.getElementById("vote-offline").hidden = !offline;
+          document.getElementById("vote-body").hidden = false;
+          if (s.dateStr) {
+            document.querySelectorAll("[data-session-date]").forEach(function (el) {
+              el.textContent = "Sunday " + s.dateStr;
+            });
+          }
+          if (s.poll2Question) document.getElementById("vote-q2").textContent = s.poll2Question;
+          renderVoteOptions();
+          renderResults(s.results);
         }
 
         voteBtn.addEventListener("click", function () {
           var picked = games.filter(function (g) { return selectedGames[g.line]; }).map(function (g) { return g.line; });
           if (!picked.length) { VRPoll.toast("Pick at least one game first"); return; }
           if (!selectedAttendance) { VRPoll.toast("Say if you're playing first"); return; }
-          hasVoted = true;
-          VRPoll.saveVote({ games: picked, attendance: selectedAttendance, date: VRPoll.nextSundayInfo().dateStr });
-          renderVoteOptions();
-          renderResults();
-          VRPoll.toast("Vote recorded ✓");
+          voteBtn.disabled = true;
+          VRPoll.submitVote(picked, selectedAttendance).then(function (data) {
+            myVote = { games: picked, attendance: selectedAttendance };
+            hasVoted = true;
+            voteBtn.disabled = false;
+            renderVoteOptions();
+            renderResults(data.results);
+            VRPoll.toast("Vote recorded ✓");
+          }).catch(function (err) {
+            voteBtn.disabled = false;
+            VRPoll.toast(err && err.message === "voting-closed" ? "Voting is closed for this week" : "Vote didn't save — try again");
+          });
         });
         changeVoteBtn.addEventListener("click", function () {
           hasVoted = false;
-          VRPoll.clearVote();
           renderVoteOptions();
-          renderResults();
         });
         document.getElementById("btn-share-vote").addEventListener("click", function () {
           var picked = games.filter(function (g) { return selectedGames[g.line]; }).map(function (g) { return g.line; });
@@ -238,8 +260,17 @@
           VRPoll.copyText(text, document.getElementById("btn-share-vote"));
         });
 
-        renderVoteOptions();
-        renderResults();
+        VRPoll.fetchState().then(function (s) {
+          applyState(s, false);
+        }).catch(function () {
+          var cached = VRPoll.cachedState();
+          if (cached) applyState(cached, true);
+          else {
+            document.getElementById("vote-loading").hidden = true;
+            document.getElementById("vote-offline").hidden = false;
+            document.getElementById("results-body").innerHTML = "<p class=\"result-empty\">Shared results aren't available right now — try reloading the page.</p>";
+          }
+        });
       })();
     </script>
   </body>

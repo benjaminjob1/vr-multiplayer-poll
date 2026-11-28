@@ -45,7 +45,8 @@
           <h2 id="copy-title">Copy the poll lines</h2>
           <span class="run-count" id="run-count"></span>
         </div>
-        <p class="card-sub">Work through the lines one by one. In WhatsApp, make a poll for each question with the lines that follow it.</p>
+        <p class="card-sub">Work through the lines one by one. In WhatsApp, make a poll for each question with the lines that follow it. These lines always match the current shared poll.</p>
+        <div id="fb-offline" class="offline-note" hidden>Couldn’t reach the shared poll — showing the last saved copy, which may be out of date.</div>
 
         <div class="run-step-label" id="run-step-label">Poll 1 · Question</div>
         <div class="run-line" id="run-line">—</div>
@@ -71,7 +72,7 @@
     <script>
       (function () {
         "use strict";
-        var games = VRPoll.loadGames();
+        var games = VRPoll.cloneGames(VRPoll.DEFAULT_GAMES);
         var poll2 = VRPoll.poll2Question();
         VRPoll.setSessionDate();
         VRPoll.renderNav("fallback");
@@ -157,9 +158,31 @@
           renderRun();
         });
 
-        renderLineList("lines1", VRPoll.POLL1_QUESTION, games.map(function (g) { return g.line; }));
-        renderLineList("lines2", poll2, VRPoll.ATTENDANCE);
-        renderRun();
+        function renderAll() {
+          renderLineList("lines1", VRPoll.POLL1_QUESTION, games.map(function (g) { return g.line; }));
+          renderLineList("lines2", poll2, VRPoll.ATTENDANCE);
+          renderRun();
+        }
+
+        function applyState(s, isOffline) {
+          games = VRPoll.cloneGames(s.games && s.games.length ? s.games : VRPoll.DEFAULT_GAMES);
+          if (s.poll2Question) poll2 = s.poll2Question;
+          document.getElementById("fb-offline").hidden = !isOffline;
+          if (s.dateStr) {
+            document.querySelectorAll("[data-session-date]").forEach(function (el) {
+              el.textContent = "Sunday " + s.dateStr;
+            });
+          }
+          renderAll();
+        }
+
+        renderAll();
+        VRPoll.fetchState().then(function (s) {
+          applyState(s, false);
+        }).catch(function () {
+          var cached = VRPoll.cachedState();
+          if (cached) applyState(cached, true);
+        });
       })();
     </script>
   </body>

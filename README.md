@@ -9,22 +9,60 @@ Weekly Sunday VR poll hub for the VR Multiplayer WhatsApp group.
 
 ## Pages
 
-- `index.html` — Vote only, plus results. Vote for both questions, change your vote, and see the vote recorded on this device. Links out to Games and the WhatsApp fallback.
-- `games.html` — Game details + request a game, for everyone. Expandable game cards with blurbs and store links (Steam / Meta Quest / PlayStation), and a form to request a game for a future Sunday, with a copy-for-WhatsApp button.
-- `fallback.html` — WhatsApp fallback, for everyone. Step-by-step copy run-through (one line at a time) plus the full Poll 1 and Poll 2 line lists with per-line Copy buttons, for posting native WhatsApp polls.
-- `manage.html` — Management, for Ben. Edit each game's poll line, tag, blurb and store links, add/remove games, reset to defaults. Also shows the next Sunday date.
+- `index.html` — Vote only, plus shared live results. Vote for both questions, change your vote any time before Sunday 10:00 UK, see result bars with counts per game and per attendance option, plus an attendance summary ("X in, Y maybe, Z out"). "Copy my vote for WhatsApp" button stays.
+- `games.html` — Game details + request a game, for everyone. Expandable game cards with blurbs and store links (Steam / Meta Quest / PlayStation), and a form to request a game for a future Sunday. Requests show a status: Pending / Approved for next week ✓ / Not picked this time.
+- `fallback.html` — WhatsApp fallback, for everyone. Reads the shared games, so its copy lines always match the current poll. Step-by-step copy run-through (one line at a time) plus the full Poll 1 and Poll 2 line lists with per-line Copy buttons, for posting native WhatsApp polls.
+- `manage.html` — Management, for Ben. Edit this week's games for everyone, approve/reject game requests into next week's draft, set next week's games, and view past weeks' results. Editing needs the Manage passcode (see below); viewing results and requests does not.
 
 ## Shared files
 
-- `games.js` — shared data and helpers: default games (with store links), next-Sunday logic, poll questions, copy/toast, nav and game-card rendering.
-- `styles.css` — shared dark theme.
+- `games.js` — shared API layer: fetches shared state from `/api/state`, device id, vote/request/manage calls, nav and game-card rendering, result bars.
+- `styles.css` — shared dark theme. Hero text sits on a solid dark panel (never directly on the photo) so the "VR" title and intro are high-contrast at all sizes.
 - `manifest.webmanifest` — installable web app (name "Sunday VR Poll").
 - `preview.jpg` — hero / link-preview image (2240×1120). `icon-192.png`, `icon-512.png`, `apple-touch-icon.png`, `favicon-32.png` — app icons / favicon.
 
-## How data works (important)
+## How data works — shared backend
 
-This is a static site with no backend. Games, votes and game requests are stored in the browser's localStorage on each person's own device (`vrpoll.games.v1`, `vrpoll.vote.v1`, `vrpoll.requests.v1`), so:
+This is no longer device-only. State lives as JSON in a **Vercel Blob store** (`vr-poll-state`, private, OIDC credentials — no static token in the repo), one object per week keyed by the next-Sunday date, e.g. `state-2026-11-29.json`. Everyone who opens the site sees the same games, votes, results and requests.
 
-- Edits on the Manage page apply to the Vote, Games and Fallback pages **on the same device/browser**.
-- A vote is kept on that device only — there is **no shared group tally** yet. The group tally happens in WhatsApp, and the Vote page has a "Copy my vote for WhatsApp" button to help with that.
-- Game requests are device-only too — copy one into WhatsApp so the whole group sees it.
+- `api/state.js` — GET `/api/state`: current week's games, live result counts, requests, next-week draft, whether voting is open, and your own vote (by `?deviceId=`).
+- `api/vote.js` — POST `/api/vote` `{ deviceId, games[], attendance }`: one vote per device (a random device id is generated in localStorage, `vrpoll.device.v1`), changeable any time before Sunday 10:00 UK. After that the vote is closed and results show as final. Each device is counted once.
+- `api/request.js` — POST `/api/request` `{ name, link, why, by }`: adds a game request with status `pending`.
+- `api/manage.js` — GET/POST `/api/manage`: passcode setup/verify, and (with a valid unlock token) editing games, approving/rejecting requests, setting next week's games, and listing past weeks.
+- `lib/state.js` — state shape, next-Sunday logic (Europe/London), results counting, passcode hashing (scrypt) and manage tokens (HMAC, 12-hour expiry), and the read/modify/write logic.
+- `lib/http.js` — small JSON helpers. Note: Vercel's Node runtime already parses JSON request bodies and exposes them as `req.body` (the raw stream is then consumed), so `readJsonBody` checks `req.body` first and only falls back to reading the stream. This mattered during local testing — without it every POST arrived empty under `vercel dev`.
+- `package.json` — declares `@vercel/blob` (v2). Run `npm install` after cloning so the functions can import it.
+
+### Concurrency
+
+Writes are read-modify-write with optimistic concurrency: read the blob's ETag, `put` with `ifMatch`, and on a conflict re-read and retry (up to 6 times). Vote mutations are keyed by device id, so a retried write re-applies the same vote and never double-counts it.
+
+One Blob quirk worth knowing: the API sometimes returns a **weak ETag** (`W/"..."`) and sometimes a quoted strong ETag (`"..."`), but `put` with `ifMatch` only accepts the **bare hash**. `readBlob` therefore normalises the ETag (strips a leading `W/` and surrounding quotes) before it is used. Without this, the first write of a week succeeds and every later write fails with "ETag mismatch". This was found and fixed during local testing.
+
+### Weekly rollover
+
+When the next Sunday date changes, a new week starts empty, seeded from the previous week's next-week draft (which already contains any requests Ben approved). Past weeks are kept as their own blobs and listed in Manage (dates + results).
+
+### Local cache only
+
+localStorage is now just a cache/fallback (`vrpoll.state.cache.v1` holds the last fetched state, `vrpoll.device.v1` holds the device id). Pages fetch shared state on load, show a loading state, and say plainly if the shared results cannot be reached.
+
+## Manage passcode
+
+The Manage page is protected by a passcode before it can change anything for everyone. Read-only viewing of results and requests on Manage does not need it; only edits and approvals do.
+
+**First run (Ben, once):** open Manage after the site is deployed. It will say no passcode is set yet — choose a passcode (at least 4 characters, pick something long) and confirm it. That is the only time a passcode is set; after that the page asks for it each session. The passcode is stored as a **salted scrypt hash** inside the Blob state — never in plain text, never in the repo. The unlock token lives in `sessionStorage` only, so closing the tab locks Manage again.
+
+**Normal use:** open Manage, enter the passcode, click Unlock. The page stays unlocked for that tab session (token valid 12 hours). Use Lock to lock it again.
+
+**Reset (if the passcode is forgotten):** there is no "forgot passcode" — delete it from the stored state instead:
+1. Open the Vercel dashboard → the `vr-multiplayer-poll` project → Storage → `vr-poll-state` Blob store → Blob browser.
+2. Open the current week's blob, e.g. `state-2026-11-29.json` (and any other week blobs that have a passcode set).
+3. Delete the whole `passcode` field from the JSON (leave the rest untouched) and save. The next Manage visit will offer first-run setup again.
+4. Note: deleting the passcode does **not** delete votes, games or requests — only the passcode field. (Deleting the entire blob would wipe that week's votes.)
+
+## Deploy notes
+
+- Vercel project `vr-multiplayer-poll`, team `benjamin-jobs-projects`. The Blob store `vr-poll-state` is already connected (env vars `BLOB_STORE_ID`, `BLOB_WEBHOOK_PUBLIC_KEY` on Production/Preview/Development).
+- `vercel deploy --prod` from this directory deploys pages + functions + the image files.
+- **Do not commit or push `.env.local`, `.vercel/` or `node_modules/`** — they hold real credentials / local state and are gitignored. The GitHub repo holds text files only; the five image files (`preview.jpg`, `icon-192.png`, `icon-512.png`, `apple-touch-icon.png`, `favicon-32.png`) were deployed via the Vercel CLI and need uploading to the repo root separately, or the next GitHub-triggered redeploy will serve the pages without images.
