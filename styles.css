@@ -70,6 +70,22 @@
         padding: 7px 12px; border-radius: 999px;
       }
       .chip.hot { background: var(--teal-soft); border-color: var(--teal-deep); color: #8ff5e3; }
+      /* Session line on the vote page is plain info text, not a tab:
+         no pill background/border, no pointer cursor — clearly
+         separate from the tab row (.site-nav) below it. The other
+         pages keep their .chip pills; this only affects the vote
+         page, which uses .session-line--plain. */
+      .session-line--plain { gap: 4px 10px; }
+      .session-line--plain .session-label {
+        font-family: "IBM Plex Mono", ui-monospace, monospace;
+        font-size: 0.74rem; font-weight: 600; letter-spacing: 0.12em;
+        text-transform: uppercase; color: var(--ink-faint);
+      }
+      .session-line--plain .session-item {
+        background: none; border: 0; padding: 0; border-radius: 0;
+        color: var(--ink-soft); font-weight: 600; font-size: 0.9rem;
+        cursor: default;
+      }
       .hero-intro { color: #d3e6de; font-size: 1.02rem; margin: 12px 2px 0; max-width: 34em; }
 
       /* ---------- Sections & cards ---------- */
