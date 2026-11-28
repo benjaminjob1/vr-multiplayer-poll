@@ -248,6 +248,10 @@
               link.target = "_blank";
               link.rel = "noopener";
               link.title = "Open the store page for " + r.name;
+              // Same in-app-browser fix as the vote page: a plain
+              // target=_blank tap can do nothing where no new window
+              // opens, so fall back to navigating this tab.
+              VRPoll.bindStoreLink(link, r.url);
               var img = document.createElement("img");
               img.className = "store-cover";
               img.src = r.image;
@@ -286,7 +290,9 @@
               tr.href = r.trailer.url;
               tr.target = "_blank";
               tr.rel = "noopener";
-              tr.textContent = "▶ Trailer on Steam: " + (r.trailer.name || "Steam") + " ↗";
+              // Opens the game's full store page, not just a video.
+              tr.textContent = "▶ " + VRPoll.storePageLabel(r.trailer.url) + " — details, pictures & trailer ↗";
+              VRPoll.bindStoreLink(tr, r.trailer.url);
               links.appendChild(tr);
             }
             var reqBtn = document.createElement("button");

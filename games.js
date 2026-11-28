@@ -250,6 +250,31 @@
     });
   }
 
+  /* ---------- Store-page links ----------
+     Plain target="_blank" links do nothing in some in-app browsers
+     (a WKWebView with no new-window handler swallows the tap: no
+     navigation, no error, no feedback — exactly what Ben reported
+     for the cover image). So store-page links go through openStorePage:
+     try a new tab first; if the browser gives nothing back, navigate
+     this tab instead, so the tap always goes somewhere. */
+  function storePageLabel(url) {
+    var u = url || "";
+    if (/meta\.com/i.test(u)) return "Meta Horizon page";
+    if (/store\.playstation\.com/i.test(u)) return "PlayStation Store page";
+    return "Steam page";
+  }
+  function openStorePage(url) {
+    var w = null;
+    try { w = window.open(url, "_blank", "noopener"); } catch (e) { w = null; }
+    if (!w) window.location.href = url;
+  }
+  function bindStoreLink(a, url) {
+    a.addEventListener("click", function (ev) {
+      ev.preventDefault();
+      openStorePage(url);
+    });
+  }
+
   /* ---------- Toast + clipboard ---------- */
   var toastEl = null;
   var toastTimer = null;
@@ -480,6 +505,9 @@
     manageToken: manageToken,
     searchStores: searchStores,
     fetchMedia: fetchMedia,
+    storePageLabel: storePageLabel,
+    openStorePage: openStorePage,
+    bindStoreLink: bindStoreLink,
     storeKeyForUrl: storeKeyForUrl,
     storeLabelForKey: storeLabelForKey,
     distinctStoreNames: distinctStoreNames,

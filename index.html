@@ -262,6 +262,10 @@
               link.target = "_blank";
               link.rel = "noopener";
               link.title = "Open the store page for " + (m.name || line);
+              // Plain target=_blank taps do nothing in some in-app
+              // browsers (no new-window handler) — bindStoreLink makes
+              // the tap navigate this tab instead when no new tab opens.
+              VRPoll.bindStoreLink(link, storeUrl);
               var img = document.createElement("img");
               img.className = "vote-thumb";
               img.src = m.image;
@@ -277,7 +281,10 @@
               a.href = m.trailer.url;
               a.target = "_blank";
               a.rel = "noopener";
-              a.textContent = "▶ Trailer on Steam: " + (m.trailer.name || "Steam") + " ↗";
+              // The link opens the game's full store page (trailer,
+              // pictures, details) — say so, instead of "Trailer on".
+              a.textContent = "▶ " + VRPoll.storePageLabel(m.trailer.url) + " — details, pictures & trailer ↗";
+              VRPoll.bindStoreLink(a, m.trailer.url);
               wrap.appendChild(a);
             }
           });
