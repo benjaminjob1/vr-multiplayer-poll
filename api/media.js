@@ -58,7 +58,7 @@ async function writeCache(cache) {
 
 async function steamMediaByAppId(appid) {
   const data = await fetchJson(
-    `https://store.steampowered.com/api/appdetails?appids=${appid}&cc=GB&l=en&filters=name,header_image,movies`,
+    `https://store.steampowered.com/api/appdetails?appids=${appid}&cc=GB&l=en`,
     FETCH_MS
   );
   const d = data && data[appid] && data[appid].success ? data[appid].data : null;
@@ -115,7 +115,17 @@ module.exports = async function handler(req, res) {
   let media = null;
   try {
     if (/^\d+$/.test(steamAppId)) media = await steamMediaByAppId(steamAppId);
-    if (!media) media = await steamMediaByName(line.replace(/\(.*?\)/g, "").trim() || line);
+    if (!media) {
+      // Clean the poll line down to a searchable game name: drop the
+      // parenthetical tag ("(Demeo x D&D)"), emoji and stray punctuation.
+      const term = line
+        .replace(/\(.*?\)/g, " ")
+        .replace(/[\p{Extended_Pictographic}\uFE0F]/gu, " ")
+        .replace(/[^\w\s:&'\-]/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+      if (term) media = await steamMediaByName(term);
+    }
   } catch (e) {
     media = null;
   }

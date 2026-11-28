@@ -59,7 +59,7 @@ function parseSuggest(html) {
 async function steamDetails(appid) {
   try {
     const data = await fetchJson(
-      `https://store.steampowered.com/api/appdetails?appids=${appid}&cc=GB&l=en&filters=name,header_image,short_description,movies,price_overview,is_free`,
+      `https://store.steampowered.com/api/appdetails?appids=${appid}&cc=GB&l=en`,
       FETCH_MS
     );
     const d = data && data[appid] && data[appid].success ? data[appid].data : null;
