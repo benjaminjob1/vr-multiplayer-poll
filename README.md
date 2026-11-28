@@ -72,6 +72,16 @@ A game can be on more than one store, and the site says so — but only from rea
 - **The badge rule:** a "🌐 Cross-platform" badge/line is shown only when the game's links cover **2+ distinct known stores** (Steam, Meta Quest, PlayStation). One store means one link and no cross-platform claim. It appears on the vote page cards, the games page cards, and the request lists (games page and Manage).
 - Example: Dungeons of Eternity is genuinely on Steam and Meta Quest, so it shows both links and the badge. A Steam-only game shows just its Steam link, with no badge.
 
+## Optional named voting
+
+Votes are anonymous by default, but a voter can choose to attach their name:
+
+- **Vote page:** an optional "Your name (optional)" field sits above the Vote button — a dropdown with "Stay anonymous" (the default), the names from the shared list, and "Type your own name…" which shows a free-text box. Voting with no name works exactly as before.
+- **The name list lives in the shared state, never in the page code.** `lib/state.js` seeds it server-side when state is first created — Benjamin Job, Gareth Job, Andrew, Harry Job — and an existing week with no list stored gets the same defaults when it is read. The vote page reads the list from `/api/state` (`voterNames`).
+- **Manage → Voter names (admin-only):** the admin can add, remove and rename names (edit a name in place, then save). Edits persist in shared state and survive weekly rollover. Renaming or removing a name never changes votes already cast — a vote stores the name it was cast with as a plain string.
+- **Storage & results:** the name is stored with that device's vote (`api/vote`, optional `name`), travels with a changed vote, and shows in the results next to that vote — each game and attendance row lists the names of the voters who picked it (anonymous voters just count as "Anonymous", and the names line only shows when at least one voter gave a name). A name is never shown unless the voter chose it, and votes cast before this feature stay anonymous.
+- **Copy my vote for WhatsApp:** includes the chosen name first when there is one (e.g. "Benjamin Job — Sunday VR (29 November 2026) — I'm playing: Yes ✅, games: …"), and omits it when anonymous.
+
 ## Email notifications
 
 Email only — there are no WhatsApp notifications (that would need Meta's WhatsApp Business API, a business number, opt-in per recipient and paid template messages).

@@ -18,6 +18,8 @@
      approve-request { token?, id }          request -> approved, added to next-week draft
      reject-request  { token?, id }          request -> not picked
      set-next-week   { token?, games }       replace the next-week draft
+     set-voter-names { token, names }        admin only; replace the
+                                             shared voter-name list
      set-notifications { token, emails }     admin only; set the email
                                              notification recipients
      send-test-notification { token }        admin only; send a test email
@@ -67,6 +69,7 @@ module.exports = async function handler(req, res) {
           passcodeSet: !!state.passcode,
           manageMode: state.permissions.manage,
           permissions: state.permissions,
+          voterNames: state.voterNames || [],
           notifications: {
             emails: (state.notifications && state.notifications.emails) || [],
             // Only whether a key is set — the key itself is never exposed.
@@ -193,6 +196,19 @@ module.exports = async function handler(req, res) {
         S.ensureManageSecret(s);
       });
       return json(res, 200, { ok: true });
+    }
+
+    // Voter names (admin only, always needs a token). Replacing the
+    // list never renames votes already cast — votes store the name the
+    // voter chose as a plain string.
+    if (body.action === "set-voter-names") {
+      if (!authed(state, req, body)) return json(res, 401, { error: "unauthorised" });
+      const names = S.cleanVoterNames(body.names);
+      if (names === null) return json(res, 400, { error: "bad-names" });
+      const updated = await S.updateState(week, (s) => {
+        s.voterNames = names;
+      });
+      return json(res, 200, { ok: true, voterNames: updated.voterNames });
     }
 
     // Email notification recipients (admin only, always needs a token).

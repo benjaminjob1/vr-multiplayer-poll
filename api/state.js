@@ -27,13 +27,14 @@ module.exports = async function handler(req, res) {
     const resultsVisible = perms.results === "everyone" || isAdmin;
     const myVote =
       deviceId && state.votes[deviceId]
-        ? { games: state.votes[deviceId].games, attendance: state.votes[deviceId].attendance }
+        ? { games: state.votes[deviceId].games, attendance: state.votes[deviceId].attendance, name: state.votes[deviceId].name || "" }
         : null;
     return json(res, 200, {
       week,
       dateStr: S.sundayDateStr(week),
       poll2Question: S.poll2Question(week),
       games: state.games,
+      voterNames: state.voterNames || [],
       results: resultsVisible ? S.computeResults(state) : null,
       resultsHidden: !resultsVisible,
       myVote,

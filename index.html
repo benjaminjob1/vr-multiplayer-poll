@@ -67,6 +67,15 @@
             <div class="vote-options single" id="vote-options-2" role="radiogroup" aria-label="Are you playing Sunday?"></div>
           </div>
 
+          <div class="req-form" id="name-field">
+            <div>
+              <label for="voter-name">Your name (optional)</label>
+              <select id="voter-name"></select>
+              <input id="voter-name-custom" type="text" maxlength="80" placeholder="Type your name" hidden />
+              <p class="vote-note" style="margin-top:6px;">Stay anonymous, pick a name, or type your own. Your name shows in the results only if you choose one — voting never requires it.</p>
+            </div>
+          </div>
+
           <div class="vote-actions">
             <button class="btn-vote" id="btn-vote" type="button">Vote</button>
             <button class="btn-ghost" id="btn-change-vote" type="button" hidden>Change my vote</button>
@@ -126,6 +135,8 @@
         var resultsHidden = false;
         var mediaByLine = {};
         var gameButtons = {};
+        var voterNames = [];
+        var selectedName = "";
 
         VRPoll.setSessionDate();
         VRPoll.renderNav("vote");
@@ -164,6 +175,69 @@
           btn.addEventListener("click", onPick);
           return btn;
         }
+
+        /* Optional voter name: "Stay anonymous" (default), a name from
+           the shared list (read from /api/state — never hard-coded
+           here), or a free-text name of your own. */
+        function currentName() {
+          var sel = document.getElementById("voter-name");
+          if (!sel) return "";
+          if (sel.value === "__custom__") {
+            var input = document.getElementById("voter-name-custom");
+            return input ? input.value.trim() : "";
+          }
+          return sel.value || "";
+        }
+        function setNameField(name) {
+          selectedName = name || "";
+          var sel = document.getElementById("voter-name");
+          var input = document.getElementById("voter-name-custom");
+          if (!sel || !input) return;
+          if (!selectedName) {
+            sel.value = "";
+            input.hidden = true;
+            input.value = "";
+          } else if (voterNames.indexOf(selectedName) !== -1) {
+            sel.value = selectedName;
+            input.hidden = true;
+            input.value = "";
+          } else {
+            sel.value = "__custom__";
+            input.hidden = false;
+            input.value = selectedName;
+          }
+        }
+        function buildNameField() {
+          var sel = document.getElementById("voter-name");
+          if (!sel) return;
+          var keep = selectedName;
+          sel.innerHTML = "";
+          function addOpt(value, label) {
+            var o = document.createElement("option");
+            o.value = value;
+            o.textContent = label;
+            sel.appendChild(o);
+          }
+          addOpt("", "Stay anonymous");
+          voterNames.forEach(function (n) { addOpt(n, n); });
+          addOpt("__custom__", "Type your own name…");
+          setNameField(keep);
+        }
+        document.getElementById("voter-name").addEventListener("change", function () {
+          var input = document.getElementById("voter-name-custom");
+          if (this.value === "__custom__") {
+            input.hidden = false;
+            input.focus();
+            selectedName = input.value.trim();
+          } else {
+            input.hidden = true;
+            input.value = "";
+            selectedName = this.value || "";
+          }
+        });
+        document.getElementById("voter-name-custom").addEventListener("input", function () {
+          selectedName = this.value.trim();
+        });
 
         /* Cover image + trailer for each game option, from Steam (cached
            server-side). The cover image links to the game's full store
@@ -275,6 +349,12 @@
           });
           voteBtn.hidden = hasVoted || !votingOpen || !canVote;
           changeVoteBtn.hidden = !hasVoted || !votingOpen || !canVote;
+          // The name field locks once a vote is in, like the vote buttons.
+          var nameLocked = hasVoted || !votingOpen || offline || !canVote;
+          var nameSel = document.getElementById("voter-name");
+          var nameInput = document.getElementById("voter-name-custom");
+          if (nameSel) nameSel.disabled = nameLocked;
+          if (nameInput) nameInput.disabled = nameLocked;
           voteStatus.classList.toggle("show", hasVoted);
           if (hasVoted) {
             var picked = games.filter(function (g) { return selectedGames[g.line]; }).map(function (g) { return g.line; });
@@ -322,6 +402,11 @@
             myVote.games.forEach(function (g) { selectedGames[g] = true; });
             selectedAttendance = myVote.attendance || "";
           }
+          // The name list comes from the shared state (never hard-coded);
+          // a vote already cast keeps the name it was cast with.
+          voterNames = Array.isArray(s.voterNames) ? s.voterNames.slice() : [];
+          buildNameField();
+          setNameField(myVote ? myVote.name || "" : "");
           document.getElementById("vote-loading").hidden = true;
           document.getElementById("vote-offline").hidden = !offline;
           document.getElementById("vote-body").hidden = false;
@@ -341,8 +426,9 @@
           if (!picked.length) { VRPoll.toast("Pick at least one game first"); return; }
           if (!selectedAttendance) { VRPoll.toast("Say if you're playing first"); return; }
           voteBtn.disabled = true;
-          VRPoll.submitVote(picked, selectedAttendance).then(function (data) {
-            myVote = { games: picked, attendance: selectedAttendance };
+          VRPoll.submitVote(picked, selectedAttendance, currentName()).then(function (data) {
+            myVote = { games: picked, attendance: selectedAttendance, name: (data.myVote && data.myVote.name) || currentName() };
+            selectedName = myVote.name;
             hasVoted = true;
             voteBtn.disabled = false;
             renderVoteOptions();
@@ -359,7 +445,8 @@
         });
         document.getElementById("btn-share-vote").addEventListener("click", function () {
           var picked = games.filter(function (g) { return selectedGames[g.line]; }).map(function (g) { return g.line; });
-          var text = "Sunday VR (" + VRPoll.nextSundayInfo().dateStr + ") — I'm playing: " + selectedAttendance + ", games: " + picked.join(", ");
+          var name = currentName();
+          var text = (name ? name + " — " : "") + "Sunday VR (" + VRPoll.nextSundayInfo().dateStr + ") — I'm playing: " + selectedAttendance + ", games: " + picked.join(", ");
           VRPoll.copyText(text, document.getElementById("btn-share-vote"));
         });
 

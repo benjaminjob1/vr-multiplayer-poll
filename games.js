@@ -130,8 +130,9 @@
       });
     });
   }
-  function submitVote(games, attendance) {
+  function submitVote(games, attendance, name) {
     var body = { deviceId: getDeviceId(), games: games, attendance: attendance };
+    if (typeof name === "string") body.name = name;
     var t = manageToken();
     if (t) body.token = t;
     return postJson("/api/vote", body);
@@ -398,7 +399,7 @@
     container.innerHTML = "";
     if (!results) return;
     var voters = results.voters || 0;
-    function barRow(label, count) {
+    function barRow(label, count, names, anonymous) {
       var row = document.createElement("div");
       row.className = "result-bar-row";
       var top = document.createElement("div");
@@ -418,6 +419,20 @@
       track.appendChild(fill);
       row.appendChild(top);
       row.appendChild(track);
+      // Who picked this: only names voters actually chose. The line only
+      // shows when at least one voter gave a name; anonymous voters are
+      // shown as "Anonymous" alongside, never with a made-up name.
+      var list = names || [];
+      if (list.length) {
+        var unique = [];
+        list.forEach(function (n) { if (unique.indexOf(n) === -1) unique.push(n); });
+        var text = unique.join(" · ");
+        if (anonymous > 0) text += " · Anonymous" + (anonymous > 1 ? " ×" + anonymous : "");
+        var nm = document.createElement("div");
+        nm.className = "result-names";
+        nm.textContent = text;
+        row.appendChild(nm);
+      }
       return row;
     }
     var gamesTitle = document.createElement("div");
@@ -425,14 +440,14 @@
     gamesTitle.textContent = "🎮 What VR game?";
     container.appendChild(gamesTitle);
     (results.games || []).forEach(function (g) {
-      container.appendChild(barRow(g.line, g.count));
+      container.appendChild(barRow(g.line, g.count, g.names, g.anonymous));
     });
     var attTitle = document.createElement("div");
     attTitle.className = "result-bar-group-title";
     attTitle.textContent = "🎯 Playing Sunday?";
     container.appendChild(attTitle);
     ATTENDANCE.forEach(function (a) {
-      container.appendChild(barRow(a, (results.attendance || {})[a] || 0));
+      container.appendChild(barRow(a, (results.attendance || {})[a] || 0, (results.attendanceNames || {})[a], (results.attendanceAnonymous || {})[a]));
     });
     var summary = document.createElement("p");
     summary.className = "result-summary";

@@ -152,6 +152,22 @@
             <button class="btn-ghost" type="button" id="notify-test">Send test email</button>
           </div>
         </form>
+        <h3 style="margin-top:18px;">Voter names</h3>
+        <p class="card-sub">Names voters can pick on the vote page. Voting stays anonymous by default — a name only shows in the results if the voter chose it. Edit a name in place to rename it, or remove names you don't need, then save. Renaming or removing a name here doesn't change votes already cast: they keep the name they were cast with.</p>
+        <form class="req-form" id="names-form">
+          <div>
+            <label>Names on the vote page</label>
+            <ul class="req-list" id="names-list"></ul>
+            <p class="result-empty" id="names-empty">No names yet — the vote page will only offer "Stay anonymous" and typing your own.</p>
+            <div class="edit-actions">
+              <input id="names-add-input" type="text" maxlength="80" placeholder="Add a name" style="flex:1; min-width:200px;" />
+              <button class="btn-add" type="button" id="names-add">+ Add</button>
+            </div>
+          </div>
+          <div class="vote-actions">
+            <button class="btn-vote" type="submit" id="names-save">Save voter names</button>
+          </div>
+        </form>
       </section>
 
       <!-- Shared results (read-only, no passcode needed) -->
@@ -512,6 +528,65 @@
           });
         });
 
+        /* ---------- Admin: voter names ----------
+           The list lives in the shared state (never hard-coded in the
+           page). Renaming or removing a name never changes votes already
+           cast — votes store the name they were cast with. */
+        var voterNames = [];
+        function renderNamesList() {
+          var list = document.getElementById("names-list");
+          var empty = document.getElementById("names-empty");
+          list.innerHTML = "";
+          empty.hidden = voterNames.length > 0;
+          voterNames.forEach(function (name, i) {
+            var li = document.createElement("li");
+            li.className = "req-item name-row";
+            var input = document.createElement("input");
+            input.type = "text";
+            input.maxLength = 80;
+            input.value = name;
+            input.setAttribute("aria-label", "Voter name");
+            input.addEventListener("input", function () { voterNames[i] = input.value; });
+            li.appendChild(input);
+            var rm = document.createElement("button");
+            rm.type = "button";
+            rm.className = "btn-remove";
+            rm.textContent = "Remove";
+            rm.addEventListener("click", function () {
+              voterNames.splice(i, 1);
+              renderNamesList();
+            });
+            li.appendChild(rm);
+            list.appendChild(li);
+          });
+        }
+        document.getElementById("names-add").addEventListener("click", function () {
+          var input = document.getElementById("names-add-input");
+          var v = (input.value || "").trim();
+          if (!v) { VRPoll.toast("Type a name first"); return; }
+          if (voterNames.indexOf(v) !== -1) { VRPoll.toast("That name is already on the list"); return; }
+          if (voterNames.length >= 20) { VRPoll.toast("Up to 20 names"); return; }
+          voterNames.push(v);
+          input.value = "";
+          renderNamesList();
+        });
+        document.getElementById("names-form").addEventListener("submit", function (e) {
+          e.preventDefault();
+          // Drop blanks left by clearing a rename box; keep the rest.
+          var cleaned = voterNames.map(function (n) { return (n || "").trim(); }).filter(function (n) { return n; });
+          var btn = document.getElementById("names-save");
+          btn.disabled = true;
+          VRPoll.manageCall("set-voter-names", { names: cleaned }, token).then(function (data) {
+            btn.disabled = false;
+            voterNames = Array.isArray(data.voterNames) ? data.voterNames.slice() : cleaned;
+            renderNamesList();
+            VRPoll.toast("Voter names saved ✓");
+          }).catch(function (err) {
+            btn.disabled = false;
+            VRPoll.toast(err && err.message === "unauthorised" ? "Unlock as admin first" : err && err.message === "bad-names" ? "Check the names and try again" : "Names didn't save — try again");
+          });
+        });
+
         /* ---------- Editor (this week's games) ---------- */
         var editList = document.getElementById("game-edit-list");
         function renderEditor() {
@@ -791,6 +866,8 @@
           passcodeSet = !!s.passcodeSet;
           permissions = s.permissions || { results: "everyone", vote: "everyone", manage: "admin-only", requests: "allowed" };
           manageMode = permissions.manage === "open" ? "open" : "admin-only";
+          voterNames = Array.isArray(s.voterNames) ? s.voterNames.slice() : [];
+          renderNamesList();
           games = VRPoll.cloneGames(s.games && s.games.length ? s.games : VRPoll.DEFAULT_GAMES);
           draft = s.nextWeekDraft || null;
           requests = s.requests || [];

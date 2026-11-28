@@ -310,7 +310,7 @@
       /* ---------- Request a game ---------- */
       .req-form { display: grid; gap: 10px; margin-top: 14px; }
       .req-form label { display: block; font-size: 0.8rem; font-weight: 700; color: var(--ink-faint); letter-spacing: 0.04em; text-transform: uppercase; }
-      .req-form input, .req-form textarea {
+      .req-form input, .req-form textarea, .req-form select {
         width: 100%; font: inherit; font-size: 1rem; color: var(--ink);
         padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px;
         background: var(--surface-2); min-height: 44px; margin-top: 5px;
@@ -390,6 +390,13 @@
         border-radius: 999px; padding: 3px 9px;
       }
       .game-cross { margin: 8px 0 0; color: var(--teal); font-weight: 700; font-size: 0.92rem; }
+      .result-names { font-size: 0.85rem; color: var(--ink-faint); margin-top: 4px; }
+      .req-item.name-row { display: flex; gap: 10px; align-items: center; }
+      .req-item.name-row input {
+        flex: 1; min-width: 0; font: inherit; font-size: 1rem; color: var(--ink);
+        padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px;
+        background: var(--surface-3);
+      }
 
       /* ---------- Store search results ---------- */
       #search-results { display: grid; gap: 10px; margin-top: 14px; }
