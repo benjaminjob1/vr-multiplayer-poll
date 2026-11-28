@@ -111,7 +111,7 @@
       .poll-block + .poll-block { border-top: 1px solid var(--line); padding-top: 18px; }
       .poll-q { font-size: 1.16rem; font-weight: 700; font-family: "Outfit", system-ui, sans-serif; }
       .poll-mode { color: var(--ink-faint); font-size: 0.86rem; margin-top: 2px; }
-      .vote-options { display: grid; gap: 10px; margin-top: 12px; }
+      .vote-options { display: grid; gap: 14px; margin-top: 12px; }
       .vote-option {
         display: flex; align-items: center; gap: 12px; width: 100%;
         text-align: left; padding: 14px; border-radius: 12px;
@@ -280,17 +280,22 @@
       }
     
       /* ---------- Site nav ---------- */
+      /* Tabs must read as tabs, not as more info pills: a divider
+         separates them from the plain session line above, inactive
+         tabs are square-cornered (not pill-shaped), and the active
+         tab is filled teal with dark text — unmistakable at a glance. */
       .site-nav {
-        display: flex; gap: 8px; flex-wrap: wrap;
-        margin: 14px 2px 0;
+        display: flex; gap: 6px; flex-wrap: wrap;
+        margin: 16px 2px 0; padding: 14px 0 0;
+        border-top: 1px solid var(--line);
       }
       .site-nav a {
         display: inline-flex; align-items: center; gap: 6px;
         background: var(--surface-3); border: 1px solid var(--line);
         color: var(--ink); font-weight: 600; font-size: 0.9rem;
-        padding: 8px 13px; border-radius: 999px; text-decoration: none;
+        padding: 8px 13px; border-radius: 10px; text-decoration: none;
       }
-      .site-nav a.active { background: var(--teal-soft); border-color: var(--teal-deep); color: #8ff5e3; }
+      .site-nav a.active { background: var(--teal); border-color: var(--teal); color: #04241e; font-weight: 800; }
 
       /* ---------- Compact page header (sub-pages) ---------- */
       .page-head { padding: 22px 16px 0; }
@@ -389,14 +394,24 @@
       /* ---------- Vote option media (Steam cover + store links) ----------
          Compact: a small thumbnail at the left, the vote button and the
          store links stacked at the right — about one row per game, as
-         before the media was added. Without a thumbnail the first
-         column collapses to nothing, so text-only options stay
-         full-width. */
-      .vote-option-wrap { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 10px; row-gap: 2px; align-items: center; }
-      .vote-option-wrap > .vote-option { grid-column: 2; }
+         before the media was added. Each option is its own card (border,
+         background, padding, clear gap to the next option) so the store
+         links of one game can never crowd or overlap the next option.
+         The thumbnail spans every row of its card, not just two, so it
+         can never overlap the rows below it. Without a thumbnail the
+         first column collapses to nothing, so text-only options stay
+         full-width. The button inside the card uses surface-3 so it
+         still reads as a tappable row against the card. */
+      .vote-option-wrap {
+        display: grid; grid-template-columns: auto minmax(0, 1fr);
+        column-gap: 12px; row-gap: 6px; align-items: center;
+        background: var(--surface-2); border: 1px solid var(--line);
+        border-radius: 14px; padding: 12px;
+      }
+      .vote-option-wrap > .vote-option { grid-column: 2; background: var(--surface-3); }
       .vote-option-wrap > .vote-stores { grid-column: 2; }
       .vote-option-wrap > .vote-trailer { grid-column: 2; }
-      .vote-thumb-link { display: block; grid-row: 1 / span 2; width: 88px; flex: none; }
+      .vote-thumb-link { display: block; grid-row: 1 / -1; align-self: center; width: 88px; flex: none; }
       .vote-thumb-link .vote-thumb {
         display: block; width: 100%; height: auto; aspect-ratio: 460 / 215;
         object-fit: cover; border-radius: 8px; border: 1px solid var(--line);
