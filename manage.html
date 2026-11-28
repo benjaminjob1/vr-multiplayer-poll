@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#060b14" />
+    <title>Sunday VR — Manage</title>
+    <meta name="description" content="Manage the Sunday VR poll: change the games, links and details for next week" />
+    <link rel="icon" href="favicon-32.png" />
+    <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://vr-multiplayer-poll.vercel.app/manage.html" />
+    <meta property="og:title" content="Sunday VR — Manage" />
+    <meta property="og:description" content="Manage the Sunday VR poll: change the games, links and details for next week" />
+    <meta property="og:image" content="https://vr-multiplayer-poll.vercel.app/preview.jpg" />
+    <meta property="og:image:width" content="2240" />
+    <meta property="og:image:height" content="1120" />
+    <meta property="og:image:alt" content="Friends in VR headsets choosing between a dungeon adventure and a tabletop tactics game" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Sunday VR — Manage" />
+    <meta name="twitter:description" content="Manage the Sunday VR poll: change the games, links and details for next week" />
+    <meta name="twitter:image" content="https://vr-multiplayer-poll.vercel.app/preview.jpg" />
+    <meta name="robots" content="noindex" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800;900&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main>
+      <header class="page-head">
+        <h1><span class="accent">Manage</span> the poll</h1>
+        <div class="session-line">
+          <span class="chip hot">🗓 <span data-session-date>Sunday</span></span>
+          <span class="chip">🕙 10:00 UK start</span>
+        </div>
+        <p class="hero-intro">For Ben. Swap the picks for next week — the Vote, Games and WhatsApp fallback pages update to match.</p>
+        <nav class="site-nav" id="site-nav" aria-label="Pages"></nav>
+      </header>
+
+      <section class="card" aria-labelledby="edit-title">
+        <span class="kicker">Next week</span>
+        <div class="card-head" style="margin-top:4px;">
+          <h2 id="edit-title">Change the games</h2>
+        </div>
+        <p class="card-sub">Edit a game's poll line, short label, details and store links. Changes save on this device as you type, and apply to the Vote, Games and Fallback pages.</p>
+        <div id="game-edit-list"></div>
+        <div class="edit-actions">
+          <button class="btn-add" id="btn-add-game" type="button">+ Add a game</button>
+          <button class="btn-reset" id="btn-reset-games" type="button">Reset to defaults</button>
+        </div>
+        <p class="manage-note">Note: changes are saved on this device only. There is no shared backend, so edits made here do not change the games on anyone else's phone.</p>
+      </section>
+
+      <section class="card" aria-labelledby="session-title">
+        <span class="kicker">Session</span>
+        <div class="card-head" style="margin-top:4px;">
+          <h2 id="session-title">Next session</h2>
+        </div>
+        <p class="card-sub">Next Sunday VR is <strong data-session-date>Sunday</strong>, 10:00 UK. The second poll question is:</p>
+        <p class="card-sub"><strong data-poll2-question>🎯 Sunday VR</strong></p>
+      </section>
+
+      <footer>Sunday VR · VR Multiplayer group · Sundays, 10:00 UK</footer>
+    </main>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <script src="games.js"></script>
+    <script>
+      (function () {
+        "use strict";
+        var games = VRPoll.loadGames();
+        VRPoll.setSessionDate();
+        VRPoll.renderNav("manage");
+
+        var editList = document.getElementById("game-edit-list");
+
+        function save() { VRPoll.saveGames(games); }
+
+        function renderEditor() {
+          editList.innerHTML = "";
+          games.forEach(function (g, i) {
+            var wrap = document.createElement("div");
+            wrap.className = "game-edit";
+            var top = document.createElement("div");
+            top.className = "game-edit-top";
+            var title = document.createElement("span");
+            title.className = "ge-title";
+            title.textContent = "Game " + (i + 1);
+            var rm = document.createElement("button");
+            rm.type = "button";
+            rm.className = "btn-remove";
+            rm.textContent = "Remove";
+            rm.setAttribute("aria-label", "Remove game " + (i + 1));
+            rm.addEventListener("click", function () {
+              if (games.length <= 1) { VRPoll.toast("A poll needs at least one option"); return; }
+              games.splice(i, 1);
+              save();
+              renderEditor();
+            });
+            top.appendChild(title);
+            top.appendChild(rm);
+            wrap.appendChild(top);
+
+            function field(labelText, value, onInput, isTextarea) {
+              var l = document.createElement("label");
+              l.textContent = labelText;
+              var inp = isTextarea ? document.createElement("textarea") : document.createElement("input");
+              if (!isTextarea) inp.type = "text";
+              inp.value = value || "";
+              inp.addEventListener("input", function () { onInput(inp.value); save(); });
+              wrap.appendChild(l);
+              wrap.appendChild(inp);
+            }
+            field("Poll line (name + emoji)", g.line, function (v) { games[i].line = v; });
+            field("Short label", g.tag, function (v) { games[i].tag = v; });
+            field("Card details", g.blurb, function (v) { games[i].blurb = v; }, true);
+
+            var linksLabel = document.createElement("label");
+            linksLabel.textContent = "Store links";
+            wrap.appendChild(linksLabel);
+            var linksWrap = document.createElement("div");
+            linksWrap.className = "link-edit";
+            (g.links || []).forEach(function (l, j) {
+              var row = document.createElement("div");
+              row.className = "link-edit-row";
+              var lab = document.createElement("input");
+              lab.type = "text";
+              lab.className = "link-label";
+              lab.placeholder = "Label, e.g. Steam";
+              lab.value = l.label || "";
+              lab.setAttribute("aria-label", "Link label");
+              lab.addEventListener("input", function () { games[i].links[j].label = lab.value; save(); });
+              var url = document.createElement("input");
+              url.type = "url";
+              url.placeholder = "https://…";
+              url.value = l.url || "";
+              url.setAttribute("aria-label", "Link URL");
+              url.addEventListener("input", function () { games[i].links[j].url = url.value; save(); });
+              var del = document.createElement("button");
+              del.type = "button";
+              del.className = "btn-remove";
+              del.textContent = "✕";
+              del.setAttribute("aria-label", "Remove link");
+              del.addEventListener("click", function () {
+                games[i].links.splice(j, 1);
+                save();
+                renderEditor();
+              });
+              row.appendChild(lab);
+              row.appendChild(url);
+              row.appendChild(del);
+              linksWrap.appendChild(row);
+            });
+            var addLink = document.createElement("button");
+            addLink.type = "button";
+            addLink.className = "btn-link-add";
+            addLink.textContent = "+ Add a link";
+            addLink.addEventListener("click", function () {
+              games[i].links = games[i].links || [];
+              games[i].links.push({ label: "", url: "" });
+              save();
+              renderEditor();
+            });
+            linksWrap.appendChild(addLink);
+            wrap.appendChild(linksWrap);
+
+            editList.appendChild(wrap);
+          });
+        }
+
+        document.getElementById("btn-add-game").addEventListener("click", function () {
+          games.push({ line: "", tag: "", blurb: "", links: [] });
+          save();
+          renderEditor();
+          var inputs = editList.querySelectorAll("input");
+          var last = inputs[inputs.length - 1];
+          if (last) last.focus();
+        });
+        document.getElementById("btn-reset-games").addEventListener("click", function () {
+          games = VRPoll.resetGames();
+          renderEditor();
+          VRPoll.toast("Games reset to this week's picks");
+        });
+
+        renderEditor();
+      })();
+    </script>
+  </body>
+</html>

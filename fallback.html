@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#060b14" />
+    <title>Sunday VR — WhatsApp fallback</title>
+    <meta name="description" content="Copy the Sunday VR poll lines, one at a time, for native WhatsApp polls" />
+    <link rel="icon" href="favicon-32.png" />
+    <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://vr-multiplayer-poll.vercel.app/fallback.html" />
+    <meta property="og:title" content="Sunday VR — WhatsApp fallback" />
+    <meta property="og:description" content="Copy the Sunday VR poll lines, one at a time, for native WhatsApp polls" />
+    <meta property="og:image" content="https://vr-multiplayer-poll.vercel.app/preview.jpg" />
+    <meta property="og:image:width" content="2240" />
+    <meta property="og:image:height" content="1120" />
+    <meta property="og:image:alt" content="Friends in VR headsets choosing between a dungeon adventure and a tabletop tactics game" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Sunday VR — WhatsApp fallback" />
+    <meta name="twitter:description" content="Copy the Sunday VR poll lines, one at a time, for native WhatsApp polls" />
+    <meta name="twitter:image" content="https://vr-multiplayer-poll.vercel.app/preview.jpg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800;900&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main>
+      <header class="page-head">
+        <h1>WhatsApp <span class="accent">fallback</span></h1>
+        <div class="session-line">
+          <span class="chip hot">🗓 <span data-session-date>Sunday</span></span>
+          <span class="chip">🕙 10:00 UK start</span>
+        </div>
+        <p class="hero-intro">Rather post native WhatsApp polls in the group? Copy each line in order — question first, then each option — and paste them in one at a time.</p>
+        <nav class="site-nav" id="site-nav" aria-label="Pages"></nav>
+      </header>
+
+      <section class="card" aria-labelledby="copy-title">
+        <span class="kicker">WhatsApp fallback</span>
+        <div class="card-head" style="margin-top:4px;">
+          <h2 id="copy-title">Copy the poll lines</h2>
+          <span class="run-count" id="run-count"></span>
+        </div>
+        <p class="card-sub">Work through the lines one by one. In WhatsApp, make a poll for each question with the lines that follow it.</p>
+
+        <div class="run-step-label" id="run-step-label">Poll 1 · Question</div>
+        <div class="run-line" id="run-line">—</div>
+        <div class="run-actions">
+          <button class="btn-copy-big" id="btn-run-copy" type="button">Copy this line</button>
+          <button class="btn-ghost" id="btn-run-back" type="button">Back</button>
+          <button class="btn-ghost" id="btn-run-reset" type="button">Restart</button>
+        </div>
+        <div class="run-progress" id="run-progress" aria-hidden="true"></div>
+
+        <div class="line-list-title" id="lines1-title">Poll 1 lines</div>
+        <ul class="line-list" id="lines1"></ul>
+        <div class="line-list-title" id="lines2-title">Poll 2 lines</div>
+        <ul class="line-list" id="lines2"></ul>
+      </section>
+
+      <footer>Sunday VR · VR Multiplayer group · Sundays, 10:00 UK</footer>
+    </main>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <script src="games.js"></script>
+    <script>
+      (function () {
+        "use strict";
+        var games = VRPoll.loadGames();
+        var poll2 = VRPoll.poll2Question();
+        VRPoll.setSessionDate();
+        VRPoll.renderNav("fallback");
+
+        function renderLineList(ulId, question, options) {
+          var ul = document.getElementById(ulId);
+          ul.innerHTML = "";
+          var all = [{ text: question, isQ: true }].concat(options.map(function (o) { return { text: o, isQ: false }; }));
+          all.forEach(function (item) {
+            var li = document.createElement("li");
+            li.className = "line-row" + (item.isQ ? " question" : "");
+            var span = document.createElement("span");
+            span.className = "line-text";
+            span.textContent = item.text;
+            var btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "btn-copy";
+            btn.textContent = "Copy";
+            btn.setAttribute("aria-label", "Copy line: " + item.text);
+            (function (t, b) {
+              b.addEventListener("click", function () { VRPoll.copyText(t, b); });
+            })(item.text, btn);
+            li.appendChild(span);
+            li.appendChild(btn);
+            ul.appendChild(li);
+          });
+        }
+
+        var runIndex = 0;
+        function runSteps() {
+          var steps = [{ label: "Poll 1 · Question", text: VRPoll.POLL1_QUESTION }];
+          games.forEach(function (g, i) {
+            steps.push({ label: "Poll 1 · Option " + (i + 1) + " of " + games.length, text: g.line });
+          });
+          steps.push({ label: "Poll 2 · Question", text: poll2 });
+          VRPoll.ATTENDANCE.forEach(function (a, i) {
+            steps.push({ label: "Poll 2 · Option " + (i + 1) + " of " + VRPoll.ATTENDANCE.length, text: a });
+          });
+          return steps;
+        }
+        var runLabel = document.getElementById("run-step-label");
+        var runLine = document.getElementById("run-line");
+        var runCount = document.getElementById("run-count");
+        var runProgress = document.getElementById("run-progress");
+        var runCopyBtn = document.getElementById("btn-run-copy");
+        function renderRun() {
+          var steps = runSteps();
+          if (runIndex > steps.length) runIndex = steps.length;
+          runProgress.innerHTML = "";
+          steps.forEach(function (s, i) {
+            var d = document.createElement("span");
+            d.className = "dot" + (i < runIndex ? " done" : i === runIndex ? " now" : "");
+            runProgress.appendChild(d);
+          });
+          if (runIndex >= steps.length) {
+            runLabel.textContent = "All done";
+            runLine.textContent = "That's every line for both polls 🎉";
+            runLine.classList.add("done");
+            runCount.textContent = steps.length + " of " + steps.length;
+            runCopyBtn.textContent = "Start again";
+          } else {
+            var step = steps[runIndex];
+            runLabel.textContent = step.label;
+            runLine.textContent = step.text;
+            runLine.classList.remove("done");
+            runCount.textContent = "Line " + (runIndex + 1) + " of " + steps.length;
+            runCopyBtn.textContent = "Copy this line";
+          }
+        }
+        runCopyBtn.addEventListener("click", function () {
+          var steps = runSteps();
+          if (runIndex >= steps.length) { runIndex = 0; renderRun(); return; }
+          VRPoll.copyText(steps[runIndex].text, null);
+          runIndex++;
+          renderRun();
+        });
+        document.getElementById("btn-run-back").addEventListener("click", function () {
+          if (runIndex > 0) runIndex--;
+          renderRun();
+        });
+        document.getElementById("btn-run-reset").addEventListener("click", function () {
+          runIndex = 0;
+          renderRun();
+        });
+
+        renderLineList("lines1", VRPoll.POLL1_QUESTION, games.map(function (g) { return g.line; }));
+        renderLineList("lines2", poll2, VRPoll.ATTENDANCE);
+        renderRun();
+      })();
+    </script>
+  </body>
+</html>

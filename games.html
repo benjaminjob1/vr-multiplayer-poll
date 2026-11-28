@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#060b14" />
+    <title>Sunday VR — Games</title>
+    <meta name="description" content="The games for Sunday VR, with store links — and request a game for a future Sunday" />
+    <link rel="icon" href="favicon-32.png" />
+    <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://vr-multiplayer-poll.vercel.app/games.html" />
+    <meta property="og:title" content="Sunday VR — Games" />
+    <meta property="og:description" content="The games for Sunday VR, with store links — and request a game for a future Sunday" />
+    <meta property="og:image" content="https://vr-multiplayer-poll.vercel.app/preview.jpg" />
+    <meta property="og:image:width" content="2240" />
+    <meta property="og:image:height" content="1120" />
+    <meta property="og:image:alt" content="Friends in VR headsets choosing between a dungeon adventure and a tabletop tactics game" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Sunday VR — Games" />
+    <meta name="twitter:description" content="The games for Sunday VR, with store links — and request a game for a future Sunday" />
+    <meta name="twitter:image" content="https://vr-multiplayer-poll.vercel.app/preview.jpg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800;900&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main>
+      <header class="page-head">
+        <h1>The <span class="accent">games</span></h1>
+        <div class="session-line">
+          <span class="chip hot">🗓 <span data-session-date>Sunday</span></span>
+          <span class="chip">🕙 10:00 UK start</span>
+        </div>
+        <p class="hero-intro">Tap a game to see what it is and where to get it. Got another idea? Request it below.</p>
+        <nav class="site-nav" id="site-nav" aria-label="Pages"></nav>
+      </header>
+
+      <section class="card" aria-labelledby="games-title">
+        <span class="kicker">This week's picks</span>
+        <div class="card-head" style="margin-top:4px;">
+          <h2 id="games-title">Game details</h2>
+        </div>
+        <p class="card-sub">Tap a game to see what you're voting for, and where to buy it.</p>
+        <div class="game-list" id="game-list"></div>
+      </section>
+
+      <section class="card" aria-labelledby="request-title">
+        <span class="kicker">Your turn</span>
+        <div class="card-head" style="margin-top:4px;">
+          <h2 id="request-title">Request a game</h2>
+        </div>
+        <p class="card-sub">Suggest a game for a future Sunday. Requests are saved on this device only — copy one into WhatsApp so the whole group sees it.</p>
+        <form class="req-form" id="req-form">
+          <div>
+            <label for="req-name">Game name</label>
+            <input id="req-name" type="text" required maxlength="120" placeholder="e.g. Walkabout Mini Golf" />
+          </div>
+          <div>
+            <label for="req-link">Link (optional)</label>
+            <input id="req-link" type="url" maxlength="500" placeholder="Store link, e.g. https://www.meta.com/…" />
+          </div>
+          <div>
+            <label for="req-why">Why this one? (optional)</label>
+            <textarea id="req-why" maxlength="500" placeholder="Co-op for 4, cheap, we've not tried it yet…"></textarea>
+          </div>
+          <div>
+            <label for="req-by">Your name (optional)</label>
+            <input id="req-by" type="text" maxlength="80" placeholder="e.g. Ben" />
+          </div>
+          <div class="vote-actions">
+            <button class="btn-vote" type="submit">Add request</button>
+          </div>
+        </form>
+        <ul class="req-list" id="req-list"></ul>
+        <p class="result-empty" id="req-empty">No requests yet on this device.</p>
+      </section>
+
+      <footer>Sunday VR · VR Multiplayer group · Sundays, 10:00 UK</footer>
+    </main>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <script src="games.js"></script>
+    <script>
+      (function () {
+        "use strict";
+        VRPoll.setSessionDate();
+        VRPoll.renderNav("games");
+        VRPoll.renderCards(document.getElementById("game-list"), VRPoll.loadGames());
+
+        var form = document.getElementById("req-form");
+        var list = document.getElementById("req-list");
+        var empty = document.getElementById("req-empty");
+
+        function requestText(r) {
+          var t = "🎮 Game request: " + r.name;
+          if (r.link) t += " — " + r.link;
+          if (r.why) t += " (" + r.why + ")";
+          if (r.by) t += " — suggested by " + r.by;
+          return t;
+        }
+
+        function renderRequests() {
+          var reqs = VRPoll.loadRequests();
+          list.innerHTML = "";
+          empty.hidden = reqs.length > 0;
+          reqs.forEach(function (r, i) {
+            var li = document.createElement("li");
+            li.className = "req-item";
+            var strong = document.createElement("strong");
+            strong.textContent = r.name;
+            li.appendChild(strong);
+            if (r.why) {
+              var p = document.createElement("p");
+              p.textContent = r.why;
+              li.appendChild(p);
+            }
+            if (r.link) {
+              var a = document.createElement("a");
+              a.href = r.link;
+              a.target = "_blank";
+              a.rel = "noopener";
+              a.textContent = r.link;
+              li.appendChild(a);
+            }
+            var meta = document.createElement("div");
+            meta.className = "req-meta";
+            meta.textContent = r.by ? "Suggested by " + r.by : "Suggested in the group";
+            li.appendChild(meta);
+            var actions = document.createElement("div");
+            actions.className = "req-actions";
+            var copyBtn = document.createElement("button");
+            copyBtn.type = "button";
+            copyBtn.className = "btn-copy";
+            copyBtn.textContent = "Copy request for WhatsApp";
+            copyBtn.addEventListener("click", function () { VRPoll.copyText(requestText(r), copyBtn); });
+            var rmBtn = document.createElement("button");
+            rmBtn.type = "button";
+            rmBtn.className = "btn-remove";
+            rmBtn.textContent = "Remove";
+            rmBtn.addEventListener("click", function () {
+              var reqs2 = VRPoll.loadRequests();
+              reqs2.splice(i, 1);
+              VRPoll.saveRequests(reqs2);
+              renderRequests();
+            });
+            actions.appendChild(copyBtn);
+            actions.appendChild(rmBtn);
+            li.appendChild(actions);
+            list.appendChild(li);
+          });
+        }
+
+        form.addEventListener("submit", function (e) {
+          e.preventDefault();
+          var name = document.getElementById("req-name").value.trim();
+          if (!name) { VRPoll.toast("Give the game a name first"); return; }
+          var reqs = VRPoll.loadRequests();
+          reqs.unshift({
+            name: name,
+            link: document.getElementById("req-link").value.trim(),
+            why: document.getElementById("req-why").value.trim(),
+            by: document.getElementById("req-by").value.trim(),
+            when: new Date().toISOString()
+          });
+          VRPoll.saveRequests(reqs);
+          form.reset();
+          renderRequests();
+          VRPoll.toast("Request added ✓");
+        });
+
+        renderRequests();
+      })();
+    </script>
+  </body>
+</html>
