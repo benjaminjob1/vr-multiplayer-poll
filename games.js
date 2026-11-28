@@ -448,11 +448,14 @@
       // shows when at least one voter gave a name; anonymous voters are
       // shown as "Anonymous" alongside, never with a made-up name.
       var list = names || [];
-      if (list.length) {
+      if (list.length || anonymous > 0) {
         var unique = [];
         list.forEach(function (n) { if (unique.indexOf(n) === -1) unique.push(n); });
         var text = unique.join(" · ");
-        if (anonymous > 0) text += " · Anonymous" + (anonymous > 1 ? " ×" + anonymous : "");
+        if (anonymous > 0) {
+          if (text) text += " · ";
+          text += "Anonymous" + (anonymous > 1 ? " ×" + anonymous : "");
+        }
         var nm = document.createElement("div");
         nm.className = "result-names";
         nm.textContent = text;

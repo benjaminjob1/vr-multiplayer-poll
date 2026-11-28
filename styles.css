@@ -370,9 +370,17 @@
       .status-badge.status-not-picked { background: var(--surface-2); color: var(--ink-faint); }
       button:disabled { opacity: 0.45; cursor: default; }
 
-      /* ---------- Vote option media (Steam cover + trailer link) ---------- */
-      .vote-option-wrap { display: grid; gap: 6px; }
-      .vote-thumb-link { display: block; }
+      /* ---------- Vote option media (Steam cover + store links) ----------
+         Compact: a small thumbnail at the left, the vote button and the
+         store links stacked at the right — about one row per game, as
+         before the media was added. Without a thumbnail the first
+         column collapses to nothing, so text-only options stay
+         full-width. */
+      .vote-option-wrap { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 10px; row-gap: 2px; align-items: center; }
+      .vote-option-wrap > .vote-option { grid-column: 2; }
+      .vote-option-wrap > .vote-stores { grid-column: 2; }
+      .vote-option-wrap > .vote-trailer { grid-column: 2; }
+      .vote-thumb-link { display: block; grid-row: 1 / span 2; width: 88px; flex: none; }
       .vote-thumb-link .vote-thumb {
         display: block; width: 100%; height: auto; aspect-ratio: 460 / 215;
         object-fit: cover; border-radius: 8px; border: 1px solid var(--line);

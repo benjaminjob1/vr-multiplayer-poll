@@ -279,12 +279,18 @@
             }
             var links = document.createElement("div");
             links.className = "store-links";
-            var storeLink = document.createElement("a");
-            storeLink.href = r.url;
-            storeLink.target = "_blank";
-            storeLink.rel = "noopener";
-            storeLink.textContent = "Steam ↗";
-            links.appendChild(storeLink);
+            // The store-page link below already opens the Steam store
+            // page — don't also show a separate "Steam ↗" to the same
+            // place. Without a trailer, keep it as the only store link.
+            var trailerStore = (r.trailer && r.trailer.url) ? VRPoll.storeKeyForUrl(r.trailer.url) : null;
+            if (trailerStore !== "steam") {
+              var storeLink = document.createElement("a");
+              storeLink.href = r.url;
+              storeLink.target = "_blank";
+              storeLink.rel = "noopener";
+              storeLink.textContent = "Steam ↗";
+              links.appendChild(storeLink);
+            }
             if (r.trailer && r.trailer.url) {
               var tr = document.createElement("a");
               tr.href = r.trailer.url;

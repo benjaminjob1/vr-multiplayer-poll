@@ -100,6 +100,10 @@
           <button class="btn-copy-big" id="btn-share-vote" type="button">Copy my vote for WhatsApp</button>
           <p class="vote-note">Copies your vote as one line of text — paste it into the WhatsApp group yourself. It doesn't post anything, and it doesn't share anyone else's votes.</p>
         </div>
+        <div class="vote-actions" id="results-copy-actions" hidden>
+          <button class="btn-copy-big" id="btn-copy-results" type="button">Copy results for WhatsApp</button>
+          <p class="vote-note">Copies the full results for this week as text — paste it into the WhatsApp group yourself. It doesn't post anything.</p>
+        </div>
       </section>
 
       <!-- Where next -->
@@ -133,6 +137,7 @@
         var offline = false;
         var canVote = true;
         var resultsHidden = false;
+        var lastResults = null;
         var mediaByLine = {};
         var gameButtons = {};
         var voterNames = [];
@@ -275,17 +280,52 @@
               link.appendChild(img);
               wrap.insertBefore(link, btn);
             }
-            if (m.trailer && m.trailer.url && !wrap.querySelector(".vote-trailer")) {
-              var a = document.createElement("a");
-              a.className = "vote-trailer";
-              a.href = m.trailer.url;
-              a.target = "_blank";
-              a.rel = "noopener";
-              // The link opens the game's full store page (trailer,
-              // pictures, details) — say so, instead of "Trailer on".
-              a.textContent = "▶ " + VRPoll.storePageLabel(m.trailer.url) + " — details, pictures & trailer ↗";
-              VRPoll.bindStoreLink(a, m.trailer.url);
-              wrap.appendChild(a);
+            if (m.trailer && m.trailer.url) {
+              if (!wrap.querySelector(".vote-trailer")) {
+                var a = document.createElement("a");
+                a.className = "vote-trailer";
+                a.href = m.trailer.url;
+                a.target = "_blank";
+                a.rel = "noopener";
+                // The link opens the game's full store page (trailer,
+                // pictures, details) — say so, instead of "Trailer on".
+                a.textContent = "▶ " + VRPoll.storePageLabel(m.trailer.url) + " — details, pictures & trailer ↗";
+                VRPoll.bindStoreLink(a, m.trailer.url);
+                // Keep the store links on one line with the vote
+                // button: the store-page link joins the store-links row.
+                var srow = wrap.querySelector(".vote-stores");
+                if (srow) srow.appendChild(a);
+                else wrap.appendChild(a);
+              }
+              // The store-page link already goes to one of the stores in
+              // the row — drop that store's separate link so no store is
+              // linked twice. The other stores' links stay.
+              var trailerStore = VRPoll.storeKeyForUrl(m.trailer.url);
+              var row = wrap.querySelector(".vote-stores");
+              if (row && trailerStore && trailerStore !== "other") {
+                Array.prototype.slice.call(row.querySelectorAll("a")).forEach(function (l) {
+                  if (l.className.indexOf("vote-trailer") === -1 && VRPoll.storeKeyForUrl(l.href) === trailerStore) l.remove();
+                });
+                // Cross-platform badge: only when 2+ distinct real
+                // stores are still linked (remaining row links + the
+                // store-page link itself).
+                var keys = {};
+                Array.prototype.slice.call(row.querySelectorAll("a")).forEach(function (l) {
+                  var k = VRPoll.storeKeyForUrl(l.href);
+                  if (k && k !== "other") keys[k] = true;
+                });
+                var badge = row.querySelector(".cross-badge");
+                if (Object.keys(keys).length > 1) {
+                  if (!badge) {
+                    badge = document.createElement("span");
+                    badge.className = "cross-badge";
+                    badge.textContent = "🌐 Cross-platform";
+                    row.insertBefore(badge, row.firstChild);
+                  }
+                } else if (badge) {
+                  badge.remove();
+                }
+              }
             }
           });
         }
@@ -380,18 +420,23 @@
         function renderResults(results, hidden) {
           var body = document.getElementById("results-body");
           var actions = document.getElementById("results-actions");
+          var copyActions = document.getElementById("results-copy-actions");
+          lastResults = (!hidden && results) ? results : null;
           if (hidden) {
             body.innerHTML = "<p class=\"result-empty\">Results are admin-only right now — only the admin can see them.</p>";
             actions.hidden = true;
+            copyActions.hidden = true;
             return;
           }
           if (!results) {
             body.innerHTML = "<p class=\"result-empty\">Results aren't available right now — try reloading the page.</p>";
             actions.hidden = true;
+            copyActions.hidden = true;
             return;
           }
           VRPoll.renderResultsBars(body, results, myVote);
           actions.hidden = !myVote;
+          copyActions.hidden = false;
         }
 
         function applyState(s, isOffline) {
@@ -455,6 +500,42 @@
           var name = currentName();
           var text = (name ? name + " — " : "") + "Sunday VR (" + VRPoll.nextSundayInfo().dateStr + ") — I'm playing: " + selectedAttendance + ", games: " + picked.join(", ");
           VRPoll.copyText(text, document.getElementById("btn-share-vote"));
+        });
+
+        /* Full results as plain text for WhatsApp — built only from
+           the results the page already shows (same names and
+           anonymous counts as the bars above). Only available while
+           results are visible: lastResults is cleared whenever
+           results are admin-only or unavailable. */
+        function buildResultsText(results) {
+          var dateStr = (state && state.dateStr) || VRPoll.nextSundayInfo().dateStr;
+          var voters = results.voters || 0;
+          function whoList(names, anonymous) {
+            var who = (names || []).slice();
+            if (anonymous > 0) who.push(anonymous === 1 ? "1 anonymous" : anonymous + " anonymous");
+            return who;
+          }
+          function plainLabel(label) {
+            return (label || "").replace(/[\p{Extended_Pictographic}\uFE0F]/gu, "").trim() || label;
+          }
+          var parts = [];
+          parts.push("Sunday VR — " + dateStr + " results (" + voters + (voters === 1 ? " voter" : " voters") + "):");
+          (results.games || []).forEach(function (g) {
+            var who = whoList(g.names, g.anonymous);
+            parts.push(g.line + " — " + g.count + (who.length ? " (" + who.join(", ") + ")" : ""));
+          });
+          var att = [];
+          VRPoll.ATTENDANCE.forEach(function (a) {
+            var count = (results.attendance || {})[a] || 0;
+            var who = whoList((results.attendanceNames || {})[a], (results.attendanceAnonymous || {})[a]);
+            att.push(plainLabel(a) + " " + count + (who.length ? " (" + who.join(", ") + ")" : ""));
+          });
+          parts.push("Playing: " + att.join(", "));
+          return parts.join("\n");
+        }
+        document.getElementById("btn-copy-results").addEventListener("click", function () {
+          if (!lastResults) { VRPoll.toast("No results to copy yet"); return; }
+          VRPoll.copyText(buildResultsText(lastResults), document.getElementById("btn-copy-results"));
         });
 
         VRPoll.fetchState().then(function (s) {
