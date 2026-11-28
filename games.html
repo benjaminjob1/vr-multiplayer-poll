@@ -137,7 +137,8 @@
 
         function requestText(r) {
           var t = "🎮 Game request: " + r.name;
-          if (r.link) t += " — " + r.link;
+          var links = VRPoll.requestLinks(r);
+          if (links.length) t += " — " + links.map(function (l) { return l.url; }).join(", ");
           if (r.why) t += " (" + r.why + ")";
           if (r.by) t += " — suggested by " + r.by;
           return t;
@@ -164,14 +165,22 @@
               p.textContent = r.why;
               li.appendChild(p);
             }
-            if (r.link) {
+            var rlinks = VRPoll.requestLinks(r);
+            var rstores = VRPoll.distinctStoreNames(rlinks);
+            if (rstores.length > 1) {
+              var cross = document.createElement("p");
+              cross.className = "game-cross";
+              cross.textContent = "🌐 Cross-platform — " + rstores.join(" · ");
+              li.appendChild(cross);
+            }
+            rlinks.forEach(function (l) {
               var a = document.createElement("a");
-              a.href = r.link;
+              a.href = l.url;
               a.target = "_blank";
               a.rel = "noopener";
-              a.textContent = r.link;
+              a.textContent = (l.label || "Store") + " ↗";
               li.appendChild(a);
-            }
+            });
             var meta = document.createElement("div");
             meta.className = "req-meta";
             meta.textContent = r.by ? "Suggested by " + r.by : "Suggested in the group";
@@ -233,13 +242,20 @@
             var card = document.createElement("div");
             card.className = "store-result";
             if (r.image) {
+              var link = document.createElement("a");
+              link.className = "store-cover-link";
+              link.href = r.url;
+              link.target = "_blank";
+              link.rel = "noopener";
+              link.title = "Open the store page for " + r.name;
               var img = document.createElement("img");
               img.className = "store-cover";
               img.src = r.image;
               img.alt = r.name + " cover art";
               img.loading = "lazy";
-              img.addEventListener("error", function () { img.remove(); });
-              card.appendChild(img);
+              img.addEventListener("error", function () { link.remove(); });
+              link.appendChild(img);
+              card.appendChild(link);
             }
             var body = document.createElement("div");
             body.className = "store-body";
@@ -270,7 +286,7 @@
               tr.href = r.trailer.url;
               tr.target = "_blank";
               tr.rel = "noopener";
-              tr.textContent = "▶ Trailer: " + (r.trailer.name || "Steam");
+              tr.textContent = "▶ Trailer on Steam: " + (r.trailer.name || "Steam") + " ↗";
               links.appendChild(tr);
             }
             var reqBtn = document.createElement("button");

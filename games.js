@@ -164,6 +164,52 @@
     return true;
   }
 
+  /* ---------- Store links & cross-platform ----------
+     A game can carry several store links (Steam, Meta Quest, PlayStation,
+     ...). Only real links are ever shown — never guessed. A game is
+     cross-platform only when its links cover 2+ distinct known stores;
+     one store means one link and no cross-platform claim. */
+  function storeKeyForUrl(u) {
+    var m = (u || "").match(/^https?:\/\/([^/]+)/i);
+    var h = m ? m[1].toLowerCase() : "";
+    if (h.indexOf("steampowered.com") !== -1) return "steam";
+    if (h === "meta.com" || h.slice(-9) === ".meta.com") return "meta";
+    if (h.indexOf("playstation.com") !== -1) return "playstation";
+    return "other";
+  }
+  function storeLabelForKey(k) {
+    if (k === "steam") return "Steam";
+    if (k === "meta") return "Meta Quest";
+    if (k === "playstation") return "PlayStation";
+    return "Store";
+  }
+  // Distinct known store names covered by a links array (ignores "other").
+  function distinctStoreNames(links) {
+    var seen = {};
+    var out = [];
+    (links || []).forEach(function (l) {
+      var k = storeKeyForUrl(l.url);
+      if (k === "other" || seen[k]) return;
+      seen[k] = true;
+      out.push(l.label || storeLabelForKey(k));
+    });
+    return out;
+  }
+  function isCrossPlatform(links) {
+    return distinctStoreNames(links).length >= 2;
+  }
+  // All store links for a request: the stored links array, or the legacy
+  // single link labelled by store.
+  function requestLinks(r) {
+    var links = ((r && r.links) || []).filter(function (l) { return l && l.url; }).map(function (l) {
+      return { label: l.label || storeLabelForKey(storeKeyForUrl(l.url)), url: l.url };
+    });
+    if (!links.length && r && r.link) {
+      links = [{ label: storeLabelForKey(storeKeyForUrl(r.link)), url: r.link }];
+    }
+    return links;
+  }
+
   /* ---------- Store search + game media (Steam / Meta Horizon) ---------- */
   function searchStores(q) {
     return fetch("/api/search?q=" + encodeURIComponent(q), {
@@ -177,7 +223,19 @@
   }
   // Cover image + trailer for one poll game, cached server-side.
   // game: { line, links }; resolves to { found, image, trailer, ... }.
+  // The "Other (comment below)" option is text-only — never fetch store
+  // media for it ("Other" alone matches real Steam games).
+  function isOtherOption(line) {
+    var t = (line || "")
+      .replace(/\(.*?\)/g, " ")
+      .replace(/[\p{Extended_Pictographic}\uFE0F]/gu, " ")
+      .replace(/\s+/g, " ")
+      .trim()
+      .toLowerCase();
+    return t === "other";
+  }
   function fetchMedia(game) {
+    if (isOtherOption(game.line)) return Promise.resolve({ found: false, line: game.line || "" });
     var steamAppId = null;
     (game.links || []).forEach(function (l) {
       var m = (l.url || "").match(/store\.steampowered\.com\/app\/(\d+)/);
@@ -304,6 +362,13 @@
         var p = document.createElement("p");
         p.textContent = g.blurb || "";
         det.appendChild(p);
+        var stores = distinctStoreNames(g.links || []);
+        if (stores.length > 1) {
+          var cross = document.createElement("p");
+          cross.className = "game-cross";
+          cross.textContent = "🌐 Cross-platform — " + stores.join(" · ");
+          det.appendChild(cross);
+        }
         (g.links || []).forEach(function (l) {
           if (!l.url) return;
           var wrap = det.querySelector(".game-links");
@@ -400,6 +465,11 @@
     manageToken: manageToken,
     searchStores: searchStores,
     fetchMedia: fetchMedia,
+    storeKeyForUrl: storeKeyForUrl,
+    storeLabelForKey: storeLabelForKey,
+    distinctStoreNames: distinctStoreNames,
+    isCrossPlatform: isCrossPlatform,
+    requestLinks: requestLinks,
     isVotingOpen: isVotingOpen,
     toast: toast,
     copyText: copyText,

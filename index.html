@@ -89,6 +89,7 @@
         <div id="results-body"></div>
         <div class="vote-actions" id="results-actions" hidden>
           <button class="btn-copy-big" id="btn-share-vote" type="button">Copy my vote for WhatsApp</button>
+          <p class="vote-note">Copies your vote as one line of text — paste it into the WhatsApp group yourself. It doesn't post anything, and it doesn't share anyone else's votes.</p>
         </div>
       </section>
 
@@ -165,30 +166,44 @@
         }
 
         /* Cover image + trailer for each game option, from Steam (cached
-           server-side). A game with no store media keeps its plain text
-           card — nothing is ever shown broken. */
+           server-side). The cover image links to the game's full store
+           page, and so does the trailer link — the store page is where
+           the trailer, more pictures and the full details live. A game
+           with no store media keeps its plain text card — nothing is
+           ever shown broken. The "Other" option gets no media at all. */
         function applyMediaToOptions() {
           Object.keys(mediaByLine).forEach(function (line) {
             var m = mediaByLine[line];
             var btn = gameButtons[line];
             if (!m || !m.found || !btn) return;
-            if (m.image && !btn.querySelector(".vote-thumb")) {
+            var wrap = btn.parentElement;
+            if (!wrap) return;
+            var game = null;
+            games.forEach(function (g) { if (g.line === line) game = g; });
+            var storeUrl = m.storeUrl || (game && game.links && game.links[0] && game.links[0].url) || null;
+            if (m.image && storeUrl && !wrap.querySelector(".vote-thumb-link")) {
+              var link = document.createElement("a");
+              link.className = "vote-thumb-link";
+              link.href = storeUrl;
+              link.target = "_blank";
+              link.rel = "noopener";
+              link.title = "Open the store page for " + (m.name || line);
               var img = document.createElement("img");
               img.className = "vote-thumb";
               img.src = m.image;
               img.alt = (m.name || line) + " cover art";
               img.loading = "lazy";
-              img.addEventListener("error", function () { img.remove(); });
-              btn.insertBefore(img, btn.firstChild);
+              img.addEventListener("error", function () { link.remove(); });
+              link.appendChild(img);
+              wrap.insertBefore(link, btn);
             }
-            var wrap = btn.parentElement;
-            if (m.trailer && m.trailer.url && wrap && !wrap.querySelector(".vote-trailer")) {
+            if (m.trailer && m.trailer.url && !wrap.querySelector(".vote-trailer")) {
               var a = document.createElement("a");
               a.className = "vote-trailer";
               a.href = m.trailer.url;
               a.target = "_blank";
               a.rel = "noopener";
-              a.textContent = "▶ Watch trailer: " + (m.trailer.name || "Steam");
+              a.textContent = "▶ Trailer on Steam: " + (m.trailer.name || "Steam") + " ↗";
               wrap.appendChild(a);
             }
           });
@@ -223,6 +238,31 @@
             btn.setAttribute("data-line", g.line);
             gameButtons[g.line] = btn;
             wrap.appendChild(btn);
+            // Store links for this game, with a cross-platform badge only
+            // when 2+ real stores were found. One store = one link, no
+            // claim. "Other" has no links, so it shows nothing here.
+            var glinks = g.links || [];
+            if (glinks.length) {
+              var srow = document.createElement("div");
+              srow.className = "vote-stores";
+              var stores = VRPoll.distinctStoreNames(glinks);
+              if (stores.length > 1) {
+                var badge = document.createElement("span");
+                badge.className = "cross-badge";
+                badge.textContent = "🌐 Cross-platform";
+                srow.appendChild(badge);
+              }
+              glinks.forEach(function (l) {
+                if (!l.url) return;
+                var sa = document.createElement("a");
+                sa.href = l.url;
+                sa.target = "_blank";
+                sa.rel = "noopener";
+                sa.textContent = (l.label || "Store") + " ↗";
+                srow.appendChild(sa);
+              });
+              wrap.appendChild(srow);
+            }
             list1.appendChild(wrap);
           });
           list2.innerHTML = "";

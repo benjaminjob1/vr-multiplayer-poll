@@ -118,6 +118,7 @@
         background: var(--teal); color: #04241e; padding: 4px 7px; border-radius: 999px;
       }
       .vote-actions { display: flex; gap: 10px; margin-top: 18px; flex-wrap: wrap; }
+      .vote-actions .vote-note { flex-basis: 100%; margin-top: 0; }
       .btn-vote {
         flex: 1 1 190px; min-height: 56px; border: none; border-radius: 12px;
         background: var(--teal); color: #04241e;
@@ -371,14 +372,24 @@
 
       /* ---------- Vote option media (Steam cover + trailer link) ---------- */
       .vote-option-wrap { display: grid; gap: 6px; }
-      .vote-option .vote-thumb {
-        flex: none; width: 92px; height: auto; aspect-ratio: 460 / 215;
+      .vote-thumb-link { display: block; }
+      .vote-thumb-link .vote-thumb {
+        display: block; width: 100%; height: auto; aspect-ratio: 460 / 215;
         object-fit: cover; border-radius: 8px; border: 1px solid var(--line);
       }
       .vote-trailer {
         font-size: 0.88rem; font-weight: 700; color: var(--teal); text-decoration: none;
       }
       .vote-trailer:hover { text-decoration: underline; }
+      .vote-stores { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; font-size: 0.88rem; }
+      .vote-stores a { color: var(--teal); font-weight: 700; text-decoration: none; }
+      .vote-stores a:hover { text-decoration: underline; }
+      .cross-badge {
+        font-size: 0.82rem; font-weight: 700; color: #8ff5e3;
+        background: var(--teal-soft); border: 1px solid var(--teal-deep);
+        border-radius: 999px; padding: 3px 9px;
+      }
+      .game-cross { margin: 8px 0 0; color: var(--teal); font-weight: 700; font-size: 0.92rem; }
 
       /* ---------- Store search results ---------- */
       #search-results { display: grid; gap: 10px; margin-top: 14px; }
@@ -387,6 +398,7 @@
         border: 1px solid var(--line); border-radius: 12px;
         padding: 12px; background: var(--surface-2);
       }
+      .store-cover-link { flex: none; display: block; line-height: 0; }
       .store-cover {
         flex: none; width: 120px; height: auto; aspect-ratio: 460 / 215;
         object-fit: cover; border-radius: 8px; border: 1px solid var(--line);

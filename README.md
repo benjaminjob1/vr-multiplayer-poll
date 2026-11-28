@@ -30,7 +30,8 @@ This is no longer device-only. State lives as JSON in a **Vercel Blob store** (`
 - `api/search.js` — GET `/api/search?q=<name>`: live Steam search (public suggest + app-details endpoints) with cover art, price, short description and trailer link per result, plus a pre-filled Meta Horizon search link (Meta has no public search API, so its results can't be listed here). No keys, nothing paid.
 - `api/media.js` — GET `/api/media?line=<poll game line>&steam=<appid>`: cover image + trailer for one poll game from Steam, cached server-side in the Blob store (`media-cache.json`, 7-day TTL) so the vote page doesn't hammer Steam. Returns `{ found: false }` when no Steam media exists for a game.
 - `api/vote.js` — POST `/api/vote` `{ deviceId, games[], attendance }`: one vote per device (a random device id is generated in localStorage, `vrpoll.device.v1`), changeable any time before Sunday 10:00 UK. After that the vote is closed and results show as final. Each device is counted once.
-- `api/request.js` — POST `/api/request` `{ name, link, why, by }`: adds a game request with status `pending`.
+- `api/request.js` — POST `/api/request` `{ name, link, why, by }`: adds a game request with status `pending`. At request time the server resolves the other stores for the same game (see Cross-platform below) and stores every real link found on the request.
+- `lib/steam.js` — shared Steam lookup (public suggest + app-details endpoints) used by `/api/search` and `/api/request`: live search results, and finding a Steam page for a requested game name. Only Steam's top suggest match is used, and only when the name matches — nothing is guessed.
 - `api/manage.js` — GET/POST `/api/manage`: passcode setup/verify, and (with a valid unlock token) editing games, approving/rejecting requests, setting next week's games, and listing past weeks.
 - `lib/state.js` — state shape, next-Sunday logic (Europe/London), results counting, passcode hashing (scrypt) and manage tokens (HMAC, 12-hour expiry), and the read/modify/write logic.
 - `lib/http.js` — small JSON helpers. Note: Vercel's Node runtime already parses JSON request bodies and exposes them as `req.body` (the raw stream is then consumed), so `readJsonBody` checks `req.body` first and only falls back to reading the stream. This mattered during local testing — without it every POST arrived empty under `vercel dev`.
@@ -44,7 +45,11 @@ One Blob quirk worth knowing: the API sometimes returns a **weak ETag** (`W/"...
 
 ### Weekly rollover
 
-When the next Sunday date changes, a new week starts empty, seeded from the previous week's next-week draft (which already contains any requests Ben approved). Past weeks are kept as their own blobs and listed in Manage (dates + results). The permissions, the admin passcode and its signing secret also carry over into the new week, so a new week never resets who can manage, see results, vote or request — in particular, admin-only modes stay usable after rollover.
+When the next Sunday date changes, a new week starts with **last week's games, carried over unchanged** — including the "Other (comment below)" option, which the carry-over always keeps. Two exceptions, both set by the admin in Manage:
+- **Approved requests** join next week's draft (approving a request adds it to the draft; pending requests are never added automatically).
+- **An explicit next-week draft** (set via "Change the games" → next week's draft in Manage) wins over the carry-over for that week.
+
+So a new week is: last week's games, plus approved requests, minus anything the admin removed. Past weeks are kept as their own blobs and listed in Manage (dates + results). The permissions, the admin passcode and its signing secret also carry over into the new week, so a new week never resets who can manage, see results, vote or request — in particular, admin-only modes stay usable after rollover.
 
 ### Local cache only
 
@@ -54,8 +59,30 @@ localStorage is now just a cache/fallback (`vrpoll.state.cache.v1` holds the las
 
 - The games page has a search box (`/api/search?q=<name>`). Steam results come live from Steam's public store endpoints: cover/capsule art, price, short description and a trailer link (Steam serves trailers as DASH/HLS streams, so the trailer is a watch-on-Steam link, not an inline video). Each Steam result has a "Request this game" button that pre-fills the game-request form with the name and store link.
 - Meta Horizon has no public search API — its search page is a JavaScript shell whose results load client-side, so no Meta results can be listed server-side. The search always returns a pre-filled "Search on Meta Horizon" link instead, and says so on the page. Nothing is faked.
-- The vote page shows each poll game's Steam cover art and trailer link (`/api/media`), fetched server-side and cached in the Blob store (`media-cache.json`, 7-day TTL) so the stores aren't hit on every page load. A game with no Steam media keeps its plain text card — never a broken image.
+- The vote page shows each poll game's Steam cover art and trailer link (`/api/media`), fetched server-side and cached in the Blob store (`media-cache.json`, 7-day TTL) so the stores aren't hit on every page load. A game with no Steam media keeps its plain text card — never a broken image. **The cover image and the trailer link both open the game's full store page** (Steam or Meta Horizon) — the store page is where the trailer, more pictures and the full details live. The "Other (comment below)" option never gets a picture, trailer or store link: it is text-only, and `/api/media` refuses to resolve it by name ("Other" alone would match unrelated games like "The Other Side").
+- The "Copy my vote for WhatsApp" button copies your vote as one line of text (e.g. "Sunday VR (29 November 2026) — I'm playing: Yes ✅, games: Dungeons of Eternity (DoE) 🏰"). A note under the button says so plainly: it doesn't post anything — paste the line into the WhatsApp group yourself — and it doesn't share anyone else's votes.
 - If a store is unreachable, the search still returns the other store's results (or the Meta link) plus a plain note. No API keys, nothing paid.
+
+## Cross-platform games
+
+A game can be on more than one store, and the site says so — but only from real links, never from a guess:
+
+- **At request time** (`/api/request`), the server resolves the other stores for the same game name and stores every real link found on the request, so the vote page can show them too. Steam is searched by name (its top suggest match, only when the name matches — e.g. "Battlemarked" matches "Demeo x Dungeons & Dragons: Battlemarked"). Meta Horizon has no public search API, so a Meta link can only ever come from the request itself — it is never fabricated from a name. A failed store lookup never blocks the request; it just saves with the link(s) already known.
+- **Approving a request** carries all its resolved store links into next week's draft game.
+- **The badge rule:** a "🌐 Cross-platform" badge/line is shown only when the game's links cover **2+ distinct known stores** (Steam, Meta Quest, PlayStation). One store means one link and no cross-platform claim. It appears on the vote page cards, the games page cards, and the request lists (games page and Manage).
+- Example: Dungeons of Eternity is genuinely on Steam and Meta Quest, so it shows both links and the badge. A Steam-only game shows just its Steam link, with no badge.
+
+## Email notifications
+
+Email only — there are no WhatsApp notifications (that would need Meta's WhatsApp Business API, a business number, opt-in per recipient and paid template messages).
+
+- **Manage → Email notifications (admin-only):** the admin adds/removes email addresses (up to 10, nothing pre-filled). Two emails go out to those addresses:
+  - **New game request** — sent as soon as someone requests a game: the game name, who suggested it and any note, the store links, and a link to Manage to approve or reject it.
+  - **Saturday reminder** — sent Saturday evening before the next poll (~19:00 Paris; see the cron note below): next week's draft games and any requests still waiting for approval.
+- **Sending:** [Resend](https://resend.com) (transactional email, free tier), called server-side from `/api/request` and `/api/remind` (`lib/notify.js`). A failed or skipped send never blocks the request or the reminder — it just doesn't send.
+- **Setup (Ben, once):** sign up free at resend.com and add the API key in Vercel — project → Settings → Environment Variables → **`RESEND_API_KEY`** (Production scope) — then redeploy. Until the key is set, Manage shows a clear "Email notifications are off" note with these exact instructions, and no emails are sent. No key or email address is hardcoded anywhere; Ben adds his own addresses in Manage.
+- **Sender:** by default `Sunday VR <onboarding@resend.dev>`. Resend's onboarding sender only delivers to the Resend account owner's own address until a domain is verified — to email other addresses, verify a domain in Resend and set the optional **`RESEND_FROM`** env var (e.g. `Sunday VR <poll@yourdomain.com>`).
+- **Saturday cron:** `vercel.json` schedules `/api/remind` Saturdays at **18:00 UTC** — 19:00 Paris in winter (CET), 20:00 in summer (CEST), because Vercel cron is UTC-only and can't follow daylight saving. If **`CRON_SECRET`** is set in Vercel, the endpoint requires `Authorization: Bearer <CRON_SECRET>` (Vercel sends this for cron runs when the var is set); without it the endpoint is open but only ever emails the admin-configured addresses. There is also a **Send test email** button in Manage (admin-only) to check the setup works.
 
 ## Permissions and the admin passcode
 
@@ -93,4 +120,5 @@ The Manage page has a Permissions section with four settings, stored as `permiss
 
 - Vercel project `vr-multiplayer-poll`, team `benjamin-jobs-projects`. The Blob store `vr-poll-state` is already connected (env vars `BLOB_STORE_ID`, `BLOB_WEBHOOK_PUBLIC_KEY` on Production/Preview/Development).
 - `vercel deploy --prod` from this directory deploys pages + functions + the image files.
+- **Email notifications need `RESEND_API_KEY`** (see Email notifications above). Optional: `RESEND_FROM` (sender address), `CRON_SECRET` (protects `/api/remind`). Add them in Vercel → Settings → Environment Variables, then redeploy.
 - **Do not commit or push `.env.local`, `.vercel/` or `node_modules/`** — they hold real credentials / local state and are gitignored. The five image files (`preview.jpg`, `icon-192.png`, `icon-512.png`, `apple-touch-icon.png`, `favicon-32.png`) live in the repo root, so GitHub-triggered redeploys keep them.

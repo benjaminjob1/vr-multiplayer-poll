@@ -18,6 +18,10 @@
      approve-request { token?, id }          request -> approved, added to next-week draft
      reject-request  { token?, id }          request -> not picked
      set-next-week   { token?, games }       replace the next-week draft
+     set-notifications { token, emails }     admin only; set the email
+                                             notification recipients
+     send-test-notification { token }        admin only; send a test email
+                                             to the notification recipients
    Permissions (state.permissions, defaults: results "everyone",
    vote "everyone", manage "admin-only", requests "allowed"):
      manage "open"       — anyone can use the edit actions above, no token needed.
@@ -37,6 +41,7 @@
 
 const { json, readJsonBody, bearerToken } = require("../lib/http");
 const S = require("../lib/state");
+const Notify = require("../lib/notify");
 
 function authed(state, req, body) {
   const token = (body && body.token) || bearerToken(req);
@@ -62,6 +67,11 @@ module.exports = async function handler(req, res) {
           passcodeSet: !!state.passcode,
           manageMode: state.permissions.manage,
           permissions: state.permissions,
+          notifications: {
+            emails: (state.notifications && state.notifications.emails) || [],
+            // Only whether a key is set — the key itself is never exposed.
+            configured: Notify.isEmailConfigured(),
+          },
         });
       }
       // Past-week results are read-only. They are public unless the results
@@ -185,6 +195,32 @@ module.exports = async function handler(req, res) {
       return json(res, 200, { ok: true });
     }
 
+    // Email notification recipients (admin only, always needs a token).
+    // Nothing is pre-filled — the admin adds their own addresses in Manage.
+    if (body.action === "set-notifications") {
+      if (!authed(state, req, body)) return json(res, 401, { error: "unauthorised" });
+      const emails = S.cleanEmails(body.emails);
+      if (emails === null) return json(res, 400, { error: "bad-emails" });
+      const updated = await S.updateState(week, (s) => {
+        s.notifications = { emails };
+      });
+      return json(res, 200, { ok: true, notifications: { emails: updated.notifications.emails, configured: Notify.isEmailConfigured() } });
+    }
+
+    if (body.action === "send-test-notification") {
+      if (!authed(state, req, body)) return json(res, 401, { error: "unauthorised" });
+      const emails = (state.notifications && state.notifications.emails) || [];
+      if (!Notify.isEmailConfigured()) return json(res, 400, { error: "email-not-configured" });
+      if (!emails.length) return json(res, 400, { error: "no-recipients" });
+      const result = await Notify.sendEmail(
+        emails,
+        "Sunday VR: test notification",
+        "This is a test email from your Sunday VR poll — notifications are working.\n\nManage the poll here: " + Notify.MANAGE_URL
+      );
+      if (!result.ok) return json(res, 502, { error: result.error || "send-failed" });
+      return json(res, 200, { ok: true });
+    }
+
     // Edit actions: free for anyone in "open" mode, admin token required
     // in "admin-only" mode.
     if (!canEdit(state, req, body)) return json(res, 401, { error: "unauthorised" });
@@ -210,7 +246,9 @@ module.exports = async function handler(req, res) {
             line,
             tag: r.by ? "Requested by " + r.by : "Requested by the group",
             blurb: r.why || "",
-            links: r.link ? [{ label: "Store", url: r.link }] : [],
+            // Carry every resolved store link (Steam, Meta, ...) with it,
+            // so the vote page can show them and the cross-platform badge.
+            links: S.normaliseLinks(r.links, r.link),
           });
         }
       });

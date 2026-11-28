@@ -20,6 +20,19 @@ function cacheKey(line) {
   return (line || "").replace(/[\p{Extended_Pictographic}\uFE0F]/gu, "").replace(/\s+/g, " ").trim().toLowerCase();
 }
 
+// The "Other (comment below)" poll option is text-only: it must never
+// pick up another game's cover art or trailer. "Other" on its own matches
+// real Steam games (e.g. "The Other Side"), so it is excluded by name.
+function isOtherOption(line) {
+  const t = (line || "")
+    .replace(/\(.*?\)/g, " ")
+    .replace(/[\p{Extended_Pictographic}\uFE0F]/gu, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .toLowerCase();
+  return t === "other";
+}
+
 async function fetchJson(url, ms) {
   const ctrl = new AbortController();
   const t = setTimeout(() => ctrl.abort(), ms || FETCH_MS);
@@ -107,6 +120,15 @@ module.exports = async function handler(req, res) {
   const now = Date.now();
 
   const cache = await readCache();
+  if (isOtherOption(line)) {
+    // Never serve store media for the text-only Other option, and drop
+    // any stale cached entry from before this exclusion existed.
+    if (cache[key]) {
+      delete cache[key];
+      await writeCache(cache);
+    }
+    return json(res, 200, { found: false, line, cached: false });
+  }
   const hit = cache[key];
   if (hit && hit.fetchedAt && now - Date.parse(hit.fetchedAt) < CACHE_TTL_MS) {
     return json(res, 200, { ...hit, cached: true });

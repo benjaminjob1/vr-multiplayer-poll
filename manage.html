@@ -133,6 +133,25 @@
             <button class="btn-vote" type="submit" id="change-pass-submit">Change passcode</button>
           </div>
         </form>
+        <h3 style="margin-top:18px;">Email notifications</h3>
+        <p class="card-sub">Get an email when someone requests a game, and a reminder on Saturday evening with next week's draft and any requests still waiting for approval. Email only — there are no WhatsApp notifications.</p>
+        <div id="notify-off" class="offline-note" hidden>Email notifications are off — no email service is connected yet. Add a <strong>RESEND_API_KEY</strong> in Vercel (project → Settings → Environment Variables, Production scope), then redeploy. Get a free key at <a href="https://resend.com" target="_blank" rel="noopener">resend.com</a> — no card needed for the free tier. Until then, no emails are sent and nothing is lost: requests still show here.</div>
+        <form class="req-form" id="notify-form">
+          <div>
+            <label for="notify-email-input">Email addresses to notify</label>
+            <div class="edit-actions">
+              <input id="notify-email-input" type="email" placeholder="you@example.com" style="flex:1; min-width:200px;" />
+              <button class="btn-add" type="button" id="notify-add">+ Add</button>
+            </div>
+            <ul class="req-list" id="notify-list"></ul>
+            <p class="result-empty" id="notify-empty">No email addresses yet — add your own above. Nothing is pre-filled.</p>
+            <p class="manage-note">Each address gets the new-request emails and the Saturday reminder. Add or remove as many as you like, then save.</p>
+          </div>
+          <div class="vote-actions">
+            <button class="btn-vote" type="submit" id="notify-save">Save notification emails</button>
+            <button class="btn-ghost" type="button" id="notify-test">Send test email</button>
+          </div>
+        </form>
       </section>
 
       <!-- Shared results (read-only, no passcode needed) -->
@@ -416,6 +435,83 @@
           });
         });
 
+        /* ---------- Admin: email notifications ---------- */
+        var notifyEmails = [];
+        var emailConfigured = false;
+        function renderNotifyList() {
+          var list = document.getElementById("notify-list");
+          var empty = document.getElementById("notify-empty");
+          list.innerHTML = "";
+          empty.hidden = notifyEmails.length > 0;
+          notifyEmails.forEach(function (email) {
+            var li = document.createElement("li");
+            li.className = "req-item";
+            var strong = document.createElement("strong");
+            strong.textContent = email;
+            li.appendChild(strong);
+            var rm = document.createElement("button");
+            rm.type = "button";
+            rm.className = "btn-remove";
+            rm.textContent = "Remove";
+            rm.addEventListener("click", function () {
+              notifyEmails = notifyEmails.filter(function (e) { return e !== email; });
+              renderNotifyList();
+            });
+            li.appendChild(rm);
+            list.appendChild(li);
+          });
+          document.getElementById("notify-off").hidden = emailConfigured;
+        }
+        function loadNotifySettings() {
+          fetch("/api/manage", { headers: { Accept: "application/json" } }).then(function (r) {
+            return r.json();
+          }).then(function (data) {
+            var n = (data && data.notifications) || {};
+            notifyEmails = Array.isArray(n.emails) ? n.emails.slice() : [];
+            emailConfigured = !!n.configured;
+            renderNotifyList();
+          }).catch(function () {
+            renderNotifyList();
+          });
+        }
+        document.getElementById("notify-add").addEventListener("click", function () {
+          var input = document.getElementById("notify-email-input");
+          var v = (input.value || "").trim().toLowerCase();
+          if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)) { VRPoll.toast("That doesn't look like an email address"); return; }
+          if (notifyEmails.indexOf(v) !== -1) { VRPoll.toast("That address is already on the list"); return; }
+          if (notifyEmails.length >= 10) { VRPoll.toast("Up to 10 addresses"); return; }
+          notifyEmails.push(v);
+          input.value = "";
+          renderNotifyList();
+        });
+        document.getElementById("notify-form").addEventListener("submit", function (e) {
+          e.preventDefault();
+          var btn = document.getElementById("notify-save");
+          btn.disabled = true;
+          VRPoll.manageCall("set-notifications", { emails: notifyEmails }, token).then(function (data) {
+            btn.disabled = false;
+            var n = (data && data.notifications) || {};
+            notifyEmails = Array.isArray(n.emails) ? n.emails.slice() : notifyEmails;
+            emailConfigured = !!n.configured;
+            renderNotifyList();
+            VRPoll.toast("Notification emails saved ✓");
+          }).catch(function (err) {
+            btn.disabled = false;
+            VRPoll.toast(err && err.message === "unauthorised" ? "Unlock as admin first" : err && err.message === "bad-emails" ? "Check the email addresses and try again" : "Emails didn't save — try again");
+          });
+        });
+        document.getElementById("notify-test").addEventListener("click", function () {
+          var btn = document.getElementById("notify-test");
+          btn.disabled = true;
+          VRPoll.manageCall("send-test-notification", {}, token).then(function () {
+            btn.disabled = false;
+            VRPoll.toast("Test email sent ✓ — check your inbox");
+          }).catch(function (err) {
+            btn.disabled = false;
+            VRPoll.toast(err && err.message === "unauthorised" ? "Unlock as admin first" : err && err.message === "email-not-configured" ? "Email isn't set up yet — add a RESEND_API_KEY in Vercel first" : err && err.message === "no-recipients" ? "Save at least one email address first" : "Test email didn't send — try again");
+          });
+        });
+
         /* ---------- Editor (this week's games) ---------- */
         var editList = document.getElementById("game-edit-list");
         function renderEditor() {
@@ -608,14 +704,22 @@
               p.textContent = r.why;
               li.appendChild(p);
             }
-            if (r.link) {
+            var rlinks = VRPoll.requestLinks(r);
+            var rstores = VRPoll.distinctStoreNames(rlinks);
+            if (rstores.length > 1) {
+              var cross = document.createElement("p");
+              cross.className = "game-cross";
+              cross.textContent = "🌐 Cross-platform — " + rstores.join(" · ");
+              li.appendChild(cross);
+            }
+            rlinks.forEach(function (l) {
               var a = document.createElement("a");
-              a.href = r.link;
+              a.href = l.url;
               a.target = "_blank";
               a.rel = "noopener";
-              a.textContent = r.link;
+              a.textContent = (l.label || "Store") + " ↗";
               li.appendChild(a);
-            }
+            });
             var meta = document.createElement("div");
             meta.className = "req-meta";
             meta.textContent = r.by ? "Suggested by " + r.by : "Suggested in the group";
@@ -706,6 +810,7 @@
           renderRequests();
           renderPassForm();
           updateEditAccess();
+          loadNotifySettings();
           loadPastWeeks();
         }
 
