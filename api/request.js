@@ -1,6 +1,9 @@
 /* POST /api/request { name, link?, why?, by? }
-   Anyone can suggest a game for a future Sunday. It starts as "pending";
-   Ben approves or declines it from the Manage page. */
+   Anyone can suggest a game for a future Sunday — unless game requests
+   are disabled (permissions.requests === "disabled"), in which case new
+   requests are rejected with 403 requests-disabled. Existing requests
+   stay visible either way. It starts as "pending"; Ben approves or
+   declines it from the Manage page. */
 "use strict";
 
 const crypto = require("node:crypto");
@@ -19,6 +22,10 @@ module.exports = async function handler(req, res) {
   if (!cleaned) return json(res, 400, { error: "bad-request" });
   const week = S.nextSundayKey();
   try {
+    const { state } = await S.readState(week);
+    if (state.permissions.requests === "disabled") {
+      return json(res, 403, { error: "requests-disabled" });
+    }
     const req0 = {
       id: crypto.randomBytes(6).toString("hex"),
       ...cleaned,

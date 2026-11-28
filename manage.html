@@ -48,6 +48,7 @@
         </div>
         <p class="card-sub" id="pass-sub">Loading…</p>
         <p class="manage-note" id="mode-line">Manage mode: loading…</p>
+        <p class="manage-note" id="perm-line">Permissions: loading…</p>
         <form class="req-form" id="pass-form">
           <div>
             <label for="pass-input">Passcode</label>
@@ -69,24 +70,52 @@
       <section class="card" aria-labelledby="admin-title" id="admin-card" hidden>
         <span class="kicker">Admin</span>
         <div class="card-head" style="margin-top:4px;">
-          <h2 id="admin-title">Who can manage</h2>
+          <h2 id="admin-title">Permissions</h2>
         </div>
-        <p class="card-sub">Only the admin — whoever holds the passcode — can change this. It never affects who can <em>see</em> the results: those are public to everyone, in both modes.</p>
-        <form class="req-form" id="mode-form">
+        <p class="card-sub">Only the admin — whoever holds the passcode — can change these. They never affect who can <em>see</em> the games or the existing requests: those are public to everyone.</p>
+        <form class="req-form" id="perm-form">
           <div>
+            <label>Who can manage</label>
             <label>
-              <input type="radio" name="manage-mode" value="open" /> Open — anyone can manage
+              <input type="radio" name="perm-manage" value="admin-only" /> Admin only — only the admin can change things
             </label>
-            <p class="manage-note">Anyone in the group can change the games, approve requests and set next week's games. This is the default.</p>
+            <label>
+              <input type="radio" name="perm-manage" value="open" /> Everyone — anyone can manage
+            </label>
+            <p class="manage-note">Who can edit the games, approve requests and set next week's games. Default: admin only.</p>
           </div>
           <div>
+            <label>Who can see results</label>
             <label>
-              <input type="radio" name="manage-mode" value="admin-only" /> Admin-only — only the admin can change things
+              <input type="radio" name="perm-results" value="everyone" /> Everyone
             </label>
-            <p class="manage-note">Everyone can still see the results and requests, but only someone unlocked with the admin passcode can change anything.</p>
+            <label>
+              <input type="radio" name="perm-results" value="admin" /> Admin only
+            </label>
+            <p class="manage-note">When admin only, the result counts are hidden from everyone except the admin. The games and voting status still show.</p>
+          </div>
+          <div>
+            <label>Who can vote</label>
+            <label>
+              <input type="radio" name="perm-vote" value="everyone" /> Everyone
+            </label>
+            <label>
+              <input type="radio" name="perm-vote" value="admin" /> Admin only
+            </label>
+            <p class="manage-note">Voting still closes at Sunday 10:00 UK in both cases.</p>
+          </div>
+          <div>
+            <label>Game requests</label>
+            <label>
+              <input type="radio" name="perm-requests" value="allowed" /> Allowed — anyone can request a game
+            </label>
+            <label>
+              <input type="radio" name="perm-requests" value="disabled" /> Not allowed — no new requests
+            </label>
+            <p class="manage-note">When not allowed, the request form is closed and new requests are rejected. Existing requests stay visible.</p>
           </div>
           <div class="vote-actions">
-            <button class="btn-vote" type="submit" id="mode-save">Save mode</button>
+            <button class="btn-vote" type="submit" id="perm-save">Save permissions</button>
           </div>
         </form>
         <h3 style="margin-top:18px;">Change the admin passcode</h3>
@@ -215,7 +244,8 @@
           try { sessionStorage.removeItem(TOKEN_KEY); } catch (e) {}
         }
 
-        var manageMode = "open";
+        var manageMode = "admin-only";
+        var permissions = { results: "everyone", vote: "everyone", manage: "admin-only", requests: "allowed" };
 
         function canEdit() {
           return manageMode === "open" || unlocked;
@@ -225,8 +255,17 @@
           var el = document.getElementById("mode-line");
           if (!el) return;
           el.textContent = manageMode === "admin-only"
-            ? "Manage mode: Admin-only — only the admin (passcode holder) can change things. Results are still public for everyone."
-            : "Manage mode: Open — anyone can change the poll. Results are public for everyone.";
+            ? "Manage mode: Admin-only — only the admin (passcode holder) can change things."
+            : "Manage mode: Open — anyone can change the poll.";
+        }
+
+        function renderPermLine() {
+          var el = document.getElementById("perm-line");
+          if (!el) return;
+          el.textContent = "Permissions — Results: " + (permissions.results === "admin" ? "Admin only" : "Everyone")
+            + " · Voting: " + (permissions.vote === "admin" ? "Admin only" : "Everyone")
+            + " · Manage: " + (permissions.manage === "admin-only" ? "Admin only" : "Everyone")
+            + " · Requests: " + (permissions.requests === "disabled" ? "Not allowed" : "Allowed");
         }
 
         function updateEditAccess() {
@@ -246,11 +285,14 @@
           document.querySelectorAll("#req-list button").forEach(function (el) {
             el.disabled = !editable;
           });
-          // Keep the mode radio in sync with the shared mode.
-          document.querySelectorAll("input[name='manage-mode']").forEach(function (r) {
-            r.checked = r.value === manageMode;
+          // Keep the permission radios in sync with the shared permissions.
+          [["perm-manage", permissions.manage], ["perm-results", permissions.results], ["perm-vote", permissions.vote], ["perm-requests", permissions.requests]].forEach(function (pair) {
+            document.querySelectorAll("input[name='" + pair[0] + "']").forEach(function (r) {
+              r.checked = r.value === pair[1];
+            });
           });
           renderModeLine();
+          renderPermLine();
         }
 
         function setUnlocked(u) {
@@ -328,24 +370,31 @@
           VRPoll.toast("Manage locked");
         });
 
-        /* ---------- Admin: mode toggle + change passcode ---------- */
-        document.getElementById("mode-form").addEventListener("submit", function (e) {
+        /* ---------- Admin: permissions + change passcode ---------- */
+        document.getElementById("perm-form").addEventListener("submit", function (e) {
           e.preventDefault();
-          var selected = document.querySelector("input[name='manage-mode']:checked");
-          if (!selected) return;
-          var btn = document.getElementById("mode-save");
+          function picked(name) {
+            var r = document.querySelector("input[name='" + name + "']:checked");
+            return r ? r.value : null;
+          }
+          var next = {
+            manage: picked("perm-manage") || permissions.manage,
+            results: picked("perm-results") || permissions.results,
+            vote: picked("perm-vote") || permissions.vote,
+            requests: picked("perm-requests") || permissions.requests,
+          };
+          var btn = document.getElementById("perm-save");
           btn.disabled = true;
-          VRPoll.manageCall("set-manage-mode", { mode: selected.value }, token).then(function (data) {
+          VRPoll.manageCall("set-permissions", { permissions: next }, token).then(function (data) {
             btn.disabled = false;
-            manageMode = data.manageMode || selected.value;
+            permissions = data.permissions || next;
+            manageMode = permissions.manage;
             updateEditAccess();
             renderPassForm();
-            VRPoll.toast(manageMode === "admin-only"
-              ? "Admin-only mode — only you (the admin) can change the poll now"
-              : "Open mode — anyone can manage the poll now ✓");
+            VRPoll.toast("Permissions saved ✓");
           }).catch(function (err) {
             btn.disabled = false;
-            VRPoll.toast(err && err.message === "unauthorised" ? "Unlock as admin first" : "Mode didn't save — try again");
+            VRPoll.toast(err && err.message === "unauthorised" ? "Unlock as admin first" : "Permissions didn't save — try again");
           });
         });
         document.getElementById("change-pass-form").addEventListener("submit", function (e) {
@@ -636,7 +685,8 @@
         function applyState(s) {
           state = s;
           passcodeSet = !!s.passcodeSet;
-          manageMode = s.manageMode === "admin-only" ? "admin-only" : "open";
+          permissions = s.permissions || { results: "everyone", vote: "everyone", manage: "admin-only", requests: "allowed" };
+          manageMode = permissions.manage === "open" ? "open" : "admin-only";
           games = VRPoll.cloneGames(s.games && s.games.length ? s.games : VRPoll.DEFAULT_GAMES);
           draft = s.nextWeekDraft || null;
           requests = s.requests || [];

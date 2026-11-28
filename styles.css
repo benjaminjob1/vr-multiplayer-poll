@@ -368,3 +368,47 @@
       .status-badge.status-approved { background: var(--teal-soft); border-color: var(--teal-deep); color: #8ff5e3; }
       .status-badge.status-not-picked { background: var(--surface-2); color: var(--ink-faint); }
       button:disabled { opacity: 0.45; cursor: default; }
+
+      /* ---------- Vote option media (Steam cover + trailer link) ---------- */
+      .vote-option-wrap { display: grid; gap: 6px; }
+      .vote-option .vote-thumb {
+        flex: none; width: 92px; height: auto; aspect-ratio: 460 / 215;
+        object-fit: cover; border-radius: 8px; border: 1px solid var(--line);
+      }
+      .vote-trailer {
+        font-size: 0.88rem; font-weight: 700; color: var(--teal); text-decoration: none;
+      }
+      .vote-trailer:hover { text-decoration: underline; }
+
+      /* ---------- Store search results ---------- */
+      #search-results { display: grid; gap: 10px; margin-top: 14px; }
+      .store-result {
+        display: flex; gap: 12px; align-items: flex-start;
+        border: 1px solid var(--line); border-radius: 12px;
+        padding: 12px; background: var(--surface-2);
+      }
+      .store-cover {
+        flex: none; width: 120px; height: auto; aspect-ratio: 460 / 215;
+        object-fit: cover; border-radius: 8px; border: 1px solid var(--line);
+      }
+      .store-body { flex: 1; min-width: 0; }
+      .store-body strong { font-family: "Outfit", system-ui, sans-serif; font-size: 1.02rem; }
+      .store-price { color: var(--ink-faint); font-size: 0.9rem; }
+      .store-body p { margin: 6px 0 0; color: var(--ink-soft); font-size: 0.92rem; }
+      .store-links { display: flex; gap: 12px; margin-top: 10px; flex-wrap: wrap; align-items: center; }
+      .store-links a { color: var(--teal); font-weight: 700; font-size: 0.9rem; text-decoration: none; }
+      .store-links a:hover { text-decoration: underline; }
+      .meta-note { display: block; }
+      .meta-note p { margin: 0 0 8px; }
+      .meta-note a { color: var(--teal); font-weight: 700; text-decoration: none; }
+      .meta-note a:hover { text-decoration: underline; }
+
+      /* ---------- Permissions radio rows (Manage) ---------- */
+      .req-form label:has(> input[type="radio"]) {
+        display: flex; gap: 8px; align-items: flex-start;
+        text-transform: none; letter-spacing: 0; font-size: 0.95rem; font-weight: 600;
+        color: var(--ink); margin-top: 6px;
+      }
+      .req-form label:has(> input[type="radio"]) input {
+        width: auto; min-height: 0; margin-top: 3px; flex: none;
+      }

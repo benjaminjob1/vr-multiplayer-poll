@@ -48,6 +48,25 @@
         <div class="game-list" id="game-list"></div>
       </section>
 
+      <section class="card" aria-labelledby="search-title">
+        <span class="kicker">Find a game</span>
+        <div class="card-head" style="margin-top:4px;">
+          <h2 id="search-title">Search Steam &amp; Meta Horizon</h2>
+        </div>
+        <p class="card-sub">Search both stores for a game. Steam shows cover art, price and a trailer link; Meta Horizon can't be listed here, so you get a pre-filled search link instead.</p>
+        <form class="req-form" id="search-form">
+          <div>
+            <label for="search-input">Game name</label>
+            <input id="search-input" type="search" required maxlength="120" placeholder="e.g. Dungeons of Eternity" />
+          </div>
+          <div class="vote-actions">
+            <button class="btn-vote" type="submit" id="search-btn">Search stores</button>
+          </div>
+        </form>
+        <p class="result-empty" id="search-status" hidden></p>
+        <div id="search-results"></div>
+      </section>
+
       <section class="card" aria-labelledby="request-title">
         <span class="kicker">Your turn</span>
         <div class="card-head" style="margin-top:4px;">
@@ -55,6 +74,7 @@
         </div>
         <p class="card-sub">Suggest a game for a future Sunday. Everyone in the group sees the requests here, and Ben picks the ones that go into next week's poll.</p>
         <div id="req-offline" class="offline-note" hidden>Couldn’t reach the shared list — requests can’t be added or seen right now.</div>
+        <div id="req-disabled" class="offline-note" hidden>Game requests are closed right now — the admin has turned them off. Existing requests are still listed below.</div>
         <form class="req-form" id="req-form">
           <div>
             <label for="req-name">Game name</label>
@@ -96,8 +116,18 @@
         var list = document.getElementById("req-list");
         var empty = document.getElementById("req-empty");
         var offlineNote = document.getElementById("req-offline");
+        var disabledNote = document.getElementById("req-disabled");
         var requests = [];
         var online = true;
+        var canRequest = true;
+
+        function updateRequestForm() {
+          var disabled = !online || !canRequest;
+          disabledNote.hidden = online && canRequest;
+          form.querySelectorAll("input, textarea, button").forEach(function (el) {
+            el.disabled = disabled;
+          });
+        }
 
         var STATUS_LABELS = {
           "pending": "Pending",
@@ -162,6 +192,8 @@
         function applyState(s, isOffline) {
           online = !isOffline;
           offlineNote.hidden = online;
+          canRequest = s.canRequest !== false;
+          updateRequestForm();
           VRPoll.renderCards(document.getElementById("game-list"), VRPoll.cloneGames(s.games));
           requests = s.requests || [];
           renderRequests();
@@ -172,9 +204,124 @@
           }
         }
 
+        /* ---------- Store search ---------- */
+        var searchForm = document.getElementById("search-form");
+        var searchInput = document.getElementById("search-input");
+        var searchStatus = document.getElementById("search-status");
+        var searchResults = document.getElementById("search-results");
+
+        function prefillRequest(name, link) {
+          document.getElementById("req-name").value = name || "";
+          document.getElementById("req-link").value = link || "";
+          document.getElementById("request-title").scrollIntoView({ behavior: "smooth", block: "start" });
+          VRPoll.toast("Request form filled in — add a note and send it ✓");
+        }
+
+        function renderSearch(data) {
+          searchResults.innerHTML = "";
+          var q = data.query || "";
+          if (data.steamError) {
+            searchStatus.hidden = false;
+            searchStatus.textContent = data.steamError;
+          } else if (!data.steam.length) {
+            searchStatus.hidden = false;
+            searchStatus.textContent = "No Steam results for “" + q + "”.";
+          } else {
+            searchStatus.hidden = true;
+          }
+          data.steam.forEach(function (r) {
+            var card = document.createElement("div");
+            card.className = "store-result";
+            if (r.image) {
+              var img = document.createElement("img");
+              img.className = "store-cover";
+              img.src = r.image;
+              img.alt = r.name + " cover art";
+              img.loading = "lazy";
+              img.addEventListener("error", function () { img.remove(); });
+              card.appendChild(img);
+            }
+            var body = document.createElement("div");
+            body.className = "store-body";
+            var name = document.createElement("strong");
+            name.textContent = r.name;
+            body.appendChild(name);
+            if (r.price) {
+              var price = document.createElement("span");
+              price.className = "store-price";
+              price.textContent = " · " + r.price;
+              body.appendChild(price);
+            }
+            if (r.shortDescription) {
+              var desc = document.createElement("p");
+              desc.textContent = r.shortDescription;
+              body.appendChild(desc);
+            }
+            var links = document.createElement("div");
+            links.className = "store-links";
+            var storeLink = document.createElement("a");
+            storeLink.href = r.url;
+            storeLink.target = "_blank";
+            storeLink.rel = "noopener";
+            storeLink.textContent = "Steam ↗";
+            links.appendChild(storeLink);
+            if (r.trailer && r.trailer.url) {
+              var tr = document.createElement("a");
+              tr.href = r.trailer.url;
+              tr.target = "_blank";
+              tr.rel = "noopener";
+              tr.textContent = "▶ Trailer: " + (r.trailer.name || "Steam");
+              links.appendChild(tr);
+            }
+            var reqBtn = document.createElement("button");
+            reqBtn.type = "button";
+            reqBtn.className = "btn-copy";
+            reqBtn.textContent = "Request this game";
+            reqBtn.disabled = !canRequest;
+            reqBtn.addEventListener("click", function () { prefillRequest(r.name, r.url); });
+            links.appendChild(reqBtn);
+            body.appendChild(links);
+            card.appendChild(body);
+            searchResults.appendChild(card);
+          });
+          // Meta Horizon: no listable results — pre-filled search link.
+          var metaNote = document.createElement("div");
+          metaNote.className = "store-result meta-note";
+          var metaText = document.createElement("p");
+          metaText.textContent = "Meta Horizon: " + (data.meta.note || "search on Meta Horizon.");
+          metaNote.appendChild(metaText);
+          var metaLink = document.createElement("a");
+          metaLink.href = data.meta.searchUrl;
+          metaLink.target = "_blank";
+          metaLink.rel = "noopener";
+          metaLink.textContent = "Search “" + q + "” on Meta Horizon ↗";
+          metaNote.appendChild(metaLink);
+          searchResults.appendChild(metaNote);
+        }
+
+        searchForm.addEventListener("submit", function (e) {
+          e.preventDefault();
+          var q = searchInput.value.trim();
+          if (!q) return;
+          var btn = document.getElementById("search-btn");
+          btn.disabled = true;
+          searchStatus.hidden = false;
+          searchStatus.textContent = "Searching Steam…";
+          searchResults.innerHTML = "";
+          VRPoll.searchStores(q).then(function (data) {
+            btn.disabled = false;
+            renderSearch(data);
+          }).catch(function () {
+            btn.disabled = false;
+            searchStatus.hidden = false;
+            searchStatus.textContent = "Search didn't work — check your connection and try again.";
+          });
+        });
+
         form.addEventListener("submit", function (e) {
           e.preventDefault();
           if (!online) { VRPoll.toast("Can't add a request right now — the shared list is unreachable"); return; }
+          if (!canRequest) { VRPoll.toast("Game requests are closed right now"); return; }
           var name = document.getElementById("req-name").value.trim();
           if (!name) { VRPoll.toast("Give the game a name first"); return; }
           var btn = form.querySelector("button[type=submit]");
@@ -190,9 +337,9 @@
             form.reset();
             renderRequests();
             VRPoll.toast("Request added ✓");
-          }).catch(function () {
+          }).catch(function (err) {
             btn.disabled = false;
-            VRPoll.toast("Request didn't save — try again");
+            VRPoll.toast(err && err.message === "requests-disabled" ? "Game requests are closed right now" : "Request didn't save — try again");
           });
         });
 

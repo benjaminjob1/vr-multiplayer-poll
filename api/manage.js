@@ -1,22 +1,31 @@
 /* Manage API — the only place the shared poll can be changed for everyone.
-   GET  /api/manage            -> { passcodeSet, manageMode } (no token needed)
+   GET  /api/manage            -> { passcodeSet, manageMode, permissions } (no token needed)
    GET  /api/manage?weeks=1    -> past weeks + results (public, no token needed:
-                                  results are visible to everyone in both modes)
+                                  results are visible to everyone unless the
+                                  results permission is admin-only — see below)
    POST /api/manage { action, ... }
      setup           { passcode }            first run only; sets the admin passcode
      verify          { passcode }            returns an unlock token (admin)
      change-passcode { token, newPasscode }  admin only; replaces the passcode
      set-manage-mode { token, mode }        admin only; mode "open" | "admin-only"
+                                             (kept for compatibility; sets permissions.manage)
+     set-permissions { token, permissions } admin only; sets any of
+                                             { results: "everyone"|"admin",
+                                               vote: "everyone"|"admin",
+                                               manage: "open"|"admin-only",
+                                               requests: "allowed"|"disabled" }
      set-games       { token?, games }       replace this week's games
      approve-request { token?, id }          request -> approved, added to next-week draft
      reject-request  { token?, id }          request -> not picked
      set-next-week   { token?, games }       replace the next-week draft
-   Manage modes (state.manageMode, default "open"):
-     "open"       — anyone can use the edit actions above, no token needed.
-     "admin-only" — only someone unlocked with the admin passcode (a valid
+   Permissions (state.permissions, defaults: results "everyone",
+   vote "everyone", manage "admin-only", requests "allowed"):
+     manage "open"       — anyone can use the edit actions above, no token needed.
+     manage "admin-only" — only someone unlocked with the admin passcode (a valid
                     token) can use them; everyone else gets 401.
-   The mode only ever gates *changing* things. Reading results, requests and
-   past weeks is public in both modes (see /api/state and ?weeks=1 above).
+   The permissions only ever gate changing things and, for results and vote,
+   seeing and casting as described in /api/state and /api/vote. Reading games
+   and existing requests stays public.
    The passcode is stored only as a scrypt hash in the private Blob state.
    Unlock tokens are HMAC-signed with a secret that lives only in that
    state blob, are valid for 12 hours, and are kept in sessionStorage.
@@ -34,10 +43,10 @@ function authed(state, req, body) {
   return S.verifyManageToken(token, state.manageSecret);
 }
 
-// True when this request may change the poll: in "open" mode anyone may;
-// in "admin-only" mode only a valid admin token may.
+// True when this request may change the poll: in "open" manage mode anyone
+// may; in "admin-only" mode only a valid admin token may.
 function canEdit(state, req, body) {
-  if (state.manageMode === "open") return true;
+  if (state.permissions.manage === "open") return true;
   return authed(state, req, body);
 }
 
@@ -49,9 +58,17 @@ module.exports = async function handler(req, res) {
       const url = new URL(req.url, "http://localhost");
       const { state } = await S.readState(week);
       if (url.searchParams.get("weeks") !== "1") {
-        return json(res, 200, { passcodeSet: !!state.passcode, manageMode: state.manageMode });
+        return json(res, 200, {
+          passcodeSet: !!state.passcode,
+          manageMode: state.permissions.manage,
+          permissions: state.permissions,
+        });
       }
-      // Past-week results are read-only and public in both modes.
+      // Past-week results are read-only. They are public unless the results
+      // permission is admin-only — then only the admin can see them.
+      if (state.permissions.results === "admin" && !authed(state, req, null)) {
+        return json(res, 401, { error: "unauthorised" });
+      }
       const weeks = await S.listWeeks();
       return json(res, 200, { weeks });
     } catch (e) {
@@ -124,9 +141,36 @@ module.exports = async function handler(req, res) {
         return json(res, 400, { error: "bad-mode" });
       }
       const updated = await S.updateState(week, (s) => {
-        s.manageMode = body.mode;
+        s.permissions.manage = body.mode;
       });
-      return json(res, 200, { ok: true, manageMode: updated.manageMode });
+      return json(res, 200, { ok: true, manageMode: updated.permissions.manage, permissions: updated.permissions });
+    }
+
+    if (body.action === "set-permissions") {
+      if (!authed(state, req, body)) return json(res, 401, { error: "unauthorised" });
+      const p = body.permissions;
+      if (!p || typeof p !== "object") return json(res, 400, { error: "bad-permissions" });
+      const next = {};
+      if (p.results !== undefined) {
+        if (p.results !== "everyone" && p.results !== "admin") return json(res, 400, { error: "bad-permissions" });
+        next.results = p.results;
+      }
+      if (p.vote !== undefined) {
+        if (p.vote !== "everyone" && p.vote !== "admin") return json(res, 400, { error: "bad-permissions" });
+        next.vote = p.vote;
+      }
+      if (p.manage !== undefined) {
+        if (p.manage !== "open" && p.manage !== "admin-only") return json(res, 400, { error: "bad-permissions" });
+        next.manage = p.manage;
+      }
+      if (p.requests !== undefined) {
+        if (p.requests !== "allowed" && p.requests !== "disabled") return json(res, 400, { error: "bad-permissions" });
+        next.requests = p.requests;
+      }
+      const updated = await S.updateState(week, (s) => {
+        Object.assign(s.permissions, next);
+      });
+      return json(res, 200, { ok: true, permissions: updated.permissions });
     }
 
     if (body.action === "change-passcode") {

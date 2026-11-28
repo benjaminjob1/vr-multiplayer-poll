@@ -121,6 +121,10 @@
         var myVote = null;
         var votingOpen = true;
         var offline = false;
+        var canVote = true;
+        var resultsHidden = false;
+        var mediaByLine = {};
+        var gameButtons = {};
 
         VRPoll.setSessionDate();
         VRPoll.renderNav("vote");
@@ -140,7 +144,7 @@
           btn.setAttribute("aria-pressed", selected ? "true" : "false");
           if (isSingle) btn.setAttribute("role", "radio");
           if (isSingle) btn.setAttribute("aria-checked", selected ? "true" : "false");
-          btn.disabled = hasVoted || !votingOpen || offline;
+          btn.disabled = hasVoted || !votingOpen || offline || !canVote;
           var check = document.createElement("span");
           check.className = "vote-check";
           check.textContent = "✓";
@@ -160,29 +164,77 @@
           return btn;
         }
 
+        /* Cover image + trailer for each game option, from Steam (cached
+           server-side). A game with no store media keeps its plain text
+           card — nothing is ever shown broken. */
+        function applyMediaToOptions() {
+          Object.keys(mediaByLine).forEach(function (line) {
+            var m = mediaByLine[line];
+            var btn = gameButtons[line];
+            if (!m || !m.found || !btn) return;
+            if (m.image && !btn.querySelector(".vote-thumb")) {
+              var img = document.createElement("img");
+              img.className = "vote-thumb";
+              img.src = m.image;
+              img.alt = (m.name || line) + " cover art";
+              img.loading = "lazy";
+              img.addEventListener("error", function () { img.remove(); });
+              btn.insertBefore(img, btn.firstChild);
+            }
+            var wrap = btn.parentElement;
+            if (m.trailer && m.trailer.url && wrap && !wrap.querySelector(".vote-trailer")) {
+              var a = document.createElement("a");
+              a.className = "vote-trailer";
+              a.href = m.trailer.url;
+              a.target = "_blank";
+              a.rel = "noopener";
+              a.textContent = "▶ Watch trailer: " + (m.trailer.name || "Steam");
+              wrap.appendChild(a);
+            }
+          });
+        }
+        function fetchAllMedia() {
+          games.forEach(function (g) {
+            if (!g.line || mediaByLine[g.line]) return;
+            VRPoll.fetchMedia(g).then(function (m) {
+              mediaByLine[g.line] = m;
+              applyMediaToOptions();
+            }).catch(function () {
+              mediaByLine[g.line] = { found: false };
+            });
+          });
+        }
+
         function renderVoteOptions() {
           var list1 = document.getElementById("vote-options-1");
           var list2 = document.getElementById("vote-options-2");
           list1.innerHTML = "";
+          gameButtons = {};
           games.forEach(function (g) {
             if (!g.line) return;
-            list1.appendChild(makeVoteOption(g.line, !!selectedGames[g.line], false, function () {
-              if (hasVoted || !votingOpen || offline) return;
+            var wrap = document.createElement("div");
+            wrap.className = "vote-option-wrap";
+            var btn = makeVoteOption(g.line, !!selectedGames[g.line], false, function () {
+              if (hasVoted || !votingOpen || offline || !canVote) return;
               if (selectedGames[g.line]) delete selectedGames[g.line];
               else selectedGames[g.line] = true;
               renderVoteOptions();
-            }));
+            });
+            btn.setAttribute("data-line", g.line);
+            gameButtons[g.line] = btn;
+            wrap.appendChild(btn);
+            list1.appendChild(wrap);
           });
           list2.innerHTML = "";
           VRPoll.ATTENDANCE.forEach(function (a) {
             list2.appendChild(makeVoteOption(a, selectedAttendance === a, true, function () {
-              if (hasVoted || !votingOpen || offline) return;
+              if (hasVoted || !votingOpen || offline || !canVote) return;
               selectedAttendance = a;
               renderVoteOptions();
             }));
           });
-          voteBtn.hidden = hasVoted || !votingOpen;
-          changeVoteBtn.hidden = !hasVoted || !votingOpen;
+          voteBtn.hidden = hasVoted || !votingOpen || !canVote;
+          changeVoteBtn.hidden = !hasVoted || !votingOpen || !canVote;
           voteStatus.classList.toggle("show", hasVoted);
           if (hasVoted) {
             var picked = games.filter(function (g) { return selectedGames[g.line]; }).map(function (g) { return g.line; });
@@ -190,14 +242,22 @@
           }
           voteNote.textContent = !votingOpen
             ? "Voting closed at Sunday 10:00 UK — results below are final."
-            : offline
-              ? "Voting is paused while the shared poll can't be reached."
-              : "One vote per device — you can change it any time before Sunday 10:00 UK.";
+            : !canVote
+              ? "Voting is admin-only right now — only the admin can vote."
+              : offline
+                ? "Voting is paused while the shared poll can't be reached."
+                : "One vote per device — you can change it any time before Sunday 10:00 UK.";
+          applyMediaToOptions();
         }
 
-        function renderResults(results) {
+        function renderResults(results, hidden) {
           var body = document.getElementById("results-body");
           var actions = document.getElementById("results-actions");
+          if (hidden) {
+            body.innerHTML = "<p class=\"result-empty\">Results are admin-only right now — only the admin can see them.</p>";
+            actions.hidden = true;
+            return;
+          }
           if (!results) {
             body.innerHTML = "<p class=\"result-empty\">Results aren't available right now — try reloading the page.</p>";
             actions.hidden = true;
@@ -212,6 +272,8 @@
           offline = !!isOffline;
           games = VRPoll.cloneGames(s.games && s.games.length ? s.games : VRPoll.DEFAULT_GAMES);
           votingOpen = VRPoll.isVotingOpen(s);
+          canVote = s.canVote !== false;
+          resultsHidden = !!s.resultsHidden;
           myVote = s.myVote || null;
           hasVoted = !!myVote;
           selectedGames = {};
@@ -230,7 +292,8 @@
           }
           if (s.poll2Question) document.getElementById("vote-q2").textContent = s.poll2Question;
           renderVoteOptions();
-          renderResults(s.results);
+          renderResults(s.results, resultsHidden);
+          fetchAllMedia();
         }
 
         voteBtn.addEventListener("click", function () {
@@ -243,11 +306,11 @@
             hasVoted = true;
             voteBtn.disabled = false;
             renderVoteOptions();
-            renderResults(data.results);
+            renderResults(data.results, data.resultsHidden);
             VRPoll.toast("Vote recorded ✓");
           }).catch(function (err) {
             voteBtn.disabled = false;
-            VRPoll.toast(err && err.message === "voting-closed" ? "Voting is closed for this week" : "Vote didn't save — try again");
+            VRPoll.toast(err && err.message === "voting-closed" ? "Voting is closed for this week" : err && err.message === "unauthorised" ? "Voting is admin-only right now" : "Vote didn't save — try again");
           });
         });
         changeVoteBtn.addEventListener("click", function () {

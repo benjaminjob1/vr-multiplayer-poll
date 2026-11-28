@@ -1,9 +1,17 @@
 /* GET /api/state — current week's games, live shared results, requests,
-   next-week draft, and whether the Manage passcode is set.
-   Query: ?deviceId=<id> includes that device's own vote as `myVote`. */
+   next-week draft, permissions, and whether the Manage passcode is set.
+   Query: ?deviceId=<id> includes that device's own vote as `myVote`.
+   Auth (optional): Authorization: Bearer <manage token> (or ?token=).
+   Permissions are enforced here, not just in the UI:
+   - results "admin" + no valid admin token -> results: null, resultsHidden: true
+     (games, voting-open status and requests are still returned so pages render).
+   - vote "admin" -> canVote: false without a token (see /api/vote).
+   - requests "disabled" -> canRequest: false (see /api/request).
+   - manage "open" -> canManage: true without a token (see /api/manage).
+   Results, voting and requests default to open; manage defaults to admin-only. */
 "use strict";
 
-const { json } = require("../lib/http");
+const { json, bearerToken } = require("../lib/http");
 const S = require("../lib/state");
 
 module.exports = async function handler(req, res) {
@@ -13,6 +21,10 @@ module.exports = async function handler(req, res) {
     const { state } = await S.readState(week);
     const url = new URL(req.url, "http://localhost");
     const deviceId = url.searchParams.get("deviceId");
+    const token = bearerToken(req) || url.searchParams.get("token") || null;
+    const isAdmin = S.verifyManageToken(token, state.manageSecret);
+    const perms = state.permissions;
+    const resultsVisible = perms.results === "everyone" || isAdmin;
     const myVote =
       deviceId && state.votes[deviceId]
         ? { games: state.votes[deviceId].games, attendance: state.votes[deviceId].attendance }
@@ -22,7 +34,8 @@ module.exports = async function handler(req, res) {
       dateStr: S.sundayDateStr(week),
       poll2Question: S.poll2Question(week),
       games: state.games,
-      results: S.computeResults(state),
+      results: resultsVisible ? S.computeResults(state) : null,
+      resultsHidden: !resultsVisible,
       myVote,
       requests: state.requests.map((r) => ({
         id: r.id,
@@ -35,7 +48,12 @@ module.exports = async function handler(req, res) {
       })),
       nextWeekDraft: state.nextWeek.games,
       passcodeSet: !!state.passcode,
-      manageMode: state.manageMode,
+      permissions: perms,
+      manageMode: perms.manage,
+      canVote: perms.vote === "everyone" || isAdmin,
+      canManage: perms.manage === "open" || isAdmin,
+      canRequest: perms.requests === "allowed",
+      isAdmin,
       votingOpen: S.isVotingOpen(week),
       deadline: new Date(S.votingDeadlineMs(week)).toISOString(),
     });

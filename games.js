@@ -83,6 +83,13 @@
   }
 
   /* ---------- Shared state API ---------- */
+  var MANAGE_TOKEN_KEY = "vrpoll.manage.token.v1";
+  // The admin unlock token, when this browser has one (set on Manage).
+  // Sending it lets an unlocked admin see admin-only results and vote
+  // while voting is admin-only; everyone else simply has none.
+  function manageToken() {
+    try { return sessionStorage.getItem(MANAGE_TOKEN_KEY); } catch (e) { return null; }
+  }
   function cachedState() {
     try {
       var parsed = JSON.parse(lsGet(STATE_CACHE_KEY) || "null");
@@ -93,9 +100,12 @@
   function cacheState(state) {
     try { lsSet(STATE_CACHE_KEY, JSON.stringify(state)); } catch (e) {}
   }
-  function fetchState() {
+  function fetchState(token) {
     var url = "/api/state?deviceId=" + encodeURIComponent(getDeviceId());
-    return fetch(url, { headers: { Accept: "application/json" } }).then(function (r) {
+    var headers = { Accept: "application/json" };
+    var t = token || manageToken();
+    if (t) headers.Authorization = "Bearer " + t;
+    return fetch(url, { headers: headers }).then(function (r) {
       if (!r.ok) throw new Error("state " + r.status);
       return r.json();
     }).then(function (state) {
@@ -121,7 +131,10 @@
     });
   }
   function submitVote(games, attendance) {
-    return postJson("/api/vote", { deviceId: getDeviceId(), games: games, attendance: attendance });
+    var body = { deviceId: getDeviceId(), games: games, attendance: attendance };
+    var t = manageToken();
+    if (t) body.token = t;
+    return postJson("/api/vote", body);
   }
   function submitRequest(req) {
     return postJson("/api/request", req);
@@ -132,8 +145,8 @@
     return postJson("/api/manage", payload);
   }
   function getManageWeeks(token) {
-    // Past-week results are public; the token is optional and only
-    // sent when the caller has one.
+    // Past-week results are public unless results are admin-only; the
+    // token is optional and only sent when the caller has one.
     var headers = { Accept: "application/json" };
     if (token) headers.Authorization = "Bearer " + token;
     return fetch("/api/manage?weeks=1", {
@@ -149,6 +162,33 @@
     if (!state) return true;
     if (typeof state.votingOpen === "boolean") return state.votingOpen;
     return true;
+  }
+
+  /* ---------- Store search + game media (Steam / Meta Horizon) ---------- */
+  function searchStores(q) {
+    return fetch("/api/search?q=" + encodeURIComponent(q), {
+      headers: { Accept: "application/json" }
+    }).then(function (r) {
+      return r.json().then(function (data) {
+        if (!r.ok) throw new Error(data && data.error ? data.error : "search failed");
+        return data;
+      });
+    });
+  }
+  // Cover image + trailer for one poll game, cached server-side.
+  // game: { line, links }; resolves to { found, image, trailer, ... }.
+  function fetchMedia(game) {
+    var steamAppId = null;
+    (game.links || []).forEach(function (l) {
+      var m = (l.url || "").match(/store\.steampowered\.com\/app\/(\d+)/);
+      if (m) steamAppId = m[1];
+    });
+    var url = "/api/media?line=" + encodeURIComponent(game.line || "");
+    if (steamAppId) url += "&steam=" + steamAppId;
+    return fetch(url, { headers: { Accept: "application/json" } }).then(function (r) {
+      if (!r.ok) throw new Error("media " + r.status);
+      return r.json();
+    });
   }
 
   /* ---------- Toast + clipboard ---------- */
@@ -357,6 +397,9 @@
     submitRequest: submitRequest,
     manageCall: manageCall,
     getManageWeeks: getManageWeeks,
+    manageToken: manageToken,
+    searchStores: searchStores,
+    fetchMedia: fetchMedia,
     isVotingOpen: isVotingOpen,
     toast: toast,
     copyText: copyText,
