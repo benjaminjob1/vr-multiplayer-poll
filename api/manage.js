@@ -1,16 +1,29 @@
 /* Manage API — the only place the shared poll can be changed for everyone.
-   GET  /api/manage            -> { passcodeSet } (no token needed)
-   GET  /api/manage?weeks=1    -> past weeks + results (Bearer token needed)
+   GET  /api/manage            -> { passcodeSet, manageMode } (no token needed)
+   GET  /api/manage?weeks=1    -> past weeks + results (public, no token needed:
+                                  results are visible to everyone in both modes)
    POST /api/manage { action, ... }
-     setup          { passcode }            first run only; sets the passcode
-     verify         { passcode }            returns an unlock token
-     set-games      { token, games }        replace this week's games
-     approve-request { token, id }          request -> approved, added to next-week draft
-     reject-request  { token, id }          request -> not picked
-     set-next-week  { token, games }        replace the next-week draft
+     setup           { passcode }            first run only; sets the admin passcode
+     verify          { passcode }            returns an unlock token (admin)
+     change-passcode { token, newPasscode }  admin only; replaces the passcode
+     set-manage-mode { token, mode }        admin only; mode "open" | "admin-only"
+     set-games       { token?, games }       replace this week's games
+     approve-request { token?, id }          request -> approved, added to next-week draft
+     reject-request  { token?, id }          request -> not picked
+     set-next-week   { token?, games }       replace the next-week draft
+   Manage modes (state.manageMode, default "open"):
+     "open"       — anyone can use the edit actions above, no token needed.
+     "admin-only" — only someone unlocked with the admin passcode (a valid
+                    token) can use them; everyone else gets 401.
+   The mode only ever gates *changing* things. Reading results, requests and
+   past weeks is public in both modes (see /api/state and ?weeks=1 above).
    The passcode is stored only as a scrypt hash in the private Blob state.
    Unlock tokens are HMAC-signed with a secret that lives only in that
-   state blob, are valid for 12 hours, and are kept in sessionStorage. */
+   state blob, are valid for 12 hours, and are kept in sessionStorage.
+   Verify is rate-limited server-side: after 5 wrong guesses, further
+   verify attempts return 429 `too-many-attempts` for 15 minutes (the
+   counter resets on a successful verify). Voting and state reads are
+   never throttled. */
 "use strict";
 
 const { json, readJsonBody, bearerToken } = require("../lib/http");
@@ -21,6 +34,13 @@ function authed(state, req, body) {
   return S.verifyManageToken(token, state.manageSecret);
 }
 
+// True when this request may change the poll: in "open" mode anyone may;
+// in "admin-only" mode only a valid admin token may.
+function canEdit(state, req, body) {
+  if (state.manageMode === "open") return true;
+  return authed(state, req, body);
+}
+
 module.exports = async function handler(req, res) {
   const week = S.nextSundayKey();
 
@@ -29,9 +49,9 @@ module.exports = async function handler(req, res) {
       const url = new URL(req.url, "http://localhost");
       const { state } = await S.readState(week);
       if (url.searchParams.get("weeks") !== "1") {
-        return json(res, 200, { passcodeSet: !!state.passcode });
+        return json(res, 200, { passcodeSet: !!state.passcode, manageMode: state.manageMode });
       }
-      if (!authed(state, req, null)) return json(res, 401, { error: "unauthorised" });
+      // Past-week results are read-only and public in both modes.
       const weeks = await S.listWeeks();
       return json(res, 200, { weeks });
     } catch (e) {
@@ -67,24 +87,63 @@ module.exports = async function handler(req, res) {
     if (body.action === "verify") {
       const { state } = await S.readState(week);
       if (!state.passcode) return json(res, 409, { error: "no-passcode-set" });
+      const nowMs = Date.now();
+      // Rate limit: after 5 wrong guesses, verify is locked for 15 minutes.
+      const lockedFor = S.verifyLockoutSeconds(state.passcodeAttempts, nowMs);
+      if (lockedFor > 0) {
+        return json(res, 429, { error: "too-many-attempts", retryAfterSeconds: lockedFor });
+      }
       if (!S.verifyPasscode(body.passcode, state.passcode)) {
+        await S.updateState(week, (s) => {
+          s.passcodeAttempts = S.nextFailedAttempts(s.passcodeAttempts, nowMs);
+        });
         return json(res, 401, { error: "wrong-passcode" });
       }
-      // Persist the signing secret if this state predates it, so the
-      // token issued here stays valid for later calls.
+      // Success resets the failure counter (and persists the signing
+      // secret if this state predates it, so the token issued here
+      // stays valid for later calls).
       const hadSecret = !!state.manageSecret;
+      const hadAttempts = !!state.passcodeAttempts;
       const token = S.issueManageToken(S.ensureManageSecret(state));
-      if (!hadSecret) {
+      if (!hadSecret || hadAttempts) {
         await S.updateState(week, (s) => {
           S.ensureManageSecret(s);
+          s.passcodeAttempts = null;
         });
       }
       return json(res, 200, { ok: true, token });
     }
 
-    // All remaining actions need a valid unlock token.
+    // Admin-only actions: flipping the mode and changing the passcode
+    // always need a valid admin token, in both modes.
     const { state } = await S.readState(week);
-    if (!authed(state, req, body)) return json(res, 401, { error: "unauthorised" });
+
+    if (body.action === "set-manage-mode") {
+      if (!authed(state, req, body)) return json(res, 401, { error: "unauthorised" });
+      if (body.mode !== "open" && body.mode !== "admin-only") {
+        return json(res, 400, { error: "bad-mode" });
+      }
+      const updated = await S.updateState(week, (s) => {
+        s.manageMode = body.mode;
+      });
+      return json(res, 200, { ok: true, manageMode: updated.manageMode });
+    }
+
+    if (body.action === "change-passcode") {
+      if (!authed(state, req, body)) return json(res, 401, { error: "unauthorised" });
+      if (typeof body.newPasscode !== "string" || body.newPasscode.length < 4 || body.newPasscode.length > 128) {
+        return json(res, 400, { error: "passcode-too-short" });
+      }
+      await S.updateState(week, (s) => {
+        s.passcode = S.makePasscodeRecord(body.newPasscode);
+        S.ensureManageSecret(s);
+      });
+      return json(res, 200, { ok: true });
+    }
+
+    // Edit actions: free for anyone in "open" mode, admin token required
+    // in "admin-only" mode.
+    if (!canEdit(state, req, body)) return json(res, 401, { error: "unauthorised" });
 
     if (body.action === "set-games") {
       const games = S.cleanGames(body.games);

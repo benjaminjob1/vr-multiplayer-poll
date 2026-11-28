@@ -12,7 +12,7 @@ Weekly Sunday VR poll hub for the VR Multiplayer WhatsApp group.
 - `index.html` — Vote only, plus shared live results. Vote for both questions, change your vote any time before Sunday 10:00 UK, see result bars with counts per game and per attendance option, plus an attendance summary ("X in, Y maybe, Z out"). "Copy my vote for WhatsApp" button stays.
 - `games.html` — Game details + request a game, for everyone. Expandable game cards with blurbs and store links (Steam / Meta Quest / PlayStation), and a form to request a game for a future Sunday. Requests show a status: Pending / Approved for next week ✓ / Not picked this time.
 - `fallback.html` — WhatsApp fallback, for everyone. Reads the shared games, so its copy lines always match the current poll. Step-by-step copy run-through (one line at a time) plus the full Poll 1 and Poll 2 line lists with per-line Copy buttons, for posting native WhatsApp polls.
-- `manage.html` — Management, for Ben. Edit this week's games for everyone, approve/reject game requests into next week's draft, set next week's games, and view past weeks' results. Editing needs the Manage passcode (see below); viewing results and requests does not.
+- `manage.html` — Management. Edit this week's games for everyone, approve/reject game requests into next week's draft, set next week's games, and view past weeks' results. Who can *change* things depends on the Manage mode (see below); viewing results and requests is public to everyone in both modes.
 
 ## Shared files
 
@@ -25,7 +25,8 @@ Weekly Sunday VR poll hub for the VR Multiplayer WhatsApp group.
 
 This is no longer device-only. State lives as JSON in a **Vercel Blob store** (`vr-poll-state`, private, OIDC credentials — no static token in the repo), one object per week keyed by the next-Sunday date, e.g. `state-2026-11-29.json`. Everyone who opens the site sees the same games, votes, results and requests.
 
-- `api/state.js` — GET `/api/state`: current week's games, live result counts, requests, next-week draft, whether voting is open, and your own vote (by `?deviceId=`).
+- `api/state.js` — GET `/api/state`: current week's games, live result counts, requests, next-week draft, whether voting is open, the Manage mode, and your own vote (by `?deviceId=`). Results are public — no login or token is needed, in either Manage mode.
+- `api/manage.js` — GET `/api/manage` returns `{ passcodeSet, manageMode }`; GET `/api/manage?weeks=1` returns past weeks' results (public, no token). POST actions: `setup`, `verify`, `change-passcode`, `set-manage-mode` (admin only — valid unlock token required), and the edit actions `set-games`, `approve-request`, `reject-request`, `set-next-week` (anyone in open mode, admin token required in admin-only mode).
 - `api/vote.js` — POST `/api/vote` `{ deviceId, games[], attendance }`: one vote per device (a random device id is generated in localStorage, `vrpoll.device.v1`), changeable any time before Sunday 10:00 UK. After that the vote is closed and results show as final. Each device is counted once.
 - `api/request.js` — POST `/api/request` `{ name, link, why, by }`: adds a game request with status `pending`.
 - `api/manage.js` — GET/POST `/api/manage`: passcode setup/verify, and (with a valid unlock token) editing games, approving/rejecting requests, setting next week's games, and listing past weeks.
@@ -41,19 +42,28 @@ One Blob quirk worth knowing: the API sometimes returns a **weak ETag** (`W/"...
 
 ### Weekly rollover
 
-When the next Sunday date changes, a new week starts empty, seeded from the previous week's next-week draft (which already contains any requests Ben approved). Past weeks are kept as their own blobs and listed in Manage (dates + results).
+When the next Sunday date changes, a new week starts empty, seeded from the previous week's next-week draft (which already contains any requests Ben approved). Past weeks are kept as their own blobs and listed in Manage (dates + results). The Manage mode, the admin passcode and its signing secret also carry over into the new week, so a new week never resets who can manage — in particular, admin-only mode stays usable after rollover.
 
 ### Local cache only
 
 localStorage is now just a cache/fallback (`vrpoll.state.cache.v1` holds the last fetched state, `vrpoll.device.v1` holds the device id). Pages fetch shared state on load, show a loading state, and say plainly if the shared results cannot be reached.
 
-## Manage passcode
+## Manage modes and the admin passcode
 
-The Manage page is protected by a passcode before it can change anything for everyone. Read-only viewing of results and requests on Manage does not need it; only edits and approvals do.
+Manage has two modes, stored as `manageMode` in the shared Blob state:
+
+- **Open (default)** — anyone can use Manage: edit this week's games, approve/reject requests, and set next week's games. No passcode needed.
+- **Admin-only** — only the admin (whoever holds the admin passcode) can change anything. Everyone else can still *see* the results, requests and past weeks — the mode only ever gates changing things, never seeing them.
+
+**The admin is whoever holds the passcode.** Only an unlocked admin can flip the mode (on the Manage page, in the "Who can manage" panel, once unlocked) and only an unlocked admin can change the passcode. The current mode is shown plainly on the Manage page for everyone.
 
 **First run (Ben, once):** open Manage after the site is deployed. It will say no passcode is set yet — choose a passcode (at least 4 characters, pick something long) and confirm it. That is the only time a passcode is set; after that the page asks for it each session. The passcode is stored as a **salted scrypt hash** inside the Blob state — never in plain text, never in the repo. The unlock token lives in `sessionStorage` only, so closing the tab locks Manage again.
 
-**Normal use:** open Manage, enter the passcode, click Unlock. The page stays unlocked for that tab session (token valid 12 hours). Use Lock to lock it again.
+**Normal use:** open Manage, enter the passcode, click Unlock. The page stays unlocked for that tab session (token valid 12 hours). Use Lock to lock it again. While unlocked, the admin panel lets you switch the mode and change the passcode.
+
+**Guessing protection:** after 5 wrong passcode guesses, unlocking is locked out for 15 minutes (the server answers `too-many-attempts`). A correct passcode resets the count. Voting and viewing results are never affected — only passcode unlocking is throttled.
+
+**Changing the passcode:** unlock as admin, then use "Change the admin passcode" on the Manage page. No one else can change it.
 
 **Reset (if the passcode is forgotten):** there is no "forgot passcode" — delete it from the stored state instead:
 1. Open the Vercel dashboard → the `vr-multiplayer-poll` project → Storage → `vr-poll-state` Blob store → Blob browser.

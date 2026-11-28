@@ -35,6 +35,7 @@ module.exports = async function handler(req, res) {
       })),
       nextWeekDraft: state.nextWeek.games,
       passcodeSet: !!state.passcode,
+      manageMode: state.manageMode,
       votingOpen: S.isVotingOpen(week),
       deadline: new Date(S.votingDeadlineMs(week)).toISOString(),
     });

@@ -132,8 +132,12 @@
     return postJson("/api/manage", payload);
   }
   function getManageWeeks(token) {
+    // Past-week results are public; the token is optional and only
+    // sent when the caller has one.
+    var headers = { Accept: "application/json" };
+    if (token) headers.Authorization = "Bearer " + token;
     return fetch("/api/manage?weeks=1", {
-      headers: { Accept: "application/json", Authorization: "Bearer " + token }
+      headers: headers
     }).then(function (r) {
       return r.json().then(function (data) {
         if (!r.ok) throw new Error(data && data.error ? data.error : "request failed");

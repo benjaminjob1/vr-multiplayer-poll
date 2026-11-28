@@ -36,7 +36,7 @@
           <span class="chip hot">🗓 <span data-session-date>Sunday</span></span>
           <span class="chip">🕙 10:00 UK start</span>
         </div>
-        <p class="hero-intro">For Ben. Swap the picks for next week — the Vote, Games and WhatsApp fallback pages update to match, for everyone.</p>
+        <p class="hero-intro">Swap the picks for next week — the Vote, Games and WhatsApp fallback pages update to match, for everyone.</p>
         <nav class="site-nav" id="site-nav" aria-label="Pages"></nav>
       </header>
 
@@ -47,6 +47,7 @@
           <h2 id="pass-title">Unlock Manage</h2>
         </div>
         <p class="card-sub" id="pass-sub">Loading…</p>
+        <p class="manage-note" id="mode-line">Manage mode: loading…</p>
         <form class="req-form" id="pass-form">
           <div>
             <label for="pass-input">Passcode</label>
@@ -61,7 +62,48 @@
             <button class="btn-ghost" type="button" id="pass-lock" hidden>Lock</button>
           </div>
         </form>
-        <p class="manage-note" id="pass-note">Viewing results and requests below doesn't need the passcode — only changing things does. The passcode is set once, on first use, and unlocks this browser for 12 hours.</p>
+        <p class="manage-note" id="pass-note">Viewing results and requests below doesn't need the passcode — only changing things does, and only when Manage is in admin-only mode. The passcode is set once, on first use, and unlocks this browser for 12 hours.</p>
+      </section>
+
+      <!-- Admin controls: only visible once unlocked with the admin passcode -->
+      <section class="card" aria-labelledby="admin-title" id="admin-card" hidden>
+        <span class="kicker">Admin</span>
+        <div class="card-head" style="margin-top:4px;">
+          <h2 id="admin-title">Who can manage</h2>
+        </div>
+        <p class="card-sub">Only the admin — whoever holds the passcode — can change this. It never affects who can <em>see</em> the results: those are public to everyone, in both modes.</p>
+        <form class="req-form" id="mode-form">
+          <div>
+            <label>
+              <input type="radio" name="manage-mode" value="open" /> Open — anyone can manage
+            </label>
+            <p class="manage-note">Anyone in the group can change the games, approve requests and set next week's games. This is the default.</p>
+          </div>
+          <div>
+            <label>
+              <input type="radio" name="manage-mode" value="admin-only" /> Admin-only — only the admin can change things
+            </label>
+            <p class="manage-note">Everyone can still see the results and requests, but only someone unlocked with the admin passcode can change anything.</p>
+          </div>
+          <div class="vote-actions">
+            <button class="btn-vote" type="submit" id="mode-save">Save mode</button>
+          </div>
+        </form>
+        <h3 style="margin-top:18px;">Change the admin passcode</h3>
+        <p class="card-sub">Only the admin can do this. Pick something long — you'll need it every time you unlock Manage.</p>
+        <form class="req-form" id="change-pass-form">
+          <div>
+            <label for="new-pass-input">New passcode</label>
+            <input id="new-pass-input" type="password" required minlength="4" maxlength="128" autocomplete="new-password" placeholder="New passcode (at least 4 characters)" />
+          </div>
+          <div>
+            <label for="new-pass-confirm">Confirm new passcode</label>
+            <input id="new-pass-confirm" type="password" required minlength="4" maxlength="128" autocomplete="new-password" placeholder="Type it again" />
+          </div>
+          <div class="vote-actions">
+            <button class="btn-vote" type="submit" id="change-pass-submit">Change passcode</button>
+          </div>
+        </form>
       </section>
 
       <!-- Shared results (read-only, no passcode needed) -->
@@ -173,34 +215,66 @@
           try { sessionStorage.removeItem(TOKEN_KEY); } catch (e) {}
         }
 
+        var manageMode = "open";
+
+        function canEdit() {
+          return manageMode === "open" || unlocked;
+        }
+
+        function renderModeLine() {
+          var el = document.getElementById("mode-line");
+          if (!el) return;
+          el.textContent = manageMode === "admin-only"
+            ? "Manage mode: Admin-only — only the admin (passcode holder) can change things. Results are still public for everyone."
+            : "Manage mode: Open — anyone can change the poll. Results are public for everyone.";
+        }
+
+        function updateEditAccess() {
+          var editable = canEdit();
+          var lockedNote = document.getElementById("manage-locked");
+          lockedNote.hidden = editable;
+          lockedNote.textContent = manageMode === "admin-only"
+            ? "🔒 Admin-only mode — unlock Manage above to change anything."
+            : "🔒 Unlock Manage above to change anything.";
+          document.getElementById("admin-card").hidden = !unlocked;
+          document.querySelectorAll("#game-edit-list input, #game-edit-list textarea, #game-edit-list button").forEach(function (el) {
+            el.disabled = !editable;
+          });
+          ["btn-add-game", "btn-reset-games", "btn-save-games", "btn-draft-current"].forEach(function (id) {
+            document.getElementById(id).disabled = !editable;
+          });
+          document.querySelectorAll("#req-list button").forEach(function (el) {
+            el.disabled = !editable;
+          });
+          // Keep the mode radio in sync with the shared mode.
+          document.querySelectorAll("input[name='manage-mode']").forEach(function (r) {
+            r.checked = r.value === manageMode;
+          });
+          renderModeLine();
+        }
+
         function setUnlocked(u) {
           unlocked = u;
           passLock.hidden = !u;
           passForm.hidden = u;
-          document.getElementById("manage-locked").hidden = u;
-          document.querySelectorAll("#game-edit-list input, #game-edit-list textarea, #game-edit-list button").forEach(function (el) {
-            el.disabled = !u;
-          });
-          ["btn-add-game", "btn-reset-games", "btn-save-games", "btn-draft-current"].forEach(function (id) {
-            document.getElementById(id).disabled = !u;
-          });
-          document.querySelectorAll("#req-list button").forEach(function (el) {
-            el.disabled = !u;
-          });
-          if (u) loadPastWeeks();
-          else document.getElementById("past-card").hidden = true;
+          updateEditAccess();
         }
 
         function renderPassForm() {
           if (!passcodeSet) {
-            passSub.textContent = "No passcode is set yet. Choose one now — it protects Manage for everyone, and you'll need it every time you unlock it.";
+            passSub.textContent = "No admin passcode is set yet. Choose one now — whoever holds it is the admin, and only the admin can switch Manage to admin-only or change the passcode.";
             passSubmit.textContent = "Set passcode";
             passConfirmWrap.hidden = false;
             passConfirm.required = true;
           } else if (unlocked) {
-            passSub.textContent = "Manage is unlocked in this browser for now.";
+            passSub.textContent = "Manage is unlocked in this browser for now — the admin controls are open below.";
+          } else if (manageMode === "admin-only") {
+            passSub.textContent = "Admin-only mode: enter the admin passcode to change the poll, approve requests, or set next week's games.";
+            passSubmit.textContent = "Unlock";
+            passConfirmWrap.hidden = true;
+            passConfirm.required = false;
           } else {
-            passSub.textContent = "Enter the Manage passcode to change the poll, approve requests, or set next week's games.";
+            passSub.textContent = "Manage is open, so anyone can change the poll — the passcode only unlocks the admin controls (switch Manage mode, change the passcode).";
             passSubmit.textContent = "Unlock";
             passConfirmWrap.hidden = true;
             passConfirm.required = false;
@@ -236,9 +310,14 @@
               setUnlocked(true);
               renderPassForm();
               VRPoll.toast("Unlocked ✓");
-            }).catch(function () {
+            }).catch(function (err) {
               passSubmit.disabled = false;
-              VRPoll.toast("Wrong passcode — try again");
+              if (err && err.message === "too-many-attempts") {
+                var secs = err.data && err.data.retryAfterSeconds;
+                VRPoll.toast("Too many wrong guesses — try again" + (secs ? " in about " + Math.ceil(secs / 60) + " min" : " later"));
+              } else {
+                VRPoll.toast("Wrong passcode — try again");
+              }
             });
           }
         });
@@ -247,6 +326,45 @@
           setUnlocked(false);
           renderPassForm();
           VRPoll.toast("Manage locked");
+        });
+
+        /* ---------- Admin: mode toggle + change passcode ---------- */
+        document.getElementById("mode-form").addEventListener("submit", function (e) {
+          e.preventDefault();
+          var selected = document.querySelector("input[name='manage-mode']:checked");
+          if (!selected) return;
+          var btn = document.getElementById("mode-save");
+          btn.disabled = true;
+          VRPoll.manageCall("set-manage-mode", { mode: selected.value }, token).then(function (data) {
+            btn.disabled = false;
+            manageMode = data.manageMode || selected.value;
+            updateEditAccess();
+            renderPassForm();
+            VRPoll.toast(manageMode === "admin-only"
+              ? "Admin-only mode — only you (the admin) can change the poll now"
+              : "Open mode — anyone can manage the poll now ✓");
+          }).catch(function (err) {
+            btn.disabled = false;
+            VRPoll.toast(err && err.message === "unauthorised" ? "Unlock as admin first" : "Mode didn't save — try again");
+          });
+        });
+        document.getElementById("change-pass-form").addEventListener("submit", function (e) {
+          e.preventDefault();
+          var pw = document.getElementById("new-pass-input").value;
+          var pw2 = document.getElementById("new-pass-confirm").value;
+          if (pw.length < 4) { VRPoll.toast("Pick a passcode of at least 4 characters"); return; }
+          if (pw !== pw2) { VRPoll.toast("The two passcodes don't match"); return; }
+          var btn = document.getElementById("change-pass-submit");
+          btn.disabled = true;
+          VRPoll.manageCall("change-passcode", { newPasscode: pw }, token).then(function () {
+            btn.disabled = false;
+            document.getElementById("new-pass-input").value = "";
+            document.getElementById("new-pass-confirm").value = "";
+            VRPoll.toast("Admin passcode changed ✓");
+          }).catch(function (err) {
+            btn.disabled = false;
+            VRPoll.toast(err && err.message === "unauthorised" ? "Unlock as admin first" : "Passcode didn't change — try again");
+          });
         });
 
         /* ---------- Editor (this week's games) ---------- */
@@ -358,7 +476,9 @@
             refreshState();
           }).catch(function (err) {
             btn.disabled = false;
-            VRPoll.toast(err && err.message === "unauthorised" ? "Unlock Manage first" : "Save didn't work — try again");
+            VRPoll.toast(err && err.message === "unauthorised"
+              ? (manageMode === "admin-only" ? "Admin-only mode — unlock with the admin passcode first" : "Unlock Manage first")
+              : "Save didn't work — try again");
           });
         });
 
@@ -386,7 +506,7 @@
             rm.type = "button";
             rm.className = "btn-remove";
             rm.textContent = "Remove from draft";
-            rm.disabled = !unlocked;
+            rm.disabled = !canEdit();
             rm.addEventListener("click", function () {
               var next = draft.slice();
               next.splice(i, 1);
@@ -457,7 +577,7 @@
             okBtn.type = "button";
             okBtn.className = "btn-copy";
             okBtn.textContent = "Approve for next week";
-            okBtn.disabled = !unlocked || r.status === "approved";
+            okBtn.disabled = !canEdit() || r.status === "approved";
             okBtn.addEventListener("click", function () {
               VRPoll.manageCall("approve-request", { id: r.id }, token).then(function (data) {
                 VRPoll.toast("Approved — added to next week's draft ✓");
@@ -468,7 +588,7 @@
             noBtn.type = "button";
             noBtn.className = "btn-remove";
             noBtn.textContent = "Not picked";
-            noBtn.disabled = !unlocked || r.status === "not-picked";
+            noBtn.disabled = !canEdit() || r.status === "not-picked";
             noBtn.addEventListener("click", function () {
               VRPoll.manageCall("reject-request", { id: r.id }, token).then(function () {
                 VRPoll.toast("Marked as not picked");
@@ -482,10 +602,9 @@
           });
         }
 
-        /* ---------- Past weeks ---------- */
+        /* ---------- Past weeks (public results — no passcode needed) ---------- */
         function loadPastWeeks() {
-          if (!token) return;
-          VRPoll.getManageWeeks(token).then(function (data) {
+          VRPoll.getManageWeeks(token || null).then(function (data) {
             var list = document.getElementById("past-list");
             list.innerHTML = "";
             var weeks = (data.weeks || []).filter(function (w) { return w.week !== (state && state.week); });
@@ -502,10 +621,7 @@
               list.appendChild(li);
             });
           }).catch(function () {
-            // Token may have expired; lock again.
-            clearToken();
-            setUnlocked(false);
-            renderPassForm();
+            document.getElementById("past-card").hidden = true;
           });
         }
 
@@ -520,6 +636,7 @@
         function applyState(s) {
           state = s;
           passcodeSet = !!s.passcodeSet;
+          manageMode = s.manageMode === "admin-only" ? "admin-only" : "open";
           games = VRPoll.cloneGames(s.games && s.games.length ? s.games : VRPoll.DEFAULT_GAMES);
           draft = s.nextWeekDraft || null;
           requests = s.requests || [];
@@ -538,6 +655,8 @@
           renderDraft();
           renderRequests();
           renderPassForm();
+          updateEditAccess();
+          loadPastWeeks();
         }
 
         // If a token is already saved, check it still works.
