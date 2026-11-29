@@ -46,9 +46,51 @@ module.exports = async function handler(req, res) {
     const picked = [...new Set(body.games)].filter((l) => typeof l === "string" && validLines.has(l));
     if (!picked.length) return json(res, 400, { error: "pick-a-game" });
     const name = S.cleanVoterName(body.name) || "";
+    const prevVote = state.state.votes[deviceId] || null;
+    const sameGames =
+      prevVote &&
+      prevVote.games.length === picked.length &&
+      picked.every((l) => prevVote.games.includes(l));
+    const isChanged =
+      !!prevVote && !(sameGames && prevVote.attendance === body.attendance && (prevVote.name || "") === name);
+    const wasAllNotified = state.state.allVotesNotified === true;
     const updated = await S.updateState(week, (s) => {
       s.votes[deviceId] = { games: picked, attendance: body.attendance, name, updatedAt: new Date().toISOString() };
+      // All-votes-made is stamped here, in the same write as the vote,
+      // so it can only fire once per week: the flag is per-week state.
+      // It clears again if the set stops being complete (e.g. the
+      // Required voters list was edited, or a voter changed their name
+      // away from a required name), so the next completing vote fires.
+      if (S.allVotesComplete(s)) s.allVotesNotified = true;
+      else if (s.allVotesNotified) s.allVotesNotified = false;
     });
+    // Email notifications (never block the vote on a send failure).
+    // New vote vs changed vote are separate toggles; all-votes-made
+    // fires only on the vote that completes the Required voters list.
+    try {
+      const recipients = (updated.notifications && updated.notifications.emails) || [];
+      if (recipients.length) {
+        const results = S.computeResults(updated);
+        const myVote = { games: picked, attendance: body.attendance, name };
+        if (!prevVote && S.notificationEnabled(updated, "newVote")) {
+          const note = Notify.newVoteEmail(myVote, results);
+          await Notify.sendEmail(recipients, note.subject, note.text);
+        } else if (isChanged && S.notificationEnabled(updated, "voteChanged")) {
+          const note = Notify.voteChangedEmail(myVote, results);
+          await Notify.sendEmail(recipients, note.subject, note.text);
+        }
+        if (
+          updated.allVotesNotified &&
+          !wasAllNotified &&
+          S.notificationEnabled(updated, "allVotes")
+        ) {
+          const note = Notify.allVotesEmail(updated.requiredVoters || [], results);
+          await Notify.sendEmail(recipients, note.subject, note.text);
+        }
+      }
+    } catch (e) {
+      console.error("vote notification failed", e);
+    }
     const resultsVisible = updated.permissions.results === "everyone" || isAdmin;
     return json(res, 200, {
       ok: true,

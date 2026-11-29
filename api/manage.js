@@ -22,6 +22,14 @@
                                              shared voter-name list
      set-notifications { token, emails }     admin only; set the email
                                              notification recipients
+     set-notification-toggles { token, enabled?, toggles? }
+                                             admin only; master on/off
+                                             plus one switch per email
+                                             kind (newVote, voteChanged,
+                                             allVotes, gameRequest,
+                                             saturdayReminder)
+     set-required-voters { token, names }     admin only; the list that
+                                             defines "all votes made"
      send-test-notification { token }        admin only; send a test email
                                              to the notification recipients
    Permissions (state.permissions, defaults: results "everyone",
@@ -74,7 +82,10 @@ module.exports = async function handler(req, res) {
             emails: (state.notifications && state.notifications.emails) || [],
             // Only whether a key is set — the key itself is never exposed.
             configured: Notify.isEmailConfigured(),
+            enabled: !!(state.notifications && state.notifications.enabled !== false),
+            toggles: (state.notifications && state.notifications.toggles) || { ...S.DEFAULT_NOTIFICATION_TOGGLES },
           },
+          requiredVoters: state.requiredVoters || [...S.DEFAULT_REQUIRED_VOTERS],
         });
       }
       // Past-week results are read-only. They are public unless the results
@@ -213,14 +224,57 @@ module.exports = async function handler(req, res) {
 
     // Email notification recipients (admin only, always needs a token).
     // Nothing is pre-filled — the admin adds their own addresses in Manage.
+    // Preserves the master/toggles settings — this action only changes
+    // the recipient list.
     if (body.action === "set-notifications") {
       if (!authed(state, req, body)) return json(res, 401, { error: "unauthorised" });
       const emails = S.cleanEmails(body.emails);
       if (emails === null) return json(res, 400, { error: "bad-emails" });
       const updated = await S.updateState(week, (s) => {
-        s.notifications = { emails };
+        s.notifications = { ...S.normaliseNotificationSettings(s.notifications), emails };
       });
-      return json(res, 200, { ok: true, notifications: { emails: updated.notifications.emails, configured: Notify.isEmailConfigured() } });
+      return json(res, 200, { ok: true, notifications: { emails: updated.notifications.emails, configured: Notify.isEmailConfigured(), enabled: updated.notifications.enabled, toggles: updated.notifications.toggles } });
+    }
+
+    // Email notification toggles (admin only): master on/off plus one
+    // switch per email kind. Master off suppresses every email.
+    if (body.action === "set-notification-toggles") {
+      if (!authed(state, req, body)) return json(res, 401, { error: "unauthorised" });
+      const next = {};
+      if (body.enabled !== undefined) {
+        if (typeof body.enabled !== "boolean") return json(res, 400, { error: "bad-toggles" });
+        next.enabled = body.enabled;
+      }
+      if (body.toggles !== undefined) {
+        if (!body.toggles || typeof body.toggles !== "object") return json(res, 400, { error: "bad-toggles" });
+        for (const k of S.NOTIFICATION_TOGGLE_KEYS) {
+          if (body.toggles[k] !== undefined && typeof body.toggles[k] !== "boolean") {
+            return json(res, 400, { error: "bad-toggles" });
+          }
+        }
+        next.toggles = body.toggles;
+      }
+      const updated = await S.updateState(week, (s) => {
+        const cur = S.normaliseNotificationSettings(s.notifications);
+        if (next.enabled !== undefined) cur.enabled = next.enabled;
+        if (next.toggles) Object.assign(cur.toggles, next.toggles);
+        s.notifications = cur;
+      });
+      return json(res, 200, { ok: true, notifications: { emails: updated.notifications.emails, configured: Notify.isEmailConfigured(), enabled: updated.notifications.enabled, toggles: updated.notifications.toggles } });
+    }
+
+    // Required voters (admin only): the list that defines "all votes
+    // made". Editing it re-evaluates the per-week flag, so a list that
+    // stops being complete can fire again when it completes.
+    if (body.action === "set-required-voters") {
+      if (!authed(state, req, body)) return json(res, 401, { error: "unauthorised" });
+      const names = S.cleanVoterNames(body.names);
+      if (names === null) return json(res, 400, { error: "bad-names" });
+      const updated = await S.updateState(week, (s) => {
+        s.requiredVoters = names;
+        s.allVotesNotified = S.allVotesComplete(s);
+      });
+      return json(res, 200, { ok: true, requiredVoters: updated.requiredVoters });
     }
 
     if (body.action === "send-test-notification") {

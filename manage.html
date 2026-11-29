@@ -134,7 +134,7 @@
           </div>
         </form>
         <h3 style="margin-top:18px;">Email notifications</h3>
-        <p class="card-sub">Get an email when someone requests a game, and a reminder on Saturday evening with next week's draft and any requests still waiting for approval. Email only — there are no WhatsApp notifications.</p>
+        <p class="card-sub">Get an email when someone votes, when a vote changes, when everyone required has voted, when someone requests a game, and a reminder on Saturday evening with next week's draft and any requests still waiting for approval. Use the switches below to choose which emails you get. Email only — there are no WhatsApp notifications.</p>
         <div id="notify-off" class="offline-note" hidden>Email notifications are off — no email service is connected yet. Add a <strong>RESEND_API_KEY</strong> in Vercel (project → Settings → Environment Variables, Production scope), then redeploy. Get a free key at <a href="https://resend.com" target="_blank" rel="noopener">resend.com</a> — no card needed for the free tier. Until then, no emails are sent and nothing is lost: requests still show here.</div>
         <form class="req-form" id="notify-form">
           <div>
@@ -145,11 +145,36 @@
             </div>
             <ul class="req-list" id="notify-list"></ul>
             <p class="result-empty" id="notify-empty">No email addresses yet — add your own above. Nothing is pre-filled.</p>
-            <p class="manage-note">Each address gets the new-request emails and the Saturday reminder. Add or remove as many as you like, then save.</p>
+            <p class="manage-note">Each address gets the emails below, when their switch is on. Turn the master switch off to stop all notification emails.</p>
+          </div>
+          <div>
+            <label><input type="checkbox" id="notify-master" checked /> Email notifications on (master switch)</label>
+            <label><input type="checkbox" id="notify-new-vote" checked /> New vote — email when someone votes for the first time</label>
+            <label><input type="checkbox" id="notify-vote-changed" checked /> Vote changed — email when someone changes their vote</label>
+            <label><input type="checkbox" id="notify-all-votes" checked /> All votes made — email once when everyone on the Required voters list below has voted</label>
+            <label><input type="checkbox" id="notify-game-request" checked /> Game request — email when someone requests a game</label>
+            <label><input type="checkbox" id="notify-saturday" checked /> Saturday reminder — email on Saturday evening with next week's draft and requests waiting</label>
+            <p class="manage-note">Each switch controls only its own email. Anonymous votes never count toward "All votes made".</p>
           </div>
           <div class="vote-actions">
             <button class="btn-vote" type="submit" id="notify-save">Save notification emails</button>
             <button class="btn-ghost" type="button" id="notify-test">Send test email</button>
+          </div>
+        </form>
+        <h3 style="margin-top:18px;">Required voters</h3>
+        <p class="card-sub">The list that defines "All votes made": that email goes out once, when every name on this list has voted. Anonymous votes never count. Add or remove names, then save — editing the list changes what "All votes made" means from then on.</p>
+        <form class="req-form" id="required-form">
+          <div>
+            <label>Required voters</label>
+            <ul class="req-list" id="required-list"></ul>
+            <p class="result-empty" id="required-empty">No required voters — the "All votes made" email will never fire.</p>
+            <div class="edit-actions">
+              <input id="required-add-input" type="text" maxlength="80" placeholder="Add a required voter" style="flex:1; min-width:200px;" />
+              <button class="btn-add" type="button" id="required-add">+ Add</button>
+            </div>
+          </div>
+          <div class="vote-actions">
+            <button class="btn-vote" type="submit" id="required-save">Save required voters</button>
           </div>
         </form>
         <h3 style="margin-top:18px;">Voter names</h3>
@@ -485,9 +510,19 @@
             var n = (data && data.notifications) || {};
             notifyEmails = Array.isArray(n.emails) ? n.emails.slice() : [];
             emailConfigured = !!n.configured;
+            document.getElementById("notify-master").checked = n.enabled !== false;
+            var t = n.toggles || {};
+            document.getElementById("notify-new-vote").checked = t.newVote !== false;
+            document.getElementById("notify-vote-changed").checked = t.voteChanged !== false;
+            document.getElementById("notify-all-votes").checked = t.allVotes !== false;
+            document.getElementById("notify-game-request").checked = t.gameRequest !== false;
+            document.getElementById("notify-saturday").checked = t.saturdayReminder !== false;
             renderNotifyList();
+            requiredVoters = Array.isArray(data.requiredVoters) ? data.requiredVoters.slice() : [];
+            renderRequiredList();
           }).catch(function () {
             renderNotifyList();
+            renderRequiredList();
           });
         }
         document.getElementById("notify-add").addEventListener("click", function () {
@@ -504,7 +539,19 @@
           e.preventDefault();
           var btn = document.getElementById("notify-save");
           btn.disabled = true;
-          VRPoll.manageCall("set-notifications", { emails: notifyEmails }, token).then(function (data) {
+          var toggles = {
+            enabled: document.getElementById("notify-master").checked,
+            toggles: {
+              newVote: document.getElementById("notify-new-vote").checked,
+              voteChanged: document.getElementById("notify-vote-changed").checked,
+              allVotes: document.getElementById("notify-all-votes").checked,
+              gameRequest: document.getElementById("notify-game-request").checked,
+              saturdayReminder: document.getElementById("notify-saturday").checked,
+            },
+          };
+          VRPoll.manageCall("set-notification-toggles", toggles, token).then(function () {
+            return VRPoll.manageCall("set-notifications", { emails: notifyEmails }, token);
+          }).then(function (data) {
             btn.disabled = false;
             var n = (data && data.notifications) || {};
             notifyEmails = Array.isArray(n.emails) ? n.emails.slice() : notifyEmails;
@@ -525,6 +572,60 @@
           }).catch(function (err) {
             btn.disabled = false;
             VRPoll.toast(err && err.message === "unauthorised" ? "Unlock as admin first" : err && err.message === "email-not-configured" ? "Email isn't set up yet — add a RESEND_API_KEY in Vercel first" : err && err.message === "no-recipients" ? "Save at least one email address first" : "Test email didn't send — try again");
+          });
+        });
+
+        /* ---------- Admin: required voters ----------
+           The list that defines "All votes made" — separate from the
+           voter-name dropdown list. Editing it changes what the
+           all-votes email means from then on. */
+        var requiredVoters = [];
+        function renderRequiredList() {
+          var list = document.getElementById("required-list");
+          var empty = document.getElementById("required-empty");
+          if (!list) return;
+          list.innerHTML = "";
+          empty.hidden = requiredVoters.length > 0;
+          requiredVoters.forEach(function (name) {
+            var li = document.createElement("li");
+            li.className = "req-item";
+            var strong = document.createElement("strong");
+            strong.textContent = name;
+            li.appendChild(strong);
+            var rm = document.createElement("button");
+            rm.type = "button";
+            rm.className = "btn-remove";
+            rm.textContent = "Remove";
+            rm.addEventListener("click", function () {
+              requiredVoters = requiredVoters.filter(function (n) { return n !== name; });
+              renderRequiredList();
+            });
+            li.appendChild(rm);
+            list.appendChild(li);
+          });
+        }
+        document.getElementById("required-add").addEventListener("click", function () {
+          var input = document.getElementById("required-add-input");
+          var v = (input.value || "").trim();
+          if (!v || v.length > 80) { VRPoll.toast("Type a name first"); return; }
+          if (requiredVoters.indexOf(v) !== -1) { VRPoll.toast("That name is already required"); return; }
+          if (requiredVoters.length >= 20) { VRPoll.toast("Up to 20 required voters"); return; }
+          requiredVoters.push(v);
+          input.value = "";
+          renderRequiredList();
+        });
+        document.getElementById("required-form").addEventListener("submit", function (e) {
+          e.preventDefault();
+          var btn = document.getElementById("required-save");
+          btn.disabled = true;
+          VRPoll.manageCall("set-required-voters", { names: requiredVoters }, token).then(function (data) {
+            btn.disabled = false;
+            requiredVoters = Array.isArray(data.requiredVoters) ? data.requiredVoters.slice() : requiredVoters;
+            renderRequiredList();
+            VRPoll.toast("Required voters saved ✓");
+          }).catch(function (err) {
+            btn.disabled = false;
+            VRPoll.toast(err && err.message === "unauthorised" ? "Unlock as admin first" : "Required voters didn't save — try again");
           });
         });
 

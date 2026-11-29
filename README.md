@@ -86,9 +86,14 @@ Votes are anonymous by default, but a voter can choose to attach their name:
 
 Email only — there are no WhatsApp notifications (that would need Meta's WhatsApp Business API, a business number, opt-in per recipient and paid template messages).
 
-- **Manage → Email notifications (admin-only):** the admin adds/removes email addresses (up to 10, nothing pre-filled). Two emails go out to those addresses:
+- **Manage → Email notifications (admin-only):** the admin adds/removes email addresses (up to 10, nothing pre-filled), then chooses which emails go out with six switches — a **master on/off** (off stops every notification email) plus one per kind:
+  - **New vote** — sent when someone votes for the first time: who (name or Anonymous), their games and Yes/Maybe/No, plus the current tally.
+  - **Vote changed** — same, when an existing voter changes their vote.
+  - **All votes made** — sent once per week, when every name on the **Required voters** list (see below) has voted.
   - **New game request** — sent as soon as someone requests a game: the game name, who suggested it and any note, the store links, and a link to Manage to approve or reject it.
   - **Saturday reminder** — sent Saturday evening before the next poll (~19:00 Paris; see the cron note below): next week's draft games and any requests still waiting for approval.
+  Each switch controls only its own email. All default ON.
+- **Manage → Required voters (admin-only):** a separate editable list (add/remove names, stored in shared state, never hard-coded) that defines "All votes made". Default: Benjamin Job, Gareth Job, Andrew, Harry Job. The email fires once per week when every name on the list has voted; anonymous votes never count. Editing the list changes the definition from then on — if the list stops being complete, the flag clears and the next vote that completes it fires again.
 - **Sending:** [Resend](https://resend.com) (transactional email, free tier), called server-side from `/api/request` and `/api/remind` (`lib/notify.js`). A failed or skipped send never blocks the request or the reminder — it just doesn't send.
 - **Setup (Ben, once):** sign up free at resend.com and add the API key in Vercel — project → Settings → Environment Variables → **`RESEND_API_KEY`** (Production scope) — then redeploy. Until the key is set, Manage shows a clear "Email notifications are off" note with these exact instructions, and no emails are sent. No key or email address is hardcoded anywhere; Ben adds his own addresses in Manage.
 - **Sender:** by default `Sunday VR <onboarding@resend.dev>`. Resend's onboarding sender only delivers to the Resend account owner's own address until a domain is verified — to email other addresses, verify a domain in Resend and set the optional **`RESEND_FROM`** env var (e.g. `Sunday VR <poll@yourdomain.com>`).

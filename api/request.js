@@ -65,10 +65,11 @@ module.exports = async function handler(req, res) {
       s.requests.unshift(req0);
     });
     // Notify the admin's email addresses (if any are set and email is
-    // configured). A failed or skipped send never fails the request.
+    // configured, and the game-request toggle is on). A failed or
+    // skipped send never fails the request.
     try {
       const recipients = (state.notifications && state.notifications.emails) || [];
-      if (recipients.length) {
+      if (recipients.length && S.notificationEnabled(state, "gameRequest")) {
         const note = Notify.newRequestEmail(S.normaliseRequest(req0));
         await Notify.sendEmail(recipients, note.subject, note.text);
       }

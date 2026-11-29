@@ -29,6 +29,9 @@ module.exports = async function handler(req, res) {
     const recipients = (state.notifications && state.notifications.emails) || [];
     if (!Notify.isEmailConfigured()) return json(res, 200, { ok: false, error: "email-not-configured" });
     if (!recipients.length) return json(res, 200, { ok: false, error: "no-recipients" });
+    if (!S.notificationEnabled(state, "saturdayReminder")) {
+      return json(res, 200, { ok: false, error: "reminder-disabled" });
+    }
     // Next week's draft, or — when no draft is set — what next week will
     // start with anyway: this week's games carried over.
     const draftGames = state.nextWeek.games || state.games;
