@@ -526,8 +526,12 @@
       .other-suggestion input:disabled { cursor: not-allowed; color: var(--ink-faint); background: var(--surface-3); }
       .other-suggestion input[type="checkbox"]:disabled { cursor: not-allowed; }
       /* Hint on the "Other" vote option itself (Ben, 29 Nov 2026):
-         says what picking it unlocks, before you tap it. */
-      .vote-other-hint { display: block; font-size: 0.85rem; color: var(--ink-faint); margin-top: 2px; }
+         says what picking it unlocks, before you tap it. It must sit
+         in column 2 like every other row of the option card (fix, 2 Dec
+         2026): without this it auto-places into column 1, and its long
+         text blows out the card's `auto` first column, squeezing the
+         vote button in column 2 so "Other" wraps letter by letter. */
+      .vote-other-hint { display: block; grid-column: 2; font-size: 0.85rem; color: var(--ink-faint); margin-top: 2px; }
       /* "Bump into top 10" on Ben & NeonOtter picks cards (Ben, 29
          Nov 2026): a small right-aligned button between the card
          head and its details. */
