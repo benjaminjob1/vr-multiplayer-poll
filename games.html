@@ -296,12 +296,23 @@
             badge.textContent = STATUS_LABELS[r.status] || "Pending";
             head.appendChild(badge);
             li.appendChild(head);
+            var rlinks = VRPoll.requestLinks(r);
+            // Tag with player count (Ben, 2 Dec 2026): same details
+            // as the suggested cards, looked up by name. A request
+            // for a game that isn't one of the 28 suggestions shows
+            // nothing extra — rating and links as now.
+            var rsugg = suggestionByName(r.name, rlinks);
+            if (rsugg && rsugg.tag) {
+              var rtag = document.createElement("span");
+              rtag.className = "game-tag";
+              rtag.textContent = rsugg.tag;
+              li.appendChild(rtag);
+            }
             if (r.why) {
               var p = document.createElement("p");
               p.textContent = r.why;
               li.appendChild(p);
             }
-            var rlinks = VRPoll.requestLinks(r);
             // Rating line (Ben, 29 Nov 2026): the Steam review score +
             // release year, same as the suggested cards — from the
             // shared ratings data, or live-looked-up for a request
@@ -313,7 +324,20 @@
             // flagged platform shows as a plain badge, never a link.
             var rgame = { links: rlinks, platforms: r.platforms || [] };
             var rstores = VRPoll.platformNamesForGame(rgame);
-            if (rstores.length > 1) {
+            // Cross-play warning (Ben, 2 Dec 2026): same as the
+            // suggested cards — a warning replaces the generic
+            // cross-platform claim.
+            if (rsugg && rsugg.separateVersions) {
+              var rsep = document.createElement("p");
+              rsep.className = "game-cross";
+              rsep.textContent = "⚠️ Separate versions — Pavlov VR (Steam/PC) and Pavlov Shack (Quest) are different games and don't play together.";
+              li.appendChild(rsep);
+            } else if (rsugg && rsugg.crossNote) {
+              var rcnote = document.createElement("p");
+              rcnote.className = "game-cross";
+              rcnote.textContent = "⚠️ " + rsugg.crossNote;
+              li.appendChild(rcnote);
+            } else if (rstores.length > 1) {
               var cross = document.createElement("p");
               cross.className = "game-cross";
               cross.textContent = "🌐 Cross-platform — " + rstores.join(" · ");
@@ -367,19 +391,29 @@
            loaded (totalVoters() > 0) — in the offline fallback there
            is no voter list, and "None of us own this yet" would be a
            guess, not a fact. */
-        function suggestionForGame(g) {
-          var appId = steamAppIdFromLinks(g.links);
-          var want = normGameName(VRPoll.nameOf(g.line));
-          var line = String(g.line || "").toLowerCase();
+        /* Shared suggestion lookup (Ben, 2 Dec 2026): find the
+           SUGGESTIONS entry for a game by Steam app id, then
+           normalised name, then the suggestion's pollKeys (same
+           convention as suggestionInPoll). Used by the top cards,
+           the owned rows and the request list so all three match
+           the same way. Returns null for a game that isn't one of
+           the 28 suggestions — never invent a match. */
+        function suggestionByName(name, links) {
+          var appId = steamAppIdFromLinks(links);
+          var want = normGameName(name);
+          var low = String(name || "").toLowerCase();
           var found = null;
           SUGGESTIONS.forEach(function (s) {
             if (found) return;
             if (appId && (s.links || []).some(function (l) { return String(l.url || "").indexOf("/app/" + appId) !== -1; })) { found = s; return; }
             if (normGameName(s.name) === want) { found = s; return; }
-            if ((s.pollKeys || []).some(function (k) { return line.indexOf(k) !== -1; }) &&
-                !(s.pollExclude || []).some(function (x) { return line.indexOf(x) !== -1; })) found = s;
+            if ((s.pollKeys || []).some(function (k) { return low.indexOf(k) !== -1; }) &&
+                !(s.pollExclude || []).some(function (x) { return low.indexOf(x) !== -1; })) found = s;
           });
           return found;
+        }
+        function suggestionForGame(g) {
+          return suggestionByName(VRPoll.nameOf(g.line), g.links);
         }
         function enrichTopGames(list) {
           return (list || []).map(function (g) {
@@ -695,6 +729,28 @@
           // suggested cards — from the shared ratings data, or
           // live-looked-up for a game that isn't a suggestion.
           if (window.GameRatings) GameRatings.fill(row, g.name, links);
+          // Tag + cross-play note (Ben, 2 Dec 2026): same details as
+          // the suggested cards, looked up by name. Compact — tag
+          // and note lines only, no blurb. A game that isn't one of
+          // the 28 suggestions shows nothing extra.
+          var sugg = suggestionByName(g.name, links);
+          if (sugg) {
+            var tagEl = document.createElement("span");
+            tagEl.className = "game-tag";
+            tagEl.textContent = sugg.tag || "";
+            row.appendChild(tagEl);
+            if (sugg.separateVersions) {
+              var sep = document.createElement("div");
+              sep.className = "game-cross";
+              sep.textContent = "⚠️ Separate versions — Pavlov VR (Steam/PC) and Pavlov Shack (Quest) are different games and don't play together.";
+              row.appendChild(sep);
+            } else if (sugg.crossNote) {
+              var cnote = document.createElement("div");
+              cnote.className = "game-cross";
+              cnote.textContent = "⚠️ " + sugg.crossNote;
+              row.appendChild(cnote);
+            }
+          }
           if (!selectedName || selectedName.toLowerCase() !== voter.toLowerCase()) return;
           // Benjamin Job's list is passcode-gated (Ben, 29 Nov 2026):
           // no Edit/Remove on his games while Manage is locked —
