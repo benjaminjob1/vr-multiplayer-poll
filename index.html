@@ -662,9 +662,13 @@
                 detOwn.textContent = "👥 " + VRPoll.suggestionOwnershipText(detOwners, detTotal);
                 det.appendChild(detOwn);
               }
-              if (g.blurb) {
+              // Requested games carry no blurb in the poll state, so
+              // the suggestion's fills it (Ben, 2 Dec 2026) — same
+              // fallback as the preview and top cards.
+              var detBlurb = g.blurb || (sugg && sugg.blurb) || "";
+              if (detBlurb) {
                 var dbp = document.createElement("p");
-                dbp.textContent = g.blurb;
+                dbp.textContent = detBlurb;
                 det.appendChild(dbp);
               }
               if (sugg && sugg.separateVersions) {
