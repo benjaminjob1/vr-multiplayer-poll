@@ -549,6 +549,19 @@
       .vote-details { border-top: 1px solid var(--line); padding-top: 8px; margin-top: 2px; }
       .vote-details p { margin: 6px 0 0; color: var(--ink-soft); font-size: 0.95rem; word-break: break-word; }
       .vote-details p.game-cross { color: var(--teal); }
+      /* "Details" toggle on owned-game rows (Ben, 2 Dec 2026): a
+         separate button — tapping it never opens a store link or
+         the Edit form. The panel shows the blurb (suggested games
+         only) and who owns the game. */
+      .owned-details-toggle {
+        background: transparent; border: 1px solid var(--line);
+        color: var(--ink-faint); font-size: 0.85rem; font-weight: 700;
+        padding: 4px 10px; border-radius: 999px; cursor: pointer;
+        margin-top: 6px;
+      }
+      .owned-details { border-top: 1px solid var(--line); padding-top: 8px; margin-top: 8px; }
+      .owned-details p { margin: 6px 0 0; color: var(--ink-soft); font-size: 0.95rem; word-break: break-word; }
+      .owned-details p.game-cross { color: var(--teal); }
       /* "Bump into top 10" on Ben & NeonOtter picks cards (Ben, 29
          Nov 2026): a small right-aligned button between the card
          head and its details. */

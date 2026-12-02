@@ -624,6 +624,10 @@
            VR-only, so there is no VR badge on entries any more. */
         var OWNED_COLLAPSED_N = 6;
         var ownedExpanded = {};
+        // Expanded "Details" panels on owned rows (Ben, 2 Dec 2026):
+        // keyed by voter + game name so an open panel survives
+        // re-renders (e.g. after an edit or remove).
+        var expandedOwnedDetails = {};
         // A game can carry several store links (Steam + Meta, ...);
         // older entries only have the single legacy `link`.
         function ownedGameLinks(g) {
@@ -751,6 +755,42 @@
               cnote.textContent = "⚠️ " + sugg.crossNote;
               row.appendChild(cnote);
             }
+          }
+          // Expandable details (Ben, 2 Dec 2026): a separate toggle
+          // button — tapping it never opens a store link or the Edit
+          // form. Expanded shows the blurb (suggested games only)
+          // and who owns the game; collapsed shows the row as before
+          // (name, links, rating, tag + note).
+          var detKey = JSON.stringify([voter, g.name]);
+          var detToggle = document.createElement("button");
+          detToggle.type = "button";
+          detToggle.className = "owned-details-toggle";
+          var detOpen = !!expandedOwnedDetails[detKey];
+          detToggle.setAttribute("aria-expanded", detOpen ? "true" : "false");
+          detToggle.textContent = detOpen ? "▴ Hide details" : "▾ Details";
+          detToggle.addEventListener("click", function () {
+            expandedOwnedDetails[detKey] = !expandedOwnedDetails[detKey];
+            renderOwned();
+          });
+          row.appendChild(document.createTextNode(" "));
+          row.appendChild(detToggle);
+          if (detOpen) {
+            var det = document.createElement("div");
+            det.className = "owned-details";
+            if (sugg && sugg.blurb) {
+              var dbp = document.createElement("p");
+              dbp.textContent = sugg.blurb;
+              det.appendChild(dbp);
+            }
+            var detOwners = suggestionOwners({ links: links, name: g.name });
+            var detTotal = totalVoters();
+            if (detTotal > 0) {
+              var detOwn = document.createElement("p");
+              detOwn.className = "game-cross";
+              detOwn.textContent = "👥 " + ownershipText(detOwners, detTotal);
+              det.appendChild(detOwn);
+            }
+            row.appendChild(det);
           }
           if (!selectedName || selectedName.toLowerCase() !== voter.toLowerCase()) return;
           // Benjamin Job's list is passcode-gated (Ben, 29 Nov 2026):
