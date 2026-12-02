@@ -33,7 +33,10 @@ module.exports = async function handler(req, res) {
     const matches = Steam.parseSuggest(html).slice(0, 5);
     steam = await Promise.all(
       matches.map(async (m) => {
-        const details = await Steam.steamDetails(m.appid);
+        const [details, reviews] = await Promise.all([
+          Steam.steamDetails(m.appid),
+          Steam.steamReviews(m.appid),
+        ]);
         return {
           store: "steam",
           appid: m.appid,
@@ -43,6 +46,13 @@ module.exports = async function handler(req, res) {
           price: (details && details.price) || m.price,
           shortDescription: details ? details.shortDescription : null,
           trailer: details ? details.trailer : null,
+          // Live review score + release year (Ben, 29 Nov 2026):
+          // the rating line shows on search results the same way it
+          // does on the suggested cards. Omitted when Steam doesn't
+          // answer — a missing rating shows nothing, never a guess.
+          steamScore: reviews ? reviews.score : null,
+          steamReviews: reviews ? reviews.reviews : null,
+          released: (details && details.released) || null,
         };
       })
     );

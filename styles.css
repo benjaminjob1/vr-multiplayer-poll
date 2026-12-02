@@ -88,6 +88,21 @@
       }
       .hero-intro { color: #d3e6de; font-size: 1.02rem; margin: 12px 2px 0; max-width: 34em; }
 
+      /* ---------- Weekly reset countdown ---------- */
+      .reset-countdown {
+        display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px;
+        margin-top: 22px; padding: 14px 18px;
+        border: 1px solid var(--teal-deep); border-radius: var(--radius);
+        background: var(--teal-soft);
+      }
+      .reset-countdown-label { font-weight: 800; font-size: 1rem; color: var(--ink); }
+      .reset-countdown-time {
+        font-family: "IBM Plex Mono", ui-monospace, monospace;
+        font-weight: 600; font-size: 1.25rem; color: var(--teal-bright);
+        font-variant-numeric: tabular-nums;
+      }
+      .reset-countdown-note { color: var(--ink-soft); font-size: 0.9rem; flex-basis: 100%; }
+
       /* ---------- Sections & cards ---------- */
       section.card {
         background: var(--surface);
@@ -105,6 +120,7 @@
         text-transform: uppercase; color: var(--teal);
       }
       .card-sub { color: var(--ink-soft); font-size: 0.94rem; margin-top: 5px; }
+      .suggested-countdown { color: var(--ink-faint); font-size: 0.85rem; margin-top: 6px; }
 
       /* ---------- The one poll ---------- */
       .poll-block { margin-top: 18px; }
@@ -330,6 +346,12 @@
 
       /* ---------- Request a game ---------- */
       .req-form { display: grid; gap: 10px; margin-top: 14px; }
+      /* display rules above would otherwise override the `hidden`
+         attribute (author styles beat the UA `[hidden]` rule) — the
+         Other suggestion box used to stay visible and editable while
+         "Other" was un-picked for exactly this reason (Ben, 29 Nov
+         2026). */
+      .req-form[hidden] { display: none; }
       .req-form label { display: block; font-size: 0.8rem; font-weight: 700; color: var(--ink-faint); letter-spacing: 0.04em; text-transform: uppercase; }
       .req-form input, .req-form textarea, .req-form select {
         width: 100%; font: inherit; font-size: 1rem; color: var(--ink);
@@ -337,6 +359,16 @@
         background: var(--surface-2); min-height: 44px; margin-top: 5px;
       }
       .req-form textarea { min-height: 74px; resize: vertical; }
+
+      /* ---------- "Add an existing game" picker ----------
+         Same width and look as the other form fields. It used to
+         sit outside .req-form with no width at all, so the browser
+         sized it to its longest (very long) option and it stretched
+         past the card on mobile. */
+      .existing-picker { display: grid; gap: 10px; margin-top: 14px; }
+      .existing-picker label { display: block; font-size: 0.8rem; font-weight: 700; color: var(--ink-faint); letter-spacing: 0.04em; text-transform: uppercase; }
+      #owned-existing { width: 100%; max-width: 100%; font: inherit; font-size: 1rem; color: var(--ink); padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-2); min-height: 44px; margin-top: 5px; text-overflow: ellipsis; }
+      .platform-pick.selected { border-color: var(--teal); background: var(--teal-soft); color: var(--ink); }
       .req-list { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 10px; }
       .req-item {
         border: 1px solid var(--line); border-radius: 12px;
@@ -352,6 +384,12 @@
       .link-edit-row { display: flex; gap: 8px; align-items: center; }
       .link-edit-row input { flex: 1; min-width: 0; }
       .link-edit-row input.link-label { flex: 0 0 110px; }
+      /* Removable link rows in the games-page forms (Ben, 29 Nov
+         2026): every link field, including auto-filled ones, has a
+         ✕ to remove that row. */
+      .link-row { display: flex; gap: 8px; align-items: center; margin-top: 6px; }
+      .link-row input { flex: 1; min-width: 0; }
+      .link-row-remove { flex: none; }
       .btn-link-add {
         min-height: 40px; border: 1px dashed var(--teal-deep); border-radius: 9px;
         background: transparent; color: var(--teal); font-weight: 700; padding: 8px 12px; font-size: 0.9rem;
@@ -411,6 +449,7 @@
       .vote-option-wrap > .vote-option { grid-column: 2; background: var(--surface-3); }
       .vote-option-wrap > .vote-stores { grid-column: 2; }
       .vote-option-wrap > .vote-trailer { grid-column: 2; }
+      .vote-option-wrap > .game-rating { grid-column: 2; }
       .vote-thumb-link { display: block; grid-row: 1 / -1; align-self: center; width: 88px; flex: none; }
       .vote-thumb-link .vote-thumb {
         display: block; width: 100%; height: auto; aspect-ratio: 460 / 215;
@@ -428,8 +467,80 @@
         background: var(--teal-soft); border: 1px solid var(--teal-deep);
         border-radius: 999px; padding: 3px 9px;
       }
+      /* Platform flag badge (Ben, 29 Nov 2026): a platform a game is
+         on with no store link. Plain text, never a link — no URL
+         exists for it. */
+      .platform-flag {
+        font-size: 0.82rem; font-weight: 700; color: var(--ink-faint);
+        background: var(--surface-2, #f2f4f7); border: 1px solid var(--line, #dfe3e8);
+        border-radius: 999px; padding: 3px 9px; white-space: nowrap;
+      }
+      /* Platform checkbox rows (Manage editor, request form, and
+         per-request editing). Checkboxes sit inline, not full-width. */
+      .platform-checks { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; margin: 6px 0; }
+      .platform-check { display: inline-flex; gap: 6px; align-items: center; font-size: 0.95rem; font-weight: 600; color: var(--ink); text-transform: none; letter-spacing: 0; margin: 0; }
+      .platform-check input[type="checkbox"] { width: auto; min-height: 0; margin: 0; flex: none; }
+      .platform-check-label { font-size: 0.9rem; font-weight: 700; color: var(--ink-faint); }
       .game-cross { margin: 8px 0 0; color: var(--teal); font-weight: 700; font-size: 0.92rem; }
+      /* Cross-platform badge on the card's visible head row (Ben, 29
+         Nov 2026): the same line that used to live only inside the
+         collapsed details. Compact pill, wraps instead of crushing
+         the game name. */
+      .game-cross-badge {
+        flex: none; max-width: 46%;
+        font-size: 0.8rem; font-weight: 700; color: #8ff5e3;
+        background: var(--teal-soft); border: 1px solid var(--teal-deep);
+        border-radius: 999px; padding: 3px 9px; text-align: center;
+      }
+      /* "Pick your name first" hint under a search result (Ben, 29
+         Nov 2026): the name picker lives in Games we own BELOW the
+         search, so the hint is a real anchor link that jumps to it. */
+      .search-add-hint { margin: 8px 0 0; font-size: 0.9rem; color: var(--ink-soft); }
+      .search-add-hint a { color: var(--teal); font-weight: 700; }
+      .picker-flash { outline: 2px solid var(--teal-deep); outline-offset: 4px; border-radius: 12px; }
+      .game-own { display: block; font-family: ui-rounded, system-ui, sans-serif; font-weight: 600; font-size: 0.85rem; color: var(--teal); margin-top: 2px; }
+      .game-own-none { color: var(--ink-faint); }
+      .game-rating { display: block; font-family: ui-rounded, system-ui, sans-serif; font-weight: 500; font-size: 0.85rem; color: var(--ink-faint); margin-top: 2px; }
+      .sugg-group { font-family: "Outfit", system-ui, sans-serif; font-weight: 800; font-size: 1.05rem; color: var(--ink); margin: 18px 0 10px; }
+      .sugg-group:first-child { margin-top: 4px; }
+      .sugg-group-sub { color: var(--ink-faint); font-size: 0.9rem; font-weight: 500; margin: 2px 0 0; }
       .result-names { font-size: 0.85rem; color: var(--ink-faint); margin-top: 4px; }
+      /* "Other" suggestions under the Other result row, and the
+         suggestion box on the vote page (Ben, 29 Nov 2026). */
+      .result-suggestions { display: grid; gap: 2px; margin-top: 4px; }
+      .result-suggestion { font-size: 0.88rem; color: var(--ink-soft); word-break: break-word; }
+      .other-suggestion { margin-top: 12px; }
+      /* Greyed out while "Other" is not picked (Ben, 29 Nov 2026):
+         the box stays visible, but the input and request checkbox
+         are disabled until then. The disabled state WAS being
+         applied, but it was invisible: the site's .req-form input
+         rule sets an explicit background + colour, which overrides
+         the browser's native disabled greying, and the only
+         compensation was a mild 0.55 container fade. So this now
+         dims the box further AND restyles the disabled controls
+         themselves — pale background, faint text, not-allowed
+         cursor — so the box reads as waiting, not active. */
+      .other-suggestion.is-disabled { opacity: 0.45; }
+      .other-suggestion.is-disabled label { color: var(--ink-faint); }
+      .other-suggestion.is-disabled label:has(> input[type="checkbox"]) { color: var(--ink-faint); }
+      .other-suggestion input:disabled { cursor: not-allowed; color: var(--ink-faint); background: var(--surface-3); }
+      .other-suggestion input[type="checkbox"]:disabled { cursor: not-allowed; }
+      /* Hint on the "Other" vote option itself (Ben, 29 Nov 2026):
+         says what picking it unlocks, before you tap it. */
+      .vote-other-hint { display: block; font-size: 0.85rem; color: var(--ink-faint); margin-top: 2px; }
+      /* "Bump into top 10" on Ben & NeonOtter picks cards (Ben, 29
+         Nov 2026): a small right-aligned button between the card
+         head and its details. */
+      .bump-row { margin: 2px 12px 10px; text-align: right; }
+      .bump-btn { font-size: 12px; padding: 4px 10px; }
+      .req-form label:has(> input[type="checkbox"]) {
+        display: flex; gap: 8px; align-items: flex-start;
+        text-transform: none; letter-spacing: 0; font-size: 0.95rem; font-weight: 600;
+        color: var(--ink); margin-top: 6px;
+      }
+      .req-form label:has(> input[type="checkbox"]) input {
+        width: auto; min-height: 0; margin-top: 3px; flex: none;
+      }
       .req-item.name-row { display: flex; gap: 10px; align-items: center; }
       .req-item.name-row input {
         flex: 1; min-width: 0; font: inherit; font-size: 1rem; color: var(--ink);
@@ -470,3 +581,7 @@
       .req-form label:has(> input[type="radio"]) input {
         width: auto; min-height: 0; margin-top: 3px; flex: none;
       }
+
+      /* ---------- Suggested games (games page) ---------- */
+      .sugg-cover-link { display: block; line-height: 0; margin-bottom: 12px; }
+      .sugg-cover { width: 100%; border-radius: 10px; display: block; }

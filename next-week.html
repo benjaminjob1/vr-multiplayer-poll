@@ -1,0 +1,815 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#060b14" />
+    <title>Sunday VR — Vote early for next week</title>
+    <meta name="description" content="Vote early for next Sunday's VR poll — your vote carries over when the reset happens" />
+    <link rel="icon" href="favicon-32.png" />
+    <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://vr-multiplayer-poll.vercel.app/next-week.html" />
+    <meta property="og:title" content="Sunday VR — vote early for next week" />
+    <meta property="og:description" content="Vote early for next Sunday's VR poll — your vote carries over when the reset happens" />
+    <meta property="og:image" content="https://vr-multiplayer-poll.vercel.app/preview.jpg" />
+    <meta property="og:image:width" content="2240" />
+    <meta property="og:image:height" content="1120" />
+    <meta property="og:image:alt" content="Friends in VR headsets choosing between a dungeon adventure and a tabletop tactics game" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Sunday VR — vote early for next week" />
+    <meta name="twitter:description" content="Vote early for next Sunday's VR poll — your vote carries over when the reset happens" />
+    <meta name="twitter:image" content="https://vr-multiplayer-poll.vercel.app/preview.jpg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800;900&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main>
+      <header class="hero">
+        <img src="preview.jpg" alt="Friends in VR headsets choosing between a glowing dungeon portal and a holographic tabletop tactics game" />
+        <div class="hero-text">
+          <h1>Sunday <span class="accent">VR</span></h1>
+          <div class="session-line session-line--plain">
+            <span class="session-label">Session:</span>
+            <span class="session-item">🗓 <span data-session-date>Sunday</span></span>
+            <span class="session-item">🕙 10:00 UK start</span>
+            <span class="session-item">🎧 VR Multiplayer group</span>
+          </div>
+          <p class="hero-intro">Vote early for next Sunday — pick the game, say if you're in, done. Your vote is saved for next week and becomes the main poll when the reset happens. No account, no sign-up.</p>
+          <nav class="site-nav" id="site-nav" aria-label="Pages"></nav>
+        </div>
+      </header>
+
+      <!-- Countdown to the rollover (Ben, 29 Nov 2026): this page is
+           next week's poll before it becomes the main one. The moment
+           that matters here is not next week's own reset (Monday after
+           next Sunday) but this Sunday night's reset, when next week
+           becomes this week and these early votes carry over as the
+           main poll's votes. The target comes from the current week's
+           state (resetAt), fetched on load; the fallback below counts
+           to the next Monday 00:00 UK, which is the same moment. -->
+      <div class="reset-countdown" id="reset-countdown" role="status" aria-live="off">
+        <span class="reset-countdown-label">⏱️ Becomes the main poll in</span>
+        <span class="reset-countdown-time" id="reset-countdown-time">…</span>
+        <span class="reset-countdown-note" id="reset-countdown-note">at midnight UK on Sunday night — this becomes the main vote page, and your early votes carry over as next week's votes.</span>
+      </div>
+
+      <!-- The one poll — next week's, early -->
+      <section class="card" aria-labelledby="vote-title">
+        <span class="kicker">Next week · early voting</span>
+        <div class="card-head" style="margin-top:4px;">
+          <h2 id="vote-title">Vote early for next Sunday</h2>
+        </div>
+        <p class="card-sub">This is next Sunday's poll, before it shows up on the main vote page. Answer both questions here — your vote is stored for next week, and you can still change it until next Sunday 12:00 UK, just like a normal vote.</p>
+
+        <div id="vote-loading" class="result-empty">Loading the shared poll…</div>
+        <div id="vote-offline" class="offline-note" hidden>Couldn’t reach the shared poll — showing the last saved copy, which may be out of date. Voting is paused until it’s back.</div>
+
+        <div id="vote-body" hidden>
+          <div class="poll-block">
+            <div class="poll-q" id="vote-q1">🎮 What VR game?</div>
+            <div class="poll-mode">Multiple answers — tap everything you'd play</div>
+            <div class="vote-options" id="vote-options-1" role="group" aria-label="Choose VR games"></div>
+
+            <!-- "Other" suggestion (Ben, 29 Nov 2026): always shown,
+                 but greyed out until the "Other" option is picked.
+                 The suggestion is stored with the vote and shows in
+                 the shared results; ticking the box also files it as
+                 a game request for the following week — the box only
+                 becomes available once a suggestion is typed in. -->
+            <div class="req-form other-suggestion" id="other-suggestion">
+              <div>
+                <label for="other-suggestion-input">Your suggestion (for “Other”)</label>
+                <input id="other-suggestion-input" type="text" maxlength="120" placeholder="e.g. Walkabout Mini Golf" autocomplete="off" />
+                <p class="vote-note" style="margin-top:6px;">Shows in the shared results next to your vote — with your name if you gave one, anonymous otherwise.</p>
+                <label class="other-request-check"><input type="checkbox" id="other-request-check" /> Also request this for the following week's poll</label>
+              </div>
+            </div>
+          </div>
+
+          <div class="poll-block">
+            <div class="poll-q" id="vote-q2" data-poll2-question>🎯 Sunday VR</div>
+            <div class="poll-mode">Single answer — tap one</div>
+            <div class="vote-options single" id="vote-options-2" role="radiogroup" aria-label="Are you playing Sunday?"></div>
+          </div>
+
+          <div class="req-form" id="name-field">
+            <div>
+              <label for="voter-name">Your name (optional)</label>
+              <select id="voter-name"></select>
+              <input id="voter-name-custom" type="text" maxlength="80" placeholder="Type your name" hidden />
+              <p class="vote-note" style="margin-top:6px;">Stay anonymous, pick a name, or type your own. Your name shows in the results only if you choose one — voting never requires it.</p>
+            </div>
+          </div>
+
+          <div class="vote-actions">
+            <button class="btn-vote" id="btn-vote" type="button">Vote</button>
+            <button class="btn-ghost" id="btn-change-vote" type="button" hidden>Change my vote</button>
+          </div>
+          <div class="vote-status" id="vote-status" role="status" aria-live="polite">
+            <strong>Vote recorded ✓</strong>
+            <span id="vote-summary"></span>
+          </div>
+          <p class="vote-note" id="vote-note">One vote per device — you can change it any time before Sunday 12:00 UK.</p>
+        </div>
+      </section>
+
+      <!-- Results -->
+      <section class="card" aria-labelledby="results-title">
+        <span class="kicker">Results</span>
+        <div class="card-head" style="margin-top:4px;">
+          <h2 id="results-title">Shared results</h2>
+        </div>
+        <p class="card-sub">Live for the whole group — every vote here counts towards the same tally.</p>
+        <div id="results-body"></div>
+        <div class="vote-actions" id="results-actions" hidden>
+          <button class="btn-copy-big" id="btn-share-vote" type="button">Copy my vote for WhatsApp</button>
+          <p class="vote-note">Copies your vote as one line of text — paste it into the WhatsApp group yourself. It doesn't post anything, and it doesn't share anyone else's votes.</p>
+        </div>
+        <div class="vote-actions" id="results-copy-actions" hidden>
+          <button class="btn-copy-big" id="btn-copy-results" type="button">Copy results for WhatsApp</button>
+          <p class="vote-note">Copies the full results for this week as text — paste it into the WhatsApp group yourself. It doesn't post anything.</p>
+        </div>
+      </section>
+
+      <!-- Where next -->
+      <section class="card" aria-labelledby="more-title">
+        <span class="kicker">More</span>
+        <div class="card-head" style="margin-top:4px;">
+          <h2 id="more-title">This week's poll, or the games</h2>
+        </div>
+        <div class="page-links">
+          <a href="index.html">🗳️ This week's poll <span>Back to the current vote and results →</span></a>
+          <a href="games.html">🎮 Games &amp; requests <span>Details, store links, and suggest a game →</span></a>
+          <a href="fallback.html">💬 WhatsApp fallback <span>Copy the poll lines for native WhatsApp polls →</span></a>
+        </div>
+      </section>
+
+      <footer>Sunday VR · VR Multiplayer group · Sundays, 10:00 UK</footer>
+    </main>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <script src="games.js"></script>
+    <script src="ratings.js"></script>
+    <script>
+      (function () {
+        "use strict";
+        var state = null;
+        var games = VRPoll.DEFAULT_GAMES;
+        var selectedGames = {};
+        var selectedAttendance = "";
+        var hasVoted = false;
+        var myVote = null;
+        var votingOpen = true;
+        var offline = false;
+        var canVote = true;
+        var resultsHidden = false;
+        var lastResults = null;
+        var mediaByLine = {};
+        var gameButtons = {};
+        var voterNames = [];
+        // Early voting (Ben, 29 Nov 2026): this page always serves
+        // NEXT week's poll. nextWeek is the Sunday key it votes on
+        // (e.g. 2026-12-06 while this week is 2026-11-29), resolved
+        // on load from the current week's state. rolloverAtMs is the
+        // moment this becomes the main poll (this Sunday night's
+        // reset, from the current week's state) — the countdown's
+        // target, and the moment the page hands over to index.html.
+        var nextWeek = null;
+        var selectedName = "";
+        var otherSuggestion = "";
+        var requestOther = false;
+
+        /* ---------- Weekly reset countdown (UK time) ----------
+           Votes reset every Sunday at midnight UK time (Monday 00:00
+           London) — a fresh week starts, votes clear and next week's
+           draft games become this week's poll. The server sends the
+           exact reset moment as state.resetAt; the client-side
+           calculation below is only a fallback (cached/offline state).
+           When the countdown hits zero the page re-fetches state once,
+           so it rolls over to the new week and starts counting to the
+           following Sunday's reset. */
+        var resetAtMs = null;
+        var rolloverAtMs = null;
+        var resetReloadedFor = null;
+        function londonPartsOf(date) {
+          var fmt = new Intl.DateTimeFormat("en-GB", {
+            timeZone: "Europe/London",
+            year: "numeric", month: "2-digit", day: "2-digit",
+            hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false
+          });
+          var parts = {};
+          fmt.formatToParts(date).forEach(function (p) { parts[p.type] = p.value; });
+          return {
+            year: +parts.year, month: +parts.month, day: +parts.day,
+            hour: +parts.hour % 24, minute: +parts.minute, second: +parts.second
+          };
+        }
+        function londonWallToUtcMs(year, month, day, hour, minute) {
+          var guess = Date.UTC(year, month - 1, day, hour, minute);
+          for (var i = 0; i < 2; i++) {
+            var p = londonPartsOf(new Date(guess));
+            var asUtc = Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second);
+            guess -= asUtc - Date.UTC(year, month - 1, day, hour, minute);
+          }
+          return guess;
+        }
+        function nextResetMsFallback(now) {
+          var p = londonPartsOf(now);
+          var dow = new Date(Date.UTC(p.year, p.month - 1, p.day)).getUTCDay(); // 0 = Sunday
+          var addDays = (8 - dow) % 7; // days until Monday
+          var target = londonWallToUtcMs(p.year, p.month, p.day + addDays, 0, 0);
+          if (target <= now.getTime()) target = londonWallToUtcMs(p.year, p.month, p.day + addDays + 7, 0, 0);
+          return target;
+        }
+        function formatCountdown(ms) {
+          var total = Math.max(0, Math.floor(ms / 1000));
+          var d = Math.floor(total / 86400);
+          var h = Math.floor((total % 86400) / 3600);
+          var m = Math.floor((total % 3600) / 60);
+          var s = total % 60;
+          function pad(n) { return (n < 10 ? "0" : "") + n; }
+          return (d > 0 ? d + "d " : "") + pad(h) + "h " + pad(m) + "m " + pad(s) + "s";
+        }
+        function resetDateLabel(ms) {
+          return new Date(ms).toLocaleDateString("en-GB", {
+            timeZone: "Europe/London", weekday: "short", day: "numeric", month: "short"
+          });
+        }
+        function updateCountdown() {
+          var timeEl = document.getElementById("reset-countdown-time");
+          var noteEl = document.getElementById("reset-countdown-note");
+          if (!timeEl || !noteEl) return;
+          // Target is the rollover into next week, not next week's
+          // own reset — when it hits zero this page's poll IS the
+          // main poll, so hand over to the main vote page.
+          var target = rolloverAtMs || resetAtMs || nextResetMsFallback(new Date());
+          var remaining = target - Date.now();
+          if (remaining <= 0) {
+            timeEl.textContent = "now — it's the main poll";
+            noteEl.textContent = "The reset has happened — next week's poll is now this week's. Taking you to the main vote page…";
+            if (resetReloadedFor !== target) {
+              resetReloadedFor = target;
+              window.location.replace("index.html");
+            }
+            return;
+          }
+          timeEl.textContent = formatCountdown(remaining);
+          noteEl.textContent = "until " + resetDateLabel(target) + ", 00:00 UK — this becomes the main vote page, and your early votes carry over as next week's votes.";
+        }
+
+        VRPoll.setSessionDate();
+        VRPoll.renderNav("nextweek");
+        document.getElementById("vote-q1").textContent = VRPoll.POLL1_QUESTION;
+        document.getElementById("vote-q2").textContent = VRPoll.poll2Question();
+
+        var voteBtn = document.getElementById("btn-vote");
+        var changeVoteBtn = document.getElementById("btn-change-vote");
+        var voteStatus = document.getElementById("vote-status");
+        var voteSummary = document.getElementById("vote-summary");
+        var voteNote = document.getElementById("vote-note");
+
+        function makeVoteOption(label, selected, isSingle, onPick) {
+          var btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "vote-option" + (selected ? " selected" : "");
+          btn.setAttribute("aria-pressed", selected ? "true" : "false");
+          if (isSingle) btn.setAttribute("role", "radio");
+          if (isSingle) btn.setAttribute("aria-checked", selected ? "true" : "false");
+          btn.disabled = hasVoted || !votingOpen || offline || !canVote;
+          var check = document.createElement("span");
+          check.className = "vote-check";
+          check.textContent = "✓";
+          check.setAttribute("aria-hidden", "true");
+          var text = document.createElement("span");
+          text.className = "vote-label";
+          text.textContent = label;
+          btn.appendChild(check);
+          btn.appendChild(text);
+          if (hasVoted && selected) {
+            var badge = document.createElement("span");
+            badge.className = "vote-badge";
+            badge.textContent = "Your vote";
+            btn.appendChild(badge);
+          }
+          btn.addEventListener("click", onPick);
+          return btn;
+        }
+
+        /* Optional voter name: "Stay anonymous" (default), a name from
+           the shared list (read from /api/state — never hard-coded
+           here), or a free-text name of your own. */
+        function currentName() {
+          var sel = document.getElementById("voter-name");
+          if (!sel) return "";
+          if (sel.value === "__custom__") {
+            var input = document.getElementById("voter-name-custom");
+            return input ? input.value.trim() : "";
+          }
+          return sel.value || "";
+        }
+        function setNameField(name) {
+          selectedName = name || "";
+          var sel = document.getElementById("voter-name");
+          var input = document.getElementById("voter-name-custom");
+          if (!sel || !input) return;
+          if (!selectedName) {
+            sel.value = "";
+            input.hidden = true;
+            input.value = "";
+          } else if (voterNames.indexOf(selectedName) !== -1) {
+            sel.value = selectedName;
+            input.hidden = true;
+            input.value = "";
+          } else {
+            sel.value = "__custom__";
+            input.hidden = false;
+            input.value = selectedName;
+          }
+        }
+        function buildNameField() {
+          var sel = document.getElementById("voter-name");
+          if (!sel) return;
+          var keep = selectedName;
+          sel.innerHTML = "";
+          function addOpt(value, label) {
+            var o = document.createElement("option");
+            o.value = value;
+            o.textContent = label;
+            sel.appendChild(o);
+          }
+          addOpt("", "Stay anonymous");
+          voterNames.forEach(function (n) { addOpt(n, n); });
+          addOpt("__custom__", "Type your own name…");
+          setNameField(keep);
+        }
+        document.getElementById("voter-name").addEventListener("change", function () {
+          var input = document.getElementById("voter-name-custom");
+          if (this.value === "__custom__") {
+            input.hidden = false;
+            input.focus();
+            selectedName = input.value.trim();
+          } else {
+            input.hidden = true;
+            input.value = "";
+            selectedName = this.value || "";
+          }
+        });
+        document.getElementById("voter-name-custom").addEventListener("input", function () {
+          selectedName = this.value.trim();
+        });
+
+        /* "Other" suggestion: the poll line for the "Other" option
+           (matched by name, so the pre-rename line still counts), the
+           text typed for it, and whether to also request it for next
+           week. The box only shows while "Other" is picked. */
+        function otherLine() {
+          for (var i = 0; i < games.length; i++) {
+            if (VRPoll.isOtherOption(games[i].line)) return games[i].line;
+          }
+          return null;
+        }
+        document.getElementById("other-suggestion-input").addEventListener("input", function () {
+          otherSuggestion = this.value.trim();
+          // The request checkbox only becomes available once a
+          // suggestion is typed; clearing the text un-ticks it.
+          var oc = document.getElementById("other-request-check");
+          if (oc) {
+            if (!otherSuggestion) { requestOther = false; oc.checked = false; }
+            oc.disabled = !otherSuggestion;
+          }
+        });
+        document.getElementById("other-request-check").addEventListener("change", function () {
+          requestOther = !!this.checked;
+        });
+
+        /* Next week's preview is not shown on the early-voting page:
+           this page IS next week's poll. (The main vote page keeps
+           its preview section, with a link here.) */
+
+        /* Cover image + trailer for each game option, from Steam (cached
+           server-side). The cover image links to the game's full store
+           page, and so does the trailer link — the store page is where
+           the trailer, more pictures and the full details live. A game
+           with no store media keeps its plain text card — nothing is
+           ever shown broken. The "Other" option gets no media at all. */
+        function applyMediaToOptions() {
+          Object.keys(mediaByLine).forEach(function (line) {
+            var m = mediaByLine[line];
+            var btn = gameButtons[line];
+            if (!m || !m.found || !btn) return;
+            var wrap = btn.parentElement;
+            if (!wrap) return;
+            var game = null;
+            games.forEach(function (g) { if (g.line === line) game = g; });
+            var storeUrl = m.storeUrl || (game && game.links && game.links[0] && game.links[0].url) || null;
+            if (m.image && storeUrl && !wrap.querySelector(".vote-thumb-link")) {
+              var link = document.createElement("a");
+              link.className = "vote-thumb-link";
+              link.href = storeUrl;
+              link.target = "_blank";
+              link.rel = "noopener";
+              link.title = "Open the store page for " + (m.name || line);
+              // Plain target=_blank taps do nothing in some in-app
+              // browsers (no new-window handler) — bindStoreLink makes
+              // the tap navigate this tab instead when no new tab opens.
+              VRPoll.bindStoreLink(link, storeUrl);
+              var img = document.createElement("img");
+              img.className = "vote-thumb";
+              img.src = m.image;
+              img.alt = (m.name || line) + " cover art";
+              img.loading = "lazy";
+              img.addEventListener("error", function () { link.remove(); });
+              link.appendChild(img);
+              wrap.insertBefore(link, btn);
+            }
+            if (m.trailer && m.trailer.url) {
+              if (!wrap.querySelector(".vote-trailer")) {
+                var a = document.createElement("a");
+                a.className = "vote-trailer";
+                a.href = m.trailer.url;
+                a.target = "_blank";
+                a.rel = "noopener";
+                // The link opens the game's full store page (trailer,
+                // pictures, details) — say so, instead of "Trailer on".
+                a.textContent = "▶ " + VRPoll.storePageLabel(m.trailer.url) + " — details, pictures & trailer ↗";
+                VRPoll.bindStoreLink(a, m.trailer.url);
+                // Keep the store links on one line with the vote
+                // button: the store-page link joins the store-links row.
+                var srow = wrap.querySelector(".vote-stores");
+                if (srow) srow.appendChild(a);
+                else wrap.appendChild(a);
+              }
+              // The store-page link already goes to one of the stores in
+              // the row — drop that store's separate link so no store is
+              // linked twice. The other stores' links stay.
+              var trailerStore = VRPoll.storeKeyForUrl(m.trailer.url);
+              var row = wrap.querySelector(".vote-stores");
+              if (row && trailerStore && trailerStore !== "other") {
+                Array.prototype.slice.call(row.querySelectorAll("a")).forEach(function (l) {
+                  if (l.className.indexOf("vote-trailer") === -1 && VRPoll.storeKeyForUrl(l.href) === trailerStore) l.remove();
+                });
+                // Cross-platform badge: only when 2+ distinct real
+                // stores are still linked (remaining row links + the
+                // store-page link itself). Flags count too (Ben, 29
+                // Nov 2026): a flagged platform with no link still
+                // makes the game cross-platform, so the badge must
+                // not be stripped when the trailer media loads.
+                var keys = {};
+                Array.prototype.slice.call(row.querySelectorAll("a")).forEach(function (l) {
+                  var k = VRPoll.storeKeyForUrl(l.href);
+                  if (k && k !== "other") keys[k] = true;
+                });
+                if (game) VRPoll.unlinkedPlatformKeysForGame(game).forEach(function (k) { keys[k] = true; });
+                var badge = row.querySelector(".cross-badge");
+                if (Object.keys(keys).length > 1) {
+                  if (!badge) {
+                    badge = document.createElement("span");
+                    badge.className = "cross-badge";
+                    badge.textContent = "🌐 Cross-platform";
+                    row.insertBefore(badge, row.firstChild);
+                  }
+                } else if (badge) {
+                  badge.remove();
+                }
+              }
+            }
+          });
+        }
+        function fetchAllMedia() {
+          games.forEach(function (g) {
+            if (!g.line || mediaByLine[g.line]) return;
+            VRPoll.fetchMedia(g).then(function (m) {
+              mediaByLine[g.line] = m;
+              applyMediaToOptions();
+            }).catch(function () {
+              mediaByLine[g.line] = { found: false };
+            });
+          });
+        }
+
+        function renderVoteOptions() {
+          var list1 = document.getElementById("vote-options-1");
+          var list2 = document.getElementById("vote-options-2");
+          list1.innerHTML = "";
+          gameButtons = {};
+          // "Other" is always pinned last (Ben, 29 Nov 2026),
+          // whatever order the games arrive in — it is a built-in
+          // option, not a game.
+          var orderedGames = games.filter(function (g) { return !VRPoll.isOtherOption(g.line); })
+            .concat(games.filter(function (g) { return VRPoll.isOtherOption(g.line); }));
+          orderedGames.forEach(function (g) {
+            if (!g.line) return;
+            var wrap = document.createElement("div");
+            wrap.className = "vote-option-wrap";
+            var btn = makeVoteOption(g.line, !!selectedGames[g.line], false, function () {
+              if (hasVoted || !votingOpen || offline || !canVote) return;
+              if (selectedGames[g.line]) delete selectedGames[g.line];
+              else selectedGames[g.line] = true;
+              renderVoteOptions();
+            });
+            btn.setAttribute("data-line", g.line);
+            gameButtons[g.line] = btn;
+            wrap.appendChild(btn);
+            // Store links for this game, with a cross-platform badge only
+            // when 2+ real stores were found. One store = one link, no
+            // claim. "Other" has no links, so it shows nothing here.
+            // Platforms, from links AND flags (Ben, 29 Nov 2026): a
+            // flagged platform with no link shows as a plain badge,
+            // never as a link — no URL exists for it.
+            var glinks = g.links || [];
+            var gflags = VRPoll.unlinkedPlatformKeysForGame(g);
+            if (glinks.length || gflags.length) {
+              var srow = document.createElement("div");
+              srow.className = "vote-stores";
+              var stores = VRPoll.platformNamesForGame(g);
+              if (stores.length > 1) {
+                var badge = document.createElement("span");
+                badge.className = "cross-badge";
+                badge.textContent = "🌐 Cross-platform";
+                srow.appendChild(badge);
+              }
+              glinks.forEach(function (l) {
+                if (!l.url) return;
+                var sa = document.createElement("a");
+                sa.href = l.url;
+                sa.target = "_blank";
+                sa.rel = "noopener";
+                sa.textContent = (l.label || "Store") + " ↗";
+                srow.appendChild(sa);
+              });
+              gflags.forEach(function (k) {
+                var flag = document.createElement("span");
+                flag.className = "platform-flag";
+                flag.textContent = VRPoll.storeLabelForKey(k) + " (no link)";
+                srow.appendChild(flag);
+              });
+              wrap.appendChild(srow);
+            }
+            // Rating line (Ben, 29 Nov 2026): the Steam review score +
+            // release year, same as the suggested cards — from the
+            // shared ratings data when the game is in it, live-looked-up
+            // when it isn't, and nothing at all for "Other" or a game
+            // with no verifiable rating.
+            if (window.GameRatings) GameRatings.fill(wrap, VRPoll.nameOf(g.line), g.links);
+            // The Other option says what picking it unlocks (Ben, 29
+            // Nov 2026): the suggestion box below only wakes up once
+            // Other is picked.
+            if (VRPoll.isOtherOption(g.line)) {
+              var hint = document.createElement("span");
+              hint.className = "vote-other-hint";
+              hint.textContent = "Pick this to suggest your own game below";
+              wrap.appendChild(hint);
+            }
+            list1.appendChild(wrap);
+          });
+          list2.innerHTML = "";
+          VRPoll.ATTENDANCE.forEach(function (a) {
+            list2.appendChild(makeVoteOption(a, selectedAttendance === a, true, function () {
+              if (hasVoted || !votingOpen || offline || !canVote) return;
+              selectedAttendance = a;
+              renderVoteOptions();
+            }));
+          });
+          voteBtn.hidden = hasVoted || !votingOpen || !canVote;
+          changeVoteBtn.hidden = !hasVoted || !votingOpen || !canVote;
+          // The name field locks once a vote is in, like the vote buttons.
+          var nameLocked = hasVoted || !votingOpen || offline || !canVote;
+          var nameSel = document.getElementById("voter-name");
+          var nameInput = document.getElementById("voter-name-custom");
+          if (nameSel) nameSel.disabled = nameLocked;
+          if (nameInput) nameInput.disabled = nameLocked;
+          // "Other" suggestion box (Ben, 29 Nov 2026): the box is
+          // always visible, but greyed out until "Other" is picked
+          // — the input is disabled then, and the request checkbox
+          // only becomes available once a suggestion is typed in.
+          // Un-picking Other clears the suggestion (the server drops
+          // it too), so a stale suggestion can never be filed.
+          var oLine = otherLine();
+          var otherPicked = !!(oLine && selectedGames[oLine]);
+          if (!otherPicked && (otherSuggestion || requestOther)) {
+            otherSuggestion = "";
+            requestOther = false;
+          }
+          if (!otherSuggestion.trim() && requestOther) requestOther = false;
+          var oBox = document.getElementById("other-suggestion");
+          var oInput = document.getElementById("other-suggestion-input");
+          var oCheck = document.getElementById("other-request-check");
+          // No Other line at all (the admin turned it off): hide the
+          // whole suggestion box — there is nothing to suggest for.
+          if (oBox) oBox.hidden = !oLine;
+          if (oBox) oBox.classList.toggle("is-disabled", !otherPicked || nameLocked);
+          if (oInput) {
+            if (document.activeElement !== oInput) oInput.value = otherSuggestion;
+            oInput.disabled = nameLocked || !otherPicked;
+          }
+          if (oCheck) {
+            oCheck.checked = requestOther;
+            oCheck.disabled = nameLocked || !otherPicked || !otherSuggestion.trim();
+          }
+          voteStatus.classList.toggle("show", hasVoted);
+          if (hasVoted) {
+            var picked = games.filter(function (g) { return selectedGames[g.line]; }).map(function (g) { return g.line; });
+            voteSummary.textContent = "You picked: " + picked.join(", ") + " · Playing: " + selectedAttendance +
+              (otherSuggestion ? " · Other: “" + otherSuggestion + "”" : "");
+          }
+          // Early votes stay changeable until next Sunday 12:00 UK —
+          // the date comes from the week's state, so the note names
+          // the right Sunday.
+          var closeLabel = (state && state.dateStr)
+            ? "Sunday " + state.dateStr + ", 12:00 UK"
+            : "Sunday 12:00 UK";
+          voteNote.textContent = !votingOpen
+            ? "Voting closed at " + closeLabel + " — results below are final."
+            : !canVote
+              ? "Voting is admin-only right now — only the admin can vote."
+              : offline
+                ? "Voting is paused while the shared poll can't be reached."
+                : "One vote per device — you can change it any time before " + closeLabel + ".";
+          applyMediaToOptions();
+        }
+
+        function renderResults(results, hidden) {
+          var body = document.getElementById("results-body");
+          var actions = document.getElementById("results-actions");
+          var copyActions = document.getElementById("results-copy-actions");
+          lastResults = (!hidden && results) ? results : null;
+          if (hidden) {
+            body.innerHTML = "<p class=\"result-empty\">Results are admin-only right now — only the admin can see them.</p>";
+            actions.hidden = true;
+            copyActions.hidden = true;
+            return;
+          }
+          if (!results) {
+            body.innerHTML = "<p class=\"result-empty\">Results aren't available right now — try reloading the page.</p>";
+            actions.hidden = true;
+            copyActions.hidden = true;
+            return;
+          }
+          VRPoll.renderResultsBars(body, results, myVote);
+          actions.hidden = !myVote;
+          copyActions.hidden = false;
+        }
+
+        function applyState(s, isOffline) {
+          state = s;
+          offline = !!isOffline;
+          // Do NOT take the countdown target from this state's
+          // resetAt: that is next week's own reset (the Monday after
+          // next Sunday). The countdown counts to the rollover, which
+          // was set from the current week's state on load.
+          updateCountdown();
+          games = VRPoll.cloneGames(s.games && s.games.length ? s.games : VRPoll.DEFAULT_GAMES);
+          votingOpen = VRPoll.isVotingOpen(s);
+          canVote = s.canVote !== false;
+          resultsHidden = !!s.resultsHidden;
+          myVote = s.myVote || null;
+          hasVoted = !!myVote;
+          selectedGames = {};
+          selectedAttendance = "";
+          otherSuggestion = "";
+          requestOther = false;
+          if (myVote) {
+            myVote.games.forEach(function (g) { selectedGames[g] = true; });
+            selectedAttendance = myVote.attendance || "";
+            otherSuggestion = myVote.otherSuggestion || "";
+          }
+          // The name list comes from the shared state (never hard-coded);
+          // a vote already cast keeps the name it was cast with.
+          voterNames = Array.isArray(s.voterNames) ? s.voterNames.slice() : [];
+          buildNameField();
+          setNameField(myVote ? myVote.name || "" : "");
+          document.getElementById("vote-loading").hidden = true;
+          document.getElementById("vote-offline").hidden = !offline;
+          document.getElementById("vote-body").hidden = false;
+          if (s.dateStr) {
+            document.querySelectorAll("[data-session-date]").forEach(function (el) {
+              el.textContent = "Sunday " + s.dateStr;
+            });
+          }
+          if (s.poll2Question) document.getElementById("vote-q2").textContent = s.poll2Question;
+          renderVoteOptions();
+          renderResults(s.results, resultsHidden);
+          fetchAllMedia();
+        }
+
+        voteBtn.addEventListener("click", function () {
+          var picked = games.filter(function (g) { return selectedGames[g.line]; }).map(function (g) { return g.line; });
+          if (!picked.length) { VRPoll.toast("Pick at least one game first"); return; }
+          if (!selectedAttendance) { VRPoll.toast("Say if you're playing first"); return; }
+          var oLine = otherLine();
+          var otherPicked = oLine && !!selectedGames[oLine];
+          var suggestion = otherPicked ? otherSuggestion : "";
+          if (requestOther && otherPicked && !suggestion) { VRPoll.toast("Type your suggestion first if you want to request it for the following week"); return; }
+          voteBtn.disabled = true;
+          // The vote belongs to next week — pass its key so the server
+          // stores it in next week's blob, not this week's.
+          VRPoll.submitVote(picked, selectedAttendance, currentName(), { otherSuggestion: suggestion, requestOther: requestOther && otherPicked, week: nextWeek }).then(function (data) {
+            myVote = { games: picked, attendance: selectedAttendance, name: (data.myVote && data.myVote.name) || currentName(), otherSuggestion: suggestion };
+            selectedName = myVote.name;
+            hasVoted = true;
+            voteBtn.disabled = false;
+            renderVoteOptions();
+            renderResults(data.results, data.resultsHidden);
+            if (data.requestCreated) VRPoll.toast("Vote recorded ✓ — requested for the week after next too");
+            else if (data.requestDuplicate) VRPoll.toast("Vote recorded ✓ — that game was already requested");
+            else if (data.requestError === "requests-disabled") VRPoll.toast("Vote recorded ✓ — requests are disabled right now");
+            else VRPoll.toast("Vote recorded ✓");
+          }).catch(function (err) {
+            voteBtn.disabled = false;
+            VRPoll.toast(err && err.message === "voting-closed" ? "Voting is closed for next week" : err && err.message === "unauthorised" ? "Voting is admin-only right now" : "Vote didn't save — try again");
+          });
+        });
+        changeVoteBtn.addEventListener("click", function () {
+          hasVoted = false;
+          renderVoteOptions();
+        });
+        document.getElementById("btn-share-vote").addEventListener("click", function () {
+          var picked = games.filter(function (g) { return selectedGames[g.line]; }).map(function (g) { return g.line; });
+          var name = currentName();
+          // The date is next Sunday's, from this week's state — not
+          // the current Sunday from the shared helper.
+          var dateStr = (state && state.dateStr) || VRPoll.nextSundayInfo().dateStr;
+          var text = (name ? name + " — " : "") + "Sunday VR (" + dateStr + ") — I'm playing: " + selectedAttendance + ", games: " + picked.join(", ");
+          if (otherSuggestion) text += " · Other: “" + otherSuggestion + "”";
+          VRPoll.copyText(text, document.getElementById("btn-share-vote"));
+        });
+
+        /* Full results as plain text for WhatsApp — built only from
+           the results the page already shows (same names and
+           anonymous counts as the bars above). Only available while
+           results are visible: lastResults is cleared whenever
+           results are admin-only or unavailable. */
+        function buildResultsText(results) {
+          var dateStr = (state && state.dateStr) || VRPoll.nextSundayInfo().dateStr;
+          var voters = results.voters || 0;
+          function whoList(names, anonymous) {
+            var who = (names || []).slice();
+            if (anonymous > 0) who.push(anonymous === 1 ? "1 anonymous" : anonymous + " anonymous");
+            return who;
+          }
+          function plainLabel(label) {
+            return (label || "").replace(/[\p{Extended_Pictographic}\uFE0F]/gu, "").trim() || label;
+          }
+          var parts = [];
+          parts.push("Sunday VR — " + dateStr + " results (" + voters + (voters === 1 ? " voter" : " voters") + "):");
+          (results.games || []).forEach(function (g) {
+            var who = whoList(g.names, g.anonymous);
+            parts.push(g.line + " — " + g.count + (who.length ? " (" + who.join(", ") + ")" : ""));
+          });
+          if (results.otherSuggestions && results.otherSuggestions.length) {
+            parts.push("Other suggestions: " + results.otherSuggestions.map(function (s) {
+              return (s.anonymous || !s.name ? "Anonymous" : s.name) + " — “" + s.suggestion + "”";
+            }).join("; "));
+          }
+          var att = [];
+          VRPoll.ATTENDANCE.forEach(function (a) {
+            var count = (results.attendance || {})[a] || 0;
+            var who = whoList((results.attendanceNames || {})[a], (results.attendanceAnonymous || {})[a]);
+            att.push(plainLabel(a) + " " + count + (who.length ? " (" + who.join(", ") + ")" : ""));
+          });
+          parts.push("Playing: " + att.join(", "));
+          return parts.join("\n");
+        }
+        document.getElementById("btn-copy-results").addEventListener("click", function () {
+          if (!lastResults) { VRPoll.toast("No results to copy yet"); return; }
+          VRPoll.copyText(buildResultsText(lastResults), document.getElementById("btn-copy-results"));
+        });
+
+        // Reset countdown ticks every second from page load (the
+        // fallback UK-time calculation runs until /api/state answers).
+        updateCountdown();
+        setInterval(updateCountdown, 1000);
+
+        // Load next week's poll: first the current week's state (for
+        // its week key and its reset moment — the rollover), then
+        // next week's state by key. The two fetches are sequential
+        // because the key comes from the first answer.
+        VRPoll.fetchState().then(function (current) {
+          nextWeek = VRPoll.nextWeekKeyFrom(current.week);
+          if (current.resetAt) {
+            var parsed = Date.parse(current.resetAt);
+            if (!isNaN(parsed)) rolloverAtMs = parsed;
+          }
+          updateCountdown();
+          if (!nextWeek) throw new Error("next week key");
+          return VRPoll.fetchState(null, nextWeek);
+        }).then(function (s) {
+          applyState(s, false);
+        }).catch(function () {
+          // No cached fallback here: the shared cache holds the
+          // current week's poll, which would be the wrong week on
+          // this page.
+          document.getElementById("vote-loading").hidden = true;
+          document.getElementById("vote-offline").hidden = false;
+          document.getElementById("results-body").innerHTML = "<p class=\"result-empty\">Next week's poll isn't available right now — try reloading the page.</p>";
+        });
+      })();
+    </script>
+  </body>
+</html>

@@ -44,6 +44,15 @@
         </div>
       </header>
 
+      <!-- Weekly reset countdown: votes clear at end of Sunday, UK time,
+           and a fresh week starts (next week's draft games become this
+           week's poll). The time is filled in by JS from /api/state. -->
+      <div class="reset-countdown" id="reset-countdown" role="status" aria-live="off">
+        <span class="reset-countdown-label">⏱️ Votes reset in</span>
+        <span class="reset-countdown-time" id="reset-countdown-time">…</span>
+        <span class="reset-countdown-note" id="reset-countdown-note">at midnight UK on Sunday night — a fresh week starts, votes clear and next week's games become this week's poll.</span>
+      </div>
+
       <!-- The one poll -->
       <section class="card" aria-labelledby="vote-title">
         <span class="kicker">The vote</span>
@@ -60,6 +69,21 @@
             <div class="poll-q" id="vote-q1">🎮 What VR game?</div>
             <div class="poll-mode">Multiple answers — tap everything you'd play</div>
             <div class="vote-options" id="vote-options-1" role="group" aria-label="Choose VR games"></div>
+
+            <!-- "Other" suggestion (Ben, 29 Nov 2026): always shown,
+                 but greyed out until the "Other" option is picked.
+                 The suggestion is stored with the vote and shows in
+                 the shared results; ticking the box also files it as
+                 a game request for next week — the box only becomes
+                 available once a suggestion is typed in. -->
+            <div class="req-form other-suggestion" id="other-suggestion">
+              <div>
+                <label for="other-suggestion-input">Your suggestion (for “Other”)</label>
+                <input id="other-suggestion-input" type="text" maxlength="120" placeholder="e.g. Walkabout Mini Golf" autocomplete="off" />
+                <p class="vote-note" style="margin-top:6px;">Shows in the shared results next to your vote — with your name if you gave one, anonymous otherwise.</p>
+                <label class="other-request-check"><input type="checkbox" id="other-request-check" /> Also request this for next week's poll</label>
+              </div>
+            </div>
           </div>
 
           <div class="poll-block">
@@ -85,7 +109,7 @@
             <strong>Vote recorded ✓</strong>
             <span id="vote-summary"></span>
           </div>
-          <p class="vote-note" id="vote-note">One vote per device — you can change it any time before Sunday 10:00 UK.</p>
+          <p class="vote-note" id="vote-note">One vote per device — you can change it any time before Sunday 12:00 UK.</p>
         </div>
       </section>
 
@@ -107,6 +131,20 @@
         </div>
       </section>
 
+      <!-- Next week's preview (Ben, 29 Nov 2026): what next Sunday's
+           poll will look like, before the reset — the draft (approved
+           requests + any admin edits), or this week's games when no
+           draft is set, since next week starts with this week's games. -->
+      <section class="card" aria-labelledby="nextweek-title">
+        <span class="kicker">Next week</span>
+        <div class="card-head" style="margin-top:4px;">
+          <h2 id="nextweek-title">Next week's poll — preview</h2>
+        </div>
+        <p class="card-sub" id="nextweek-note">What next Sunday's vote will look like, before the reset.</p>
+        <div id="nextweek-body"></div>
+        <p class="vote-note" style="margin-top:10px;"><a href="next-week.html">Vote early for next week →</a> — your vote is saved for next Sunday and carries over when the reset happens.</p>
+      </section>
+
       <!-- Where next -->
       <section class="card" aria-labelledby="more-title">
         <span class="kicker">More</span>
@@ -125,6 +163,7 @@
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
     <script src="games.js"></script>
+    <script src="ratings.js"></script>
     <script>
       (function () {
         "use strict";
@@ -143,6 +182,82 @@
         var gameButtons = {};
         var voterNames = [];
         var selectedName = "";
+        var otherSuggestion = "";
+        var requestOther = false;
+
+        /* ---------- Weekly reset countdown (UK time) ----------
+           Votes reset every Sunday at midnight UK time (Monday 00:00
+           London) — a fresh week starts, votes clear and next week's
+           draft games become this week's poll. The server sends the
+           exact reset moment as state.resetAt; the client-side
+           calculation below is only a fallback (cached/offline state).
+           When the countdown hits zero the page re-fetches state once,
+           so it rolls over to the new week and starts counting to the
+           following Sunday's reset. */
+        var resetAtMs = null;
+        var resetReloadedFor = null;
+        function londonPartsOf(date) {
+          var fmt = new Intl.DateTimeFormat("en-GB", {
+            timeZone: "Europe/London",
+            year: "numeric", month: "2-digit", day: "2-digit",
+            hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false
+          });
+          var parts = {};
+          fmt.formatToParts(date).forEach(function (p) { parts[p.type] = p.value; });
+          return {
+            year: +parts.year, month: +parts.month, day: +parts.day,
+            hour: +parts.hour % 24, minute: +parts.minute, second: +parts.second
+          };
+        }
+        function londonWallToUtcMs(year, month, day, hour, minute) {
+          var guess = Date.UTC(year, month - 1, day, hour, minute);
+          for (var i = 0; i < 2; i++) {
+            var p = londonPartsOf(new Date(guess));
+            var asUtc = Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second);
+            guess -= asUtc - Date.UTC(year, month - 1, day, hour, minute);
+          }
+          return guess;
+        }
+        function nextResetMsFallback(now) {
+          var p = londonPartsOf(now);
+          var dow = new Date(Date.UTC(p.year, p.month - 1, p.day)).getUTCDay(); // 0 = Sunday
+          var addDays = (8 - dow) % 7; // days until Monday
+          var target = londonWallToUtcMs(p.year, p.month, p.day + addDays, 0, 0);
+          if (target <= now.getTime()) target = londonWallToUtcMs(p.year, p.month, p.day + addDays + 7, 0, 0);
+          return target;
+        }
+        function formatCountdown(ms) {
+          var total = Math.max(0, Math.floor(ms / 1000));
+          var d = Math.floor(total / 86400);
+          var h = Math.floor((total % 86400) / 3600);
+          var m = Math.floor((total % 3600) / 60);
+          var s = total % 60;
+          function pad(n) { return (n < 10 ? "0" : "") + n; }
+          return (d > 0 ? d + "d " : "") + pad(h) + "h " + pad(m) + "m " + pad(s) + "s";
+        }
+        function resetDateLabel(ms) {
+          return new Date(ms).toLocaleDateString("en-GB", {
+            timeZone: "Europe/London", weekday: "short", day: "numeric", month: "short"
+          });
+        }
+        function updateCountdown() {
+          var timeEl = document.getElementById("reset-countdown-time");
+          var noteEl = document.getElementById("reset-countdown-note");
+          if (!timeEl || !noteEl) return;
+          var target = resetAtMs || nextResetMsFallback(new Date());
+          var remaining = target - Date.now();
+          if (remaining <= 0) {
+            timeEl.textContent = "now — new week";
+            noteEl.textContent = "Votes have reset at midnight UK — a fresh week starts, votes clear and next week's games become this week's poll.";
+            if (resetReloadedFor !== target) {
+              resetReloadedFor = target;
+              VRPoll.fetchState().then(function (s) { applyState(s, false); }).catch(function () {});
+            }
+            return;
+          }
+          timeEl.textContent = formatCountdown(remaining);
+          noteEl.textContent = "until " + resetDateLabel(target) + ", 00:00 UK — a fresh week starts, votes clear and next week's games become this week's poll.";
+        }
 
         VRPoll.setSessionDate();
         VRPoll.renderNav("vote");
@@ -245,6 +360,57 @@
           selectedName = this.value.trim();
         });
 
+        /* "Other" suggestion: the poll line for the "Other" option
+           (matched by name, so the pre-rename line still counts), the
+           text typed for it, and whether to also request it for next
+           week. The box only shows while "Other" is picked. */
+        function otherLine() {
+          for (var i = 0; i < games.length; i++) {
+            if (VRPoll.isOtherOption(games[i].line)) return games[i].line;
+          }
+          return null;
+        }
+        document.getElementById("other-suggestion-input").addEventListener("input", function () {
+          otherSuggestion = this.value.trim();
+          // The request checkbox only becomes available once a
+          // suggestion is typed; clearing the text un-ticks it.
+          var oc = document.getElementById("other-request-check");
+          if (oc) {
+            if (!otherSuggestion) { requestOther = false; oc.checked = false; }
+            oc.disabled = !otherSuggestion;
+          }
+        });
+        document.getElementById("other-request-check").addEventListener("change", function () {
+          requestOther = !!this.checked;
+        });
+
+        /* Next week's preview (Ben, 29 Nov 2026): the draft games for
+           next Sunday, or this week's games when no draft is set —
+           next week starts with this week's games, carried over. The
+           draft already includes any requests Ben approved, so the
+           preview is what the poll will actually look like after the
+           reset. Rendered as the same expandable game cards as the
+           games page, so blurbs and store links are visible too. */
+        function renderNextWeek(s) {
+          var body = document.getElementById("nextweek-body");
+          var note = document.getElementById("nextweek-note");
+          if (!body || !note) return;
+          var draft = s && Array.isArray(s.nextWeekDraft) && s.nextWeekDraft.length
+            ? VRPoll.cloneGames(s.nextWeekDraft)
+            : null;
+          var preview = draft || VRPoll.cloneGames(games);
+          if (draft) {
+            note.textContent = "What next Sunday's vote will look like, before the reset — this is the draft (approved requests included). Votes reset at midnight UK on Sunday night.";
+          } else {
+            note.textContent = "No draft set yet — next week starts with this week's games, carried over. Votes reset at midnight UK on Sunday night.";
+          }
+          body.innerHTML = "";
+          // The preview is a cards list, not the vote page: "Other"
+          // shows the next-week wording (Ben, 29 Nov 2026) — the
+          // suggestion box lives on the next-week page, not here.
+          VRPoll.renderCards(body, preview, { otherBlurb: "Something else? Pick Other 💬 on the next-week page and type your suggestion there — it shows in the results with your vote." });
+        }
+
         /* Cover image + trailer for each game option, from Steam (cached
            server-side). The cover image links to the game's full store
            page, and so does the trailer link — the store page is where
@@ -309,12 +475,16 @@
                 });
                 // Cross-platform badge: only when 2+ distinct real
                 // stores are still linked (remaining row links + the
-                // store-page link itself).
+                // store-page link itself). Flags count too (Ben, 29
+                // Nov 2026): a flagged platform with no link still
+                // makes the game cross-platform, so the badge must
+                // not be stripped when the trailer media loads.
                 var keys = {};
                 Array.prototype.slice.call(row.querySelectorAll("a")).forEach(function (l) {
                   var k = VRPoll.storeKeyForUrl(l.href);
                   if (k && k !== "other") keys[k] = true;
                 });
+                if (game) VRPoll.unlinkedPlatformKeysForGame(game).forEach(function (k) { keys[k] = true; });
                 var badge = row.querySelector(".cross-badge");
                 if (Object.keys(keys).length > 1) {
                   if (!badge) {
@@ -347,7 +517,12 @@
           var list2 = document.getElementById("vote-options-2");
           list1.innerHTML = "";
           gameButtons = {};
-          games.forEach(function (g) {
+          // "Other" is always pinned last (Ben, 29 Nov 2026),
+          // whatever order the games arrive in — it is a built-in
+          // option, not a game.
+          var orderedGames = games.filter(function (g) { return !VRPoll.isOtherOption(g.line); })
+            .concat(games.filter(function (g) { return VRPoll.isOtherOption(g.line); }));
+          orderedGames.forEach(function (g) {
             if (!g.line) return;
             var wrap = document.createElement("div");
             wrap.className = "vote-option-wrap";
@@ -363,11 +538,15 @@
             // Store links for this game, with a cross-platform badge only
             // when 2+ real stores were found. One store = one link, no
             // claim. "Other" has no links, so it shows nothing here.
+            // Platforms, from links AND flags (Ben, 29 Nov 2026): a
+            // flagged platform with no link shows as a plain badge,
+            // never as a link — no URL exists for it.
             var glinks = g.links || [];
-            if (glinks.length) {
+            var gflags = VRPoll.unlinkedPlatformKeysForGame(g);
+            if (glinks.length || gflags.length) {
               var srow = document.createElement("div");
               srow.className = "vote-stores";
-              var stores = VRPoll.distinctStoreNames(glinks);
+              var stores = VRPoll.platformNamesForGame(g);
               if (stores.length > 1) {
                 var badge = document.createElement("span");
                 badge.className = "cross-badge";
@@ -383,7 +562,28 @@
                 sa.textContent = (l.label || "Store") + " ↗";
                 srow.appendChild(sa);
               });
+              gflags.forEach(function (k) {
+                var flag = document.createElement("span");
+                flag.className = "platform-flag";
+                flag.textContent = VRPoll.storeLabelForKey(k) + " (no link)";
+                srow.appendChild(flag);
+              });
               wrap.appendChild(srow);
+            }
+            // Rating line (Ben, 29 Nov 2026): the Steam review score +
+            // release year, same as the suggested cards — from the
+            // shared ratings data when the game is in it, live-looked-up
+            // when it isn't, and nothing at all for "Other" or a game
+            // with no verifiable rating.
+            if (window.GameRatings) GameRatings.fill(wrap, VRPoll.nameOf(g.line), g.links);
+            // The Other option says what picking it unlocks (Ben, 29
+            // Nov 2026): the suggestion box below only wakes up once
+            // Other is picked.
+            if (VRPoll.isOtherOption(g.line)) {
+              var hint = document.createElement("span");
+              hint.className = "vote-other-hint";
+              hint.textContent = "Pick this to suggest your own game below";
+              wrap.appendChild(hint);
             }
             list1.appendChild(wrap);
           });
@@ -403,18 +603,47 @@
           var nameInput = document.getElementById("voter-name-custom");
           if (nameSel) nameSel.disabled = nameLocked;
           if (nameInput) nameInput.disabled = nameLocked;
+          // "Other" suggestion box (Ben, 29 Nov 2026): the box is
+          // always visible, but greyed out until "Other" is picked
+          // — the input is disabled then, and the request checkbox
+          // only becomes available once a suggestion is typed in.
+          // Un-picking Other clears the suggestion (the server drops
+          // it too), so a stale suggestion can never be filed.
+          var oLine = otherLine();
+          var otherPicked = !!(oLine && selectedGames[oLine]);
+          if (!otherPicked && (otherSuggestion || requestOther)) {
+            otherSuggestion = "";
+            requestOther = false;
+          }
+          if (!otherSuggestion.trim() && requestOther) requestOther = false;
+          var oBox = document.getElementById("other-suggestion");
+          var oInput = document.getElementById("other-suggestion-input");
+          var oCheck = document.getElementById("other-request-check");
+          // No Other line at all (the admin turned it off): hide the
+          // whole suggestion box — there is nothing to suggest for.
+          if (oBox) oBox.hidden = !oLine;
+          if (oBox) oBox.classList.toggle("is-disabled", !otherPicked || nameLocked);
+          if (oInput) {
+            if (document.activeElement !== oInput) oInput.value = otherSuggestion;
+            oInput.disabled = nameLocked || !otherPicked;
+          }
+          if (oCheck) {
+            oCheck.checked = requestOther;
+            oCheck.disabled = nameLocked || !otherPicked || !otherSuggestion.trim();
+          }
           voteStatus.classList.toggle("show", hasVoted);
           if (hasVoted) {
             var picked = games.filter(function (g) { return selectedGames[g.line]; }).map(function (g) { return g.line; });
-            voteSummary.textContent = "You picked: " + picked.join(", ") + " · Playing: " + selectedAttendance;
+            voteSummary.textContent = "You picked: " + picked.join(", ") + " · Playing: " + selectedAttendance +
+              (otherSuggestion ? " · Other: “" + otherSuggestion + "”" : "");
           }
           voteNote.textContent = !votingOpen
-            ? "Voting closed at Sunday 10:00 UK — results below are final."
+            ? "Voting closed at Sunday 12:00 UK — results below are final."
             : !canVote
               ? "Voting is admin-only right now — only the admin can vote."
               : offline
                 ? "Voting is paused while the shared poll can't be reached."
-                : "One vote per device — you can change it any time before Sunday 10:00 UK.";
+                : "One vote per device — you can change it any time before Sunday 12:00 UK.";
           applyMediaToOptions();
         }
 
@@ -443,6 +672,14 @@
         function applyState(s, isOffline) {
           state = s;
           offline = !!isOffline;
+          // Weekly reset moment from the server (UK midnight, end of
+          // Sunday); the countdown falls back to its own UK-time
+          // calculation when the server value is missing (cached state).
+          if (s.resetAt) {
+            var parsed = Date.parse(s.resetAt);
+            if (!isNaN(parsed)) resetAtMs = parsed;
+          }
+          updateCountdown();
           games = VRPoll.cloneGames(s.games && s.games.length ? s.games : VRPoll.DEFAULT_GAMES);
           votingOpen = VRPoll.isVotingOpen(s);
           canVote = s.canVote !== false;
@@ -451,9 +688,12 @@
           hasVoted = !!myVote;
           selectedGames = {};
           selectedAttendance = "";
+          otherSuggestion = "";
+          requestOther = false;
           if (myVote) {
             myVote.games.forEach(function (g) { selectedGames[g] = true; });
             selectedAttendance = myVote.attendance || "";
+            otherSuggestion = myVote.otherSuggestion || "";
           }
           // The name list comes from the shared state (never hard-coded);
           // a vote already cast keeps the name it was cast with.
@@ -471,6 +711,7 @@
           if (s.poll2Question) document.getElementById("vote-q2").textContent = s.poll2Question;
           renderVoteOptions();
           renderResults(s.results, resultsHidden);
+          renderNextWeek(s);
           fetchAllMedia();
         }
 
@@ -478,15 +719,22 @@
           var picked = games.filter(function (g) { return selectedGames[g.line]; }).map(function (g) { return g.line; });
           if (!picked.length) { VRPoll.toast("Pick at least one game first"); return; }
           if (!selectedAttendance) { VRPoll.toast("Say if you're playing first"); return; }
+          var oLine = otherLine();
+          var otherPicked = oLine && !!selectedGames[oLine];
+          var suggestion = otherPicked ? otherSuggestion : "";
+          if (requestOther && otherPicked && !suggestion) { VRPoll.toast("Type your suggestion first if you want to request it for next week"); return; }
           voteBtn.disabled = true;
-          VRPoll.submitVote(picked, selectedAttendance, currentName()).then(function (data) {
-            myVote = { games: picked, attendance: selectedAttendance, name: (data.myVote && data.myVote.name) || currentName() };
+          VRPoll.submitVote(picked, selectedAttendance, currentName(), { otherSuggestion: suggestion, requestOther: requestOther && otherPicked }).then(function (data) {
+            myVote = { games: picked, attendance: selectedAttendance, name: (data.myVote && data.myVote.name) || currentName(), otherSuggestion: suggestion };
             selectedName = myVote.name;
             hasVoted = true;
             voteBtn.disabled = false;
             renderVoteOptions();
             renderResults(data.results, data.resultsHidden);
-            VRPoll.toast("Vote recorded ✓");
+            if (data.requestCreated) VRPoll.toast("Vote recorded ✓ — requested for next week too");
+            else if (data.requestDuplicate) VRPoll.toast("Vote recorded ✓ — that game was already requested");
+            else if (data.requestError === "requests-disabled") VRPoll.toast("Vote recorded ✓ — requests are disabled right now");
+            else VRPoll.toast("Vote recorded ✓");
           }).catch(function (err) {
             voteBtn.disabled = false;
             VRPoll.toast(err && err.message === "voting-closed" ? "Voting is closed for this week" : err && err.message === "unauthorised" ? "Voting is admin-only right now" : "Vote didn't save — try again");
@@ -500,6 +748,7 @@
           var picked = games.filter(function (g) { return selectedGames[g.line]; }).map(function (g) { return g.line; });
           var name = currentName();
           var text = (name ? name + " — " : "") + "Sunday VR (" + VRPoll.nextSundayInfo().dateStr + ") — I'm playing: " + selectedAttendance + ", games: " + picked.join(", ");
+          if (otherSuggestion) text += " · Other: “" + otherSuggestion + "”";
           VRPoll.copyText(text, document.getElementById("btn-share-vote"));
         });
 
@@ -525,6 +774,11 @@
             var who = whoList(g.names, g.anonymous);
             parts.push(g.line + " — " + g.count + (who.length ? " (" + who.join(", ") + ")" : ""));
           });
+          if (results.otherSuggestions && results.otherSuggestions.length) {
+            parts.push("Other suggestions: " + results.otherSuggestions.map(function (s) {
+              return (s.anonymous || !s.name ? "Anonymous" : s.name) + " — “" + s.suggestion + "”";
+            }).join("; "));
+          }
           var att = [];
           VRPoll.ATTENDANCE.forEach(function (a) {
             var count = (results.attendance || {})[a] || 0;
@@ -538,6 +792,11 @@
           if (!lastResults) { VRPoll.toast("No results to copy yet"); return; }
           VRPoll.copyText(buildResultsText(lastResults), document.getElementById("btn-copy-results"));
         });
+
+        // Reset countdown ticks every second from page load (the
+        // fallback UK-time calculation runs until /api/state answers).
+        updateCountdown();
+        setInterval(updateCountdown, 1000);
 
         VRPoll.fetchState().then(function (s) {
           applyState(s, false);

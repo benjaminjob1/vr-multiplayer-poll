@@ -20,7 +20,7 @@ function cacheKey(line) {
   return (line || "").replace(/[\p{Extended_Pictographic}\uFE0F]/gu, "").replace(/\s+/g, " ").trim().toLowerCase();
 }
 
-// The "Other (comment below)" poll option is text-only: it must never
+// The "Other" poll option is text-only: it must never
 // pick up another game's cover art or trailer. "Other" on its own matches
 // real Steam games (e.g. "The Other Side"), so it is excluded by name.
 function isOtherOption(line) {

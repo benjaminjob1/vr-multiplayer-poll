@@ -1,19 +1,51 @@
-/* POST /api/vote { deviceId, games: [lines], attendance, name?, token? }
-   One vote per device, changeable any time before Sunday 10:00 UK.
+/* POST /api/vote { deviceId, games: [lines], attendance, name?, token?,
+     otherSuggestion?, requestOther?, week? }
+   One vote per device, changeable any time before Sunday 12:00 UK.
+   `week` is the Sunday key the vote belongs to: the current week by
+   default, or next week's key for early voting from the separate
+   next-week page (Ben, 29 Nov 2026). Any other week is rejected.
+   Early votes live in next week's own state blob, seeded from this
+   week's draft, so when the reset rolls over they are already there
+   as that week's votes. Notifications follow that week's toggles,
+   and "all votes made" is per-week state, so it can only fire once
+   for that week — an early completing vote fires it, and the
+   rollover does not fire it again.
    `name` is optional — a voter can attach their name (picked from the
    shared voterNames list, or typed freely), or vote anonymously by
    leaving it out. The name is stored with the vote and travels with a
    changed vote; votes cast without a name stay anonymous. Only names
    the voter chose are ever shown in results.
+   `otherSuggestion` is the free-text suggestion typed for the "Other"
+   option (Ben, 29 Nov 2026): stored with the vote, shown in the shared
+   results under "Other" (with the voter's name when named, anonymous
+   otherwise), and dropped if Other is un-picked. `requestOther: true`
+   also files it as a game request for next week's poll through the
+   same flow as /api/request (same name handling, same email) — but
+   only when no pending/approved request for that game already exists
+   and it isn't already one of this week's poll games.
    When voting is admin-only (permissions.vote === "admin"), a valid
-   admin token is required — otherwise 401. The Sunday 10:00 UK deadline
+   admin token is required — otherwise 401. The Sunday 12:00 UK deadline
    still applies in both cases. Results in the reply are hidden the same
    way as in /api/state when results are admin-only and the caller is
    not the admin. */
 "use strict";
 
+const crypto = require("node:crypto");
 const { json, readJsonBody, bearerToken } = require("../lib/http");
+const Notify = require("../lib/notify");
 const S = require("../lib/state");
+const Steam = require("../lib/steam");
+
+// Plain name for dedupe: strip emoji / parentheticals, lower-case.
+// "Walkabout Mini Golf" and "walkabout mini golf (VR)" count as one.
+function plainGameName(line) {
+  return String(line || "")
+    .replace(/\(.*?\)/g, " ")
+    .replace(/[\p{Extended_Pictographic}\uFE0F]/gu, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .toLowerCase();
+}
 
 module.exports = async function handler(req, res) {
   if (req.method !== "POST") return json(res, 405, { error: "method-not-allowed" });
@@ -23,7 +55,10 @@ module.exports = async function handler(req, res) {
   } catch (e) {
     return json(res, 400, { error: "bad-json" });
   }
-  const week = S.nextSundayKey();
+  const week = S.resolveTargetWeek(body.week);
+  if (!week) {
+    return json(res, 400, { error: "bad-week" });
+  }
   if (!S.isVotingOpen(week)) {
     return json(res, 403, { error: "voting-closed", week });
   }
@@ -43,19 +78,46 @@ module.exports = async function handler(req, res) {
       return json(res, 401, { error: "unauthorised" });
     }
     const validLines = new Set(state.state.games.map((g) => g.line));
-    const picked = [...new Set(body.games)].filter((l) => typeof l === "string" && validLines.has(l));
+    // A client holding cached pre-rename state may still send the old
+    // "Other (comment below)" line — normalise it before matching.
+    const picked = [...new Set(body.games)]
+      .filter((l) => typeof l === "string")
+      .map((l) => S.normaliseOtherLine(l))
+      .filter((l) => validLines.has(l));
     if (!picked.length) return json(res, 400, { error: "pick-a-game" });
+    // "Other" is admin-gated (Ben, 29 Nov 2026): when the toggle is
+    // off, a vote that includes it is refused — the option is hidden
+    // from the poll, so a stale client must not be able to vote it.
+    if (state.state.otherEnabled === false && picked.some((l) => S.isOtherLine(l))) {
+      return json(res, 400, { error: "other-disabled" });
+    }
     const name = S.cleanVoterName(body.name) || "";
+    // The suggestion only counts when Other is actually picked.
+    const otherSuggestion = picked.some((l) => S.isOtherLine(l))
+      ? S.cleanOtherSuggestion(body.otherSuggestion)
+      : "";
+    const requestOther = body.requestOther === true && !!otherSuggestion;
     const prevVote = state.state.votes[deviceId] || null;
     const sameGames =
       prevVote &&
       prevVote.games.length === picked.length &&
       picked.every((l) => prevVote.games.includes(l));
     const isChanged =
-      !!prevVote && !(sameGames && prevVote.attendance === body.attendance && (prevVote.name || "") === name);
+      !!prevVote &&
+      !(sameGames && prevVote.attendance === body.attendance && (prevVote.name || "") === name &&
+        S.cleanOtherSuggestion(prevVote.otherSuggestion) === otherSuggestion);
     const wasAllNotified = state.state.allVotesNotified === true;
+    const wasInVoterNames = (state.state.voterNames || []).some(
+      (n) => String(n).trim().toLowerCase() === name.toLowerCase()
+    );
     const updated = await S.updateState(week, (s) => {
-      s.votes[deviceId] = { games: picked, attendance: body.attendance, name, updatedAt: new Date().toISOString() };
+      s.votes[deviceId] = { games: picked, attendance: body.attendance, name, otherSuggestion, updatedAt: new Date().toISOString() };
+      // A first-time custom name joins the voter list in the same
+      // write as the vote (Ben, 29 Nov 2026): the voter is then a
+      // listed voter next time — and pickable as a Required voter.
+      // Blank/anonymous names are never added, and an existing name
+      // (any casing) is never duplicated.
+      if (name) s.voterNames = S.addVoterNameIfNew(s.voterNames, name);
       // All-votes-made is stamped here, in the same write as the vote,
       // so it can only fire once per week: the flag is per-week state.
       // It clears again if the set stops being complete (e.g. the
@@ -71,12 +133,12 @@ module.exports = async function handler(req, res) {
       const recipients = (updated.notifications && updated.notifications.emails) || [];
       if (recipients.length) {
         const results = S.computeResults(updated);
-        const myVote = { games: picked, attendance: body.attendance, name };
+        const myVote = { games: picked, attendance: body.attendance, name, otherSuggestion };
         if (!prevVote && S.notificationEnabled(updated, "newVote")) {
-          const note = Notify.newVoteEmail(myVote, results);
+          const note = Notify.newVoteEmail(myVote, results, week);
           await Notify.sendEmail(recipients, note.subject, note.text);
         } else if (isChanged && S.notificationEnabled(updated, "voteChanged")) {
-          const note = Notify.voteChangedEmail(myVote, results);
+          const note = Notify.voteChangedEmail(myVote, results, week);
           await Notify.sendEmail(recipients, note.subject, note.text);
         }
         if (
@@ -84,20 +146,107 @@ module.exports = async function handler(req, res) {
           !wasAllNotified &&
           S.notificationEnabled(updated, "allVotes")
         ) {
-          const note = Notify.allVotesEmail(updated.requiredVoters || [], results);
+          const note = Notify.allVotesEmail(updated.requiredVoters || [], results, week);
           await Notify.sendEmail(recipients, note.subject, note.text);
         }
       }
     } catch (e) {
       console.error("vote notification failed", e);
     }
+    // "Also request this for next week's poll" (Ben, 29 Nov 2026):
+    // file the Other suggestion as a game request, exactly as
+    // /api/request would — same name handling, same Steam lookup, same
+    // game-request email. Never duplicates: a pending or approved
+    // request for the same game (any casing) means no new request, and
+    // a suggestion that is already one of this week's poll games is
+    // already in next week's carry-over, so it needs no request either.
+    // A failed request never fails the vote that was already saved.
+    let requestCreated = false;
+    let requestDuplicate = false;
+    let requestError = null;
+    if (requestOther) {
+      try {
+        const fresh = await S.readState(week);
+        const st = fresh.state;
+        const sugPlain = plainGameName(otherSuggestion);
+        const alreadyInPoll = (st.games || []).some(
+          (g) => !S.isOtherLine(g.line) && plainGameName(g.line) === sugPlain
+        );
+        const alreadyRequested = (st.requests || []).some(
+          (r) =>
+            (r.status === "pending" || r.status === "approved") &&
+            plainGameName(r.name) === sugPlain
+        );
+        if (alreadyInPoll || alreadyRequested) {
+          requestDuplicate = true;
+        } else if (st.permissions.requests === "disabled") {
+          requestError = "requests-disabled";
+        } else {
+          const cleaned = S.cleanRequest({ name: otherSuggestion, by: name });
+          if (!cleaned) {
+            requestError = "bad-request";
+          } else {
+            const links = S.normaliseLinks(cleaned.links || [], cleaned.link);
+            const hasSteam = links.some((l) => S.storeKeyForUrl(l.url) === "steam");
+            if (!hasSteam) {
+              try {
+                const steam = await Steam.findSteamByName(cleaned.name);
+                if (steam) links.push({ label: "Steam", url: steam.url });
+              } catch (e) {
+                console.error("vote request Steam lookup failed", e);
+              }
+            }
+            const byRaw = (cleaned.by || "").trim();
+            const canonicalBy =
+              !byRaw || byRaw.toLowerCase() === "anonymous"
+                ? ""
+                : (st.voterNames || []).find((n) => String(n).trim().toLowerCase() === byRaw.toLowerCase()) || byRaw;
+            const req0 = {
+              id: crypto.randomBytes(6).toString("hex"),
+              ...cleaned,
+              by: canonicalBy,
+              links,
+              status: "pending",
+              createdAt: new Date().toISOString(),
+            };
+            await S.updateState(week, (s) => {
+              if (canonicalBy) s.voterNames = S.addVoterNameIfNew(s.voterNames, canonicalBy);
+              s.requests.unshift(req0);
+            });
+            requestCreated = true;
+            try {
+              const recipients = (st.notifications && st.notifications.emails) || [];
+              if (recipients.length && S.notificationEnabled(st, "gameRequest")) {
+                const note = Notify.newRequestEmail(S.normaliseRequest(req0));
+                await Notify.sendEmail(recipients, note.subject, note.text);
+              }
+            } catch (e) {
+              console.error("vote request notification failed", e);
+            }
+          }
+        }
+      } catch (e) {
+        console.error("vote request creation failed", e);
+        requestError = "request-failed";
+      }
+    }
     const resultsVisible = updated.permissions.results === "everyone" || isAdmin;
+    // Re-read so the results include the request only in the sense
+    // that nothing about the vote changed — requests don't affect
+    // results, so the vote-time results stay correct as computed.
     return json(res, 200, {
       ok: true,
       week,
       results: resultsVisible ? S.computeResults(updated) : null,
       resultsHidden: !resultsVisible,
-      myVote: { games: picked, attendance: body.attendance, name },
+      myVote: { games: picked, attendance: body.attendance, name, otherSuggestion },
+      requestCreated,
+      requestDuplicate,
+      requestError,
+      // True when this vote's custom name was new and has just joined
+      // the voter list; the vote page can say so in its confirmation.
+      voterAdded: !!name && !wasInVoterNames,
+      voterNames: updated.voterNames || [],
     });
   } catch (e) {
     console.error("POST /api/vote failed", e);

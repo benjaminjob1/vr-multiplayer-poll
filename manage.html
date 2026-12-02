@@ -60,9 +60,15 @@
           </div>
           <div class="vote-actions">
             <button class="btn-vote" type="submit" id="pass-submit">Unlock</button>
-            <button class="btn-ghost" type="button" id="pass-lock" hidden>Lock</button>
           </div>
         </form>
+        <!-- Lock lives OUTSIDE the form on purpose: setUnlocked() hides
+             the whole form when unlocked, so a Lock button inside it
+             vanished with it and the unlock section looked empty
+             (Ben, 29 Nov 2026). -->
+        <div class="vote-actions">
+          <button class="btn-ghost" type="button" id="pass-lock" hidden>🔒 Lock Manage</button>
+        </div>
         <p class="manage-note" id="pass-note">Viewing results and requests below doesn't need the passcode — only changing things does, and only when Manage is in admin-only mode. The passcode is set once, on first use, and unlocks this browser for 12 hours.</p>
       </section>
 
@@ -102,7 +108,7 @@
             <label>
               <input type="radio" name="perm-vote" value="admin" /> Admin only
             </label>
-            <p class="manage-note">Voting still closes at Sunday 10:00 UK in both cases.</p>
+            <p class="manage-note">Voting still closes at Sunday 12:00 UK in both cases.</p>
           </div>
           <div>
             <label>Game requests</label>
@@ -162,16 +168,17 @@
           </div>
         </form>
         <h3 style="margin-top:18px;">Required voters</h3>
-        <p class="card-sub">The list that defines "All votes made": that email goes out once, when every name on this list has voted. Anonymous votes never count. Add or remove names, then save — editing the list changes what "All votes made" means from then on.</p>
+        <p class="card-sub">The list that defines "All votes made": that email goes out once, when every name on this list has voted. Anonymous votes never count. Pick names from the Voter names list below — only names that already exist there can be required. Add or remove names, then save — editing the list changes what "All votes made" means from then on.</p>
         <form class="req-form" id="required-form">
           <div>
-            <label>Required voters</label>
+            <label for="required-add-select">Required voters</label>
             <ul class="req-list" id="required-list"></ul>
             <p class="result-empty" id="required-empty">No required voters — the "All votes made" email will never fire.</p>
             <div class="edit-actions">
-              <input id="required-add-input" type="text" maxlength="80" placeholder="Add a required voter" style="flex:1; min-width:200px;" />
+              <select id="required-add-select" style="flex:1; min-width:200px;" aria-label="Pick a voter name to require"></select>
               <button class="btn-add" type="button" id="required-add">+ Add</button>
             </div>
+            <p class="manage-note">Only names from the Voter names list below can be required — add a name there first, then pick it here.</p>
           </div>
           <div class="vote-actions">
             <button class="btn-vote" type="submit" id="required-save">Save required voters</button>
@@ -242,7 +249,7 @@
         <div class="card-head" style="margin-top:4px;">
           <h2 id="req-title">Game requests</h2>
         </div>
-        <p class="card-sub">Approve a request and it joins next week's draft. Decline it and it is marked not picked.</p>
+        <p class="card-sub">Approve a request and it joins next week's draft. Decline it and it is marked not picked — it stays in the list. Delete removes it permanently, from here and from the games page.</p>
         <ul class="req-list" id="req-list"></ul>
         <p class="result-empty" id="req-empty">No requests yet.</p>
       </section>
@@ -271,6 +278,7 @@
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
     <script src="games.js"></script>
+    <script src="ratings.js"></script>
     <script>
       (function () {
         "use strict";
@@ -278,7 +286,9 @@
         var state = null;
         var games = VRPoll.cloneGames(VRPoll.DEFAULT_GAMES);
         var draft = null;
+        var otherEnabled = true;
         var requests = [];
+        var reqPlatformChoices = {};
         var unlocked = false;
         var passcodeSet = false;
         var token = null;
@@ -345,6 +355,9 @@
           document.querySelectorAll("#req-list button").forEach(function (el) {
             el.disabled = !editable;
           });
+          document.querySelectorAll("#req-list input").forEach(function (el) {
+            el.disabled = !editable;
+          });
           // Keep the permission radios in sync with the shared permissions.
           [["perm-manage", permissions.manage], ["perm-results", permissions.results], ["perm-vote", permissions.vote], ["perm-requests", permissions.requests]].forEach(function (pair) {
             document.querySelectorAll("input[name='" + pair[0] + "']").forEach(function (r) {
@@ -397,6 +410,7 @@
               passInput.value = "";
               passConfirm.value = "";
               setUnlocked(true);
+              refreshState();
               renderPassForm();
               VRPoll.toast("Passcode set — Manage is unlocked ✓");
             }).catch(function (err) {
@@ -410,6 +424,7 @@
               saveToken(data.token);
               passInput.value = "";
               setUnlocked(true);
+              refreshState();
               renderPassForm();
               VRPoll.toast("Unlocked ✓");
             }).catch(function (err) {
@@ -426,6 +441,7 @@
         passLock.addEventListener("click", function () {
           clearToken();
           setUnlocked(false);
+          refreshState();
           renderPassForm();
           VRPoll.toast("Manage locked");
         });
@@ -580,6 +596,33 @@
            voter-name dropdown list. Editing it changes what the
            all-votes email means from then on. */
         var requiredVoters = [];
+        /* The add picker only ever offers names from the voter-name
+           list (voterNames, loaded from /api/state and edited in the
+           "Voter names" section below) — no free-text entry, so a
+           required voter always has to exist as a voter name first. */
+        function renderRequiredPicker() {
+          var sel = document.getElementById("required-add-select");
+          if (!sel) return;
+          var available = voterNames.filter(function (n) { return requiredVoters.indexOf(n) === -1; });
+          sel.innerHTML = "";
+          if (!available.length) {
+            var o = document.createElement("option");
+            o.value = "";
+            o.textContent = voterNames.length
+              ? "All voter names are already required"
+              : "No voter names yet — add one below first";
+            sel.appendChild(o);
+            sel.disabled = true;
+            return;
+          }
+          sel.disabled = false;
+          available.forEach(function (n) {
+            var opt = document.createElement("option");
+            opt.value = n;
+            opt.textContent = n;
+            sel.appendChild(opt);
+          });
+        }
         function renderRequiredList() {
           var list = document.getElementById("required-list");
           var empty = document.getElementById("required-empty");
@@ -603,15 +646,15 @@
             li.appendChild(rm);
             list.appendChild(li);
           });
+          renderRequiredPicker();
         }
         document.getElementById("required-add").addEventListener("click", function () {
-          var input = document.getElementById("required-add-input");
-          var v = (input.value || "").trim();
-          if (!v || v.length > 80) { VRPoll.toast("Type a name first"); return; }
+          var sel = document.getElementById("required-add-select");
+          var v = sel ? sel.value : "";
+          if (!v) { VRPoll.toast("Pick a voter name first"); return; }
           if (requiredVoters.indexOf(v) !== -1) { VRPoll.toast("That name is already required"); return; }
           if (requiredVoters.length >= 20) { VRPoll.toast("Up to 20 required voters"); return; }
           requiredVoters.push(v);
-          input.value = "";
           renderRequiredList();
         });
         document.getElementById("required-form").addEventListener("submit", function (e) {
@@ -625,7 +668,7 @@
             VRPoll.toast("Required voters saved ✓");
           }).catch(function (err) {
             btn.disabled = false;
-            VRPoll.toast(err && err.message === "unauthorised" ? "Unlock as admin first" : "Required voters didn't save — try again");
+            VRPoll.toast(err && err.message === "unauthorised" ? "Unlock as admin first" : err && err.message === "bad-names" ? "Only names from the Voter names list can be required — add the name there first" : "Required voters didn't save — try again");
           });
         });
 
@@ -660,6 +703,7 @@
             li.appendChild(rm);
             list.appendChild(li);
           });
+          renderRequiredPicker();
         }
         document.getElementById("names-add").addEventListener("click", function () {
           var input = document.getElementById("names-add-input");
@@ -680,7 +724,11 @@
           VRPoll.manageCall("set-voter-names", { names: cleaned }, token).then(function (data) {
             btn.disabled = false;
             voterNames = Array.isArray(data.voterNames) ? data.voterNames.slice() : cleaned;
+            // A name removed from the voter list stops being
+            // selectable as a required voter — drop it there too.
+            requiredVoters = requiredVoters.filter(function (n) { return voterNames.indexOf(n) !== -1; });
             renderNamesList();
+            renderRequiredList();
             VRPoll.toast("Voter names saved ✓");
           }).catch(function (err) {
             btn.disabled = false;
@@ -695,6 +743,50 @@
           games.forEach(function (g, i) {
             var wrap = document.createElement("div");
             wrap.className = "game-edit";
+            // "Other" is a built-in poll option, not a game (Ben, 29
+            // Nov 2026): it gets a special row — just an
+            // enable/disable toggle, no Remove button, no store-link
+            // or platform fields — and it can never be deleted. The
+            // toggle is server-enforced (admin token required), so a
+            // disabled Other stays disabled for everyone.
+            if (VRPoll.isOtherOption(g.line)) {
+              var oTop = document.createElement("div");
+              oTop.className = "game-edit-top";
+              var oTitle = document.createElement("span");
+              oTitle.className = "ge-title";
+              oTitle.textContent = "Other 💬 — built-in poll option";
+              oTop.appendChild(oTitle);
+              wrap.appendChild(oTop);
+              var oNote = document.createElement("p");
+              oNote.className = "manage-note";
+              oNote.textContent = "Not a game: voters pick it to suggest their own game. It can never be deleted — turn it off here to hide it from the poll.";
+              wrap.appendChild(oNote);
+              var oLab = document.createElement("label");
+              oLab.className = "platform-check";
+              var oCb = document.createElement("input");
+              oCb.type = "checkbox";
+              oCb.checked = otherEnabled;
+              oCb.disabled = !canEdit();
+              oCb.addEventListener("change", function () {
+                var want = oCb.checked;
+                oCb.disabled = true;
+                VRPoll.manageCall("set-other-enabled", { enabled: want }, token).then(function (data) {
+                  otherEnabled = data.otherEnabled !== false;
+                  oCb.checked = otherEnabled;
+                  oCb.disabled = !canEdit();
+                  VRPoll.toast(otherEnabled ? "Other is back in the poll ✓" : "Other hidden from the poll ✓");
+                }).catch(function () {
+                  oCb.checked = otherEnabled;
+                  oCb.disabled = !canEdit();
+                  VRPoll.toast("That didn't save — unlock Manage and try again");
+                });
+              });
+              oLab.appendChild(oCb);
+              oLab.appendChild(document.createTextNode(" Show Other in the poll"));
+              wrap.appendChild(oLab);
+              editList.appendChild(wrap);
+              return;
+            }
             var top = document.createElement("div");
             top.className = "game-edit-top";
             var title = document.createElement("span");
@@ -713,6 +805,13 @@
             top.appendChild(title);
             top.appendChild(rm);
             wrap.appendChild(top);
+
+            // Rating line (Ben, 29 Nov 2026): the Steam review score +
+            // release year, same as the suggested cards — from the
+            // shared ratings data, or live-looked-up for a game that
+            // isn't a suggestion. It is read-only here: it refreshes
+            // when the editor re-renders (e.g. after a save).
+            if (window.GameRatings) GameRatings.fill(wrap, VRPoll.nameOf(g.line), g.links);
 
             function field(labelText, value, onInput, isTextarea) {
               var l = document.createElement("label");
@@ -774,13 +873,48 @@
             });
             linksWrap.appendChild(addLink);
             wrap.appendChild(linksWrap);
+
+            // Platform flags (Ben, 29 Nov 2026): tick a platform the
+            // game is on even without a store link — it shows as a
+            // badge on the vote page, never as a link, since no URL
+            // exists for it. A store already covered by a link above
+            // doesn't need ticking.
+            var platLabel = document.createElement("label");
+            platLabel.textContent = "Also on — no link needed";
+            wrap.appendChild(platLabel);
+            var platNote = document.createElement("p");
+            platNote.className = "manage-note";
+            platNote.textContent = "Tick a platform the game is on even without a store link — it shows as a badge, not a link.";
+            wrap.appendChild(platNote);
+            var platWrap = document.createElement("div");
+            platWrap.className = "platform-checks";
+            VRPoll.PLATFORM_KEYS.forEach(function (k) {
+              var lab = document.createElement("label");
+              lab.className = "platform-check";
+              var cb = document.createElement("input");
+              cb.type = "checkbox";
+              cb.checked = (games[i].platforms || []).indexOf(k) !== -1;
+              cb.addEventListener("change", function () {
+                var cur = VRPoll.cleanPlatforms(games[i].platforms);
+                if (cb.checked) { if (cur.indexOf(k) === -1) cur.push(k); }
+                else { cur = cur.filter(function (x) { return x !== k; }); }
+                games[i].platforms = cur;
+              });
+              lab.appendChild(cb);
+              lab.appendChild(document.createTextNode(" " + VRPoll.storeLabelForKey(k)));
+              platWrap.appendChild(lab);
+            });
+            wrap.appendChild(platWrap);
             editList.appendChild(wrap);
           });
           setUnlocked(unlocked);
         }
 
         document.getElementById("btn-add-game").addEventListener("click", function () {
-          games.push({ line: "", tag: "", blurb: "", links: [] });
+          // A new game starts with one empty link row already showing
+          // (the editor's "+ Add a link" adds more) — a game can
+          // carry several store links, e.g. Steam + Meta.
+          games.push({ line: "", tag: "", blurb: "", links: [{ label: "", url: "" }], platforms: [] });
           renderEditor();
         });
         document.getElementById("btn-reset-games").addEventListener("click", function () {
@@ -821,19 +955,39 @@
               p.textContent = g.tag;
               li.appendChild(p);
             }
+            // Rating line (Ben, 29 Nov 2026): same as the suggested
+            // cards — shared ratings data, or a live lookup.
+            if (window.GameRatings) GameRatings.fill(li, VRPoll.nameOf(g.line), g.links);
+            var pnames = VRPoll.platformNamesForGame(g);
+            if (pnames.length) {
+              var pp = document.createElement("p");
+              var unlinked = VRPoll.unlinkedPlatformKeysForGame(g).map(function (k) { return VRPoll.storeLabelForKey(k); });
+              pp.textContent = "Platforms: " + pnames.join(" · ") + (unlinked.length ? " (" + unlinked.join(", ") + " — no link)" : "");
+              li.appendChild(pp);
+            }
             var actions = document.createElement("div");
             actions.className = "req-actions";
-            var rm = document.createElement("button");
-            rm.type = "button";
-            rm.className = "btn-remove";
-            rm.textContent = "Remove from draft";
-            rm.disabled = !canEdit();
-            rm.addEventListener("click", function () {
-              var next = draft.slice();
-              next.splice(i, 1);
-              saveDraft(next);
-            });
-            actions.appendChild(rm);
+            if (VRPoll.isOtherOption(g.line)) {
+              // "Other" can never be removed from the draft (Ben, 29
+              // Nov 2026) — hiding it is the toggle's job, in
+              // "Change the games" above.
+              var oNote = document.createElement("p");
+              oNote.className = "manage-note";
+              oNote.textContent = "Built-in option — turn it off in “Change the games” above to hide it from the poll.";
+              li.appendChild(oNote);
+            } else {
+              var rm = document.createElement("button");
+              rm.type = "button";
+              rm.className = "btn-remove";
+              rm.textContent = "Remove from draft";
+              rm.disabled = !canEdit();
+              rm.addEventListener("click", function () {
+                var next = draft.slice();
+                next.splice(i, 1);
+                saveDraft(next);
+              });
+              actions.appendChild(rm);
+            }
             li.appendChild(actions);
             list.appendChild(li);
           });
@@ -881,7 +1035,13 @@
               li.appendChild(p);
             }
             var rlinks = VRPoll.requestLinks(r);
-            var rstores = VRPoll.distinctStoreNames(rlinks);
+            // Rating line (Ben, 29 Nov 2026): the Steam review score +
+            // release year, same as the suggested cards — from the
+            // shared ratings data, or live-looked-up for a request
+            // that isn't a suggestion.
+            if (window.GameRatings) GameRatings.fill(li, r.name, rlinks);
+            var rgame = { links: rlinks, platforms: r.platforms || [] };
+            var rstores = VRPoll.platformNamesForGame(rgame);
             if (rstores.length > 1) {
               var cross = document.createElement("p");
               cross.className = "game-cross";
@@ -895,7 +1055,105 @@
               a.rel = "noopener";
               a.textContent = (l.label || "Store") + " ↗";
               li.appendChild(a);
+              // ✕ per link (Ben, 29 Nov 2026): remove this link from
+              // the request before approval. Removing a link never
+              // touches the platform flags.
+              var rmLink = document.createElement("button");
+              rmLink.type = "button";
+              rmLink.className = "btn-remove";
+              rmLink.textContent = "✕";
+              rmLink.setAttribute("aria-label", "Remove " + (l.label || "store") + " link");
+              rmLink.disabled = !canEdit();
+              rmLink.addEventListener("click", function () {
+                var remaining = VRPoll.requestLinks(r).filter(function (x) { return x.url !== l.url; });
+                VRPoll.manageCall("update-request", { id: r.id, setLinks: remaining }, token).then(function () {
+                  VRPoll.toast("Link removed ✓");
+                  refreshState();
+                }).catch(function () { VRPoll.toast("That didn't save — try again"); });
+              });
+              li.appendChild(rmLink);
             });
+            VRPoll.unlinkedPlatformKeysForGame(rgame).forEach(function (k) {
+              var flag = document.createElement("span");
+              flag.className = "platform-flag";
+              flag.textContent = VRPoll.storeLabelForKey(k) + " (no link)";
+              li.appendChild(flag);
+            });
+            // Platforms at approve time (Ben, 29 Nov 2026): tick
+            // platforms the game is on even without a link — e.g.
+            // "also on Meta Quest" for a request that only has a
+            // Steam link. Tickboxes start with the platforms its
+            // links already cover plus any flags already saved on
+            // the request; ticking one saves it to the request
+            // straight away, so the flags are already on the
+            // request before approval, and approval carries them
+            // (and any links) through to the draft game.
+            if (!reqPlatformChoices[r.id]) {
+              var derived = VRPoll.cleanPlatforms(r.platforms || []);
+              var rk = VRPoll.storeKeyForUrl(r.link);
+              if (rk !== "other" && derived.indexOf(rk) === -1) derived.push(rk);
+              reqPlatformChoices[r.id] = derived;
+            }
+            var rplatWrap = document.createElement("div");
+            rplatWrap.className = "platform-checks";
+            var rplatLabel = document.createElement("span");
+            rplatLabel.className = "platform-check-label";
+            rplatLabel.textContent = "Also on (no link needed):";
+            rplatWrap.appendChild(rplatLabel);
+            VRPoll.PLATFORM_KEYS.forEach(function (k) {
+              var lab = document.createElement("label");
+              lab.className = "platform-check";
+              var cb = document.createElement("input");
+              cb.type = "checkbox";
+              cb.checked = reqPlatformChoices[r.id].indexOf(k) !== -1;
+              cb.disabled = !canEdit();
+              cb.addEventListener("change", function () {
+                var cur = VRPoll.cleanPlatforms(reqPlatformChoices[r.id]);
+                if (cb.checked) { if (cur.indexOf(k) === -1) cur.push(k); }
+                else { cur = cur.filter(function (x) { return x !== k; }); }
+                reqPlatformChoices[r.id] = cur;
+                // Save the flags to the request itself, so they are
+                // already on it before approval.
+                VRPoll.manageCall("update-request", { id: r.id, platforms: cur }, token).then(function () {
+                  VRPoll.toast("Request updated ✓");
+                }).catch(function () { VRPoll.toast("That didn't save — try again"); });
+              });
+              lab.appendChild(cb);
+              lab.appendChild(document.createTextNode(" " + VRPoll.storeLabelForKey(k)));
+              rplatWrap.appendChild(lab);
+            });
+            li.appendChild(rplatWrap);
+            // Add another store link to the request before approval
+            // (Ben, 29 Nov 2026): e.g. a Meta request can also get
+            // its Steam link here, or vice versa — the link is then
+            // carried through when the request is approved.
+            var addLinkWrap = document.createElement("div");
+            addLinkWrap.className = "edit-actions";
+            var addLinkInput = document.createElement("input");
+            addLinkInput.type = "url";
+            addLinkInput.placeholder = "Add another store link, e.g. https://www.meta.com/…";
+            addLinkInput.style.flex = "1";
+            addLinkInput.disabled = !canEdit();
+            var addLinkBtn = document.createElement("button");
+            addLinkBtn.type = "button";
+            addLinkBtn.className = "btn-copy";
+            addLinkBtn.textContent = "+ Add link";
+            addLinkBtn.disabled = !canEdit();
+            addLinkBtn.addEventListener("click", function () {
+              var url = addLinkInput.value.trim();
+              if (!url) { VRPoll.toast("Paste a store link first"); return; }
+              if (!/^https?:\/\//i.test(url)) { VRPoll.toast("That doesn't look like a store link"); return; }
+              addLinkBtn.disabled = true;
+              VRPoll.manageCall("update-request", { id: r.id, links: [{ url: url }] }, token).then(function () {
+                addLinkBtn.disabled = false;
+                addLinkInput.value = "";
+                VRPoll.toast("Link added ✓");
+                refreshState();
+              }).catch(function () { addLinkBtn.disabled = false; VRPoll.toast("That didn't save — try again"); });
+            });
+            addLinkWrap.appendChild(addLinkInput);
+            addLinkWrap.appendChild(addLinkBtn);
+            li.appendChild(addLinkWrap);
             var meta = document.createElement("div");
             meta.className = "req-meta";
             meta.textContent = r.by ? "Suggested by " + r.by : "Suggested in the group";
@@ -908,7 +1166,7 @@
             okBtn.textContent = "Approve for next week";
             okBtn.disabled = !canEdit() || r.status === "approved";
             okBtn.addEventListener("click", function () {
-              VRPoll.manageCall("approve-request", { id: r.id }, token).then(function (data) {
+              VRPoll.manageCall("approve-request", { id: r.id, platforms: reqPlatformChoices[r.id] || [] }, token).then(function (data) {
                 VRPoll.toast("Approved — added to next week's draft ✓");
                 refreshState();
               }).catch(function () { VRPoll.toast("Approval didn't work — try again"); });
@@ -924,8 +1182,21 @@
                 refreshState();
               }).catch(function () { VRPoll.toast("That didn't work — try again"); });
             });
+            var delBtn = document.createElement("button");
+            delBtn.type = "button";
+            delBtn.className = "btn-remove";
+            delBtn.textContent = "Delete";
+            delBtn.disabled = !canEdit();
+            delBtn.addEventListener("click", function () {
+              if (!window.confirm("Delete this request permanently? It will disappear from the requests list.")) return;
+              VRPoll.manageCall("delete-request", { id: r.id }, token).then(function () {
+                VRPoll.toast("Request deleted");
+                refreshState();
+              }).catch(function (err) { VRPoll.toast(err && err.message === "unauthorised" ? "Delete needs the admin passcode — unlock Manage first" : "That didn't work — try again"); });
+            });
             actions.appendChild(okBtn);
             actions.appendChild(noBtn);
+            actions.appendChild(delBtn);
             li.appendChild(actions);
             list.appendChild(li);
           });
@@ -936,7 +1207,13 @@
           VRPoll.getManageWeeks(token || null).then(function (data) {
             var list = document.getElementById("past-list");
             list.innerHTML = "";
-            var weeks = (data.weeks || []).filter(function (w) { return w.week !== (state && state.week); });
+            // Past weeks only: drop the current week, and — belt and
+            // braces against the server ever returning one — any week
+            // after it. Next week's early-vote blob must never show
+            // up here as "past" (Ben, 29 Nov 2026).
+            var weeks = (data.weeks || []).filter(function (w) {
+              return w.week !== (state && state.week) && (!state || !state.week || w.week <= state.week);
+            });
             document.getElementById("past-card").hidden = weeks.length === 0;
             weeks.forEach(function (w) {
               var li = document.createElement("li");
@@ -971,6 +1248,7 @@
           renderNamesList();
           games = VRPoll.cloneGames(s.games && s.games.length ? s.games : VRPoll.DEFAULT_GAMES);
           draft = s.nextWeekDraft || null;
+          otherEnabled = s.otherEnabled !== false;
           requests = s.requests || [];
           if (s.dateStr) {
             document.querySelectorAll("[data-session-date]").forEach(function (el) {
@@ -996,6 +1274,10 @@
         if (token) {
           VRPoll.getManageWeeks(token).then(function () {
             setUnlocked(true);
+            // Re-fetch with the token: /api/state only includes
+            // "Other" (and admin-only results) for a valid admin,
+            // so the editor needs fresh state to show the toggle.
+            refreshState();
           }).catch(function () {
             clearToken();
             setUnlocked(false);

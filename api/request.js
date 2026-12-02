@@ -13,6 +13,10 @@
    come from the request itself — it is never guessed or fabricated.
    A request is cross-platform only when 2+ distinct known stores were
    actually found; one store means one link and no cross-platform claim.
+   The optional requester name comes from the shared voterNames picker
+   (or a typed custom name): a first-time custom name joins voterNames
+   here too, exactly as when voting — case-insensitive dedupe, trimmed,
+   no blank/anonymous — so it is pickable next time.
    A failed store lookup never blocks the request — it just saves with
    the link(s) already known. */
 "use strict";
@@ -39,13 +43,20 @@ module.exports = async function handler(req, res) {
     if (state.permissions.requests === "disabled") {
       return json(res, 403, { error: "requests-disabled" });
     }
-    // Start with the submitted link (if any), labelled by store.
-    const links = S.normaliseLinks([], cleaned.link);
-    // Resolve the other store: search Steam by the same game name when
-    // the request doesn't already carry a Steam link (including when no
-    // link was submitted at all). Meta can't be resolved server-side.
+    // Start with the submitted link(s) (if any), labelled by store —
+    // a request may carry several (Steam + Meta, ... — Ben, 29 Nov
+    // 2026), as `links` or the legacy single `link`.
+    const links = S.normaliseLinks(cleaned.links || [], cleaned.link);
+    // Resolve the other store: search Steam by the same game name, but
+    // ONLY when the request carries no links at all (Ben, 29 Nov 2026).
+    // If the requester supplied links but no Steam link — e.g. they
+    // removed an auto-filled Steam link and kept only the Meta link —
+    // that removal is deliberate, and the server must not re-add the
+    // Steam link from the search result. Platform flags are untouched
+    // by link removal: a ticked Steam flag stays ticked as a badge.
+    // Meta can't be resolved server-side.
     const hasSteam = links.some((l) => S.storeKeyForUrl(l.url) === "steam");
-    if (!hasSteam) {
+    if (!hasSteam && links.length === 0) {
       try {
         const steam = await Steam.findSteamByName(cleaned.name);
         if (steam) links.push({ label: "Steam", url: steam.url });
@@ -54,14 +65,24 @@ module.exports = async function handler(req, res) {
         console.error("request Steam lookup failed", e);
       }
     }
+    // Canonical spelling when the name already exists in voterNames
+    // (any casing), so "andrew" and "Andrew" stay one voter. A blank
+    // name or "anonymous" stays blank and is never added to the list.
+    const byRaw = (cleaned.by || "").trim();
+    const canonicalBy = !byRaw || byRaw.toLowerCase() === "anonymous"
+      ? ""
+      : (state.voterNames || []).find((n) => String(n).trim().toLowerCase() === byRaw.toLowerCase()) || byRaw;
     const req0 = {
       id: crypto.randomBytes(6).toString("hex"),
       ...cleaned,
+      by: canonicalBy,
       links,
       status: "pending",
       createdAt: new Date().toISOString(),
     };
-    await S.updateState(week, (s) => {
+    const updated = await S.updateState(week, (s) => {
+      // A custom name typed here joins voterNames, as when voting.
+      if (canonicalBy) s.voterNames = S.addVoterNameIfNew(s.voterNames, canonicalBy);
       s.requests.unshift(req0);
     });
     // Notify the admin's email addresses (if any are set and email is
@@ -76,7 +97,7 @@ module.exports = async function handler(req, res) {
     } catch (e) {
       console.error("request notification failed", e);
     }
-    return json(res, 200, { ok: true, request: S.normaliseRequest(req0) });
+    return json(res, 200, { ok: true, request: S.normaliseRequest(req0), voterNames: updated.voterNames || [] });
   } catch (e) {
     console.error("POST /api/request failed", e);
     return json(res, 500, { error: "request-failed" });

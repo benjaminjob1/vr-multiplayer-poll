@@ -17,6 +17,11 @@
      set-games       { token?, games }       replace this week's games
      approve-request { token?, id }          request -> approved, added to next-week draft
      reject-request  { token?, id }          request -> not picked
+     delete-request  { token, id }           admin only; request removed
+                                             permanently from the list
+                                             (declining only marks it
+                                             "not picked" — it stays
+                                             listed until deleted)
      set-next-week   { token?, games }       replace the next-week draft
      set-voter-names { token, names }        admin only; replace the
                                              shared voter-name list
@@ -30,6 +35,12 @@
                                              saturdayReminder)
      set-required-voters { token, names }     admin only; the list that
                                              defines "all votes made"
+     bump-pick           { token, name }       admin only; move a suggested
+                                             game to position 10 of the
+                                             Ben & NeonOtter picks order
+     set-other-enabled   { token, enabled }    admin only; whether the
+                                             built-in "Other" option
+                                             appears in the poll at all
      send-test-notification { token }        admin only; send a test email
                                              to the notification recipients
    Permissions (state.permissions, defaults: results "everyone",
@@ -86,6 +97,7 @@ module.exports = async function handler(req, res) {
             toggles: (state.notifications && state.notifications.toggles) || { ...S.DEFAULT_NOTIFICATION_TOGGLES },
           },
           requiredVoters: state.requiredVoters || [...S.DEFAULT_REQUIRED_VOTERS],
+          otherEnabled: state.otherEnabled !== false,
         });
       }
       // Past-week results are read-only. They are public unless the results
@@ -218,8 +230,13 @@ module.exports = async function handler(req, res) {
       if (names === null) return json(res, 400, { error: "bad-names" });
       const updated = await S.updateState(week, (s) => {
         s.voterNames = names;
+        // A required voter removed from the voter-name list can no
+        // longer vote as that name, so drop it from Required voters
+        // too — otherwise "all votes made" could never fire.
+        s.requiredVoters = S.filterRequiredVotersToVoterNames(s.requiredVoters, names);
+        s.allVotesNotified = S.allVotesComplete(s);
       });
-      return json(res, 200, { ok: true, voterNames: updated.voterNames });
+      return json(res, 200, { ok: true, voterNames: updated.voterNames, requiredVoters: updated.requiredVoters });
     }
 
     // Email notification recipients (admin only, always needs a token).
@@ -270,8 +287,13 @@ module.exports = async function handler(req, res) {
       if (!authed(state, req, body)) return json(res, 401, { error: "unauthorised" });
       const names = S.cleanVoterNames(body.names);
       if (names === null) return json(res, 400, { error: "bad-names" });
+      // Required voters may only be names from the existing voter-name
+      // list — a name has to be added there first. Reject anything
+      // else rather than silently storing a name nobody can vote as.
+      const allowed = S.filterRequiredVotersToVoterNames(names, state.voterNames);
+      if (allowed.length !== names.length) return json(res, 400, { error: "bad-names" });
       const updated = await S.updateState(week, (s) => {
-        s.requiredVoters = names;
+        s.requiredVoters = allowed;
         s.allVotesNotified = S.allVotesComplete(s);
       });
       return json(res, 200, { ok: true, requiredVoters: updated.requiredVoters });
@@ -298,32 +320,88 @@ module.exports = async function handler(req, res) {
     if (body.action === "set-games") {
       const games = S.cleanGames(body.games);
       if (!games) return json(res, 400, { error: "bad-games" });
+      // "Other" can never be deleted by a save (Ben, 29 Nov 2026):
+      // it always stays in the games list, pinned last, and the
+      // set-other-enabled toggle is now the only way to hide it.
       await S.updateState(week, (s) => {
-        s.games = games;
+        s.games = S.ensureOtherOption(games);
       });
       return json(res, 200, { ok: true });
     }
 
+    if (body.action === "update-request") {
+      // Edit a request before approval (Ben, 29 Nov 2026): change its
+      // platform flags, or add another store link — either way the
+      // flags/links then ride along when the request is approved.
+      // Platforms replace the stored set (the checkboxes show the
+      // whole set). `links` merges new links in, de-duplicated;
+      // `setLinks` replaces the whole link set (used by the ✕ remove
+      // button on a link) — removing a link never touches the
+      // platform flags.
+      const updated = await S.updateState(week, (s) => {
+        const r = s.requests.find((x) => x.id === body.id);
+        if (!r) return;
+        if (body.platforms !== undefined) r.platforms = S.cleanPlatforms(body.platforms);
+        if (body.setLinks !== undefined) {
+          const replaced = S.normaliseLinks(body.setLinks, undefined);
+          r.links = replaced;
+          r.link = replaced.length ? replaced[0].url : "";
+        } else if (body.links !== undefined || body.link !== undefined) {
+          const merged = S.normaliseLinks([...(r.links || []), ...S.normaliseLinks(body.links, body.link)], r.link);
+          r.links = merged;
+          r.link = merged.length ? merged[0].url : r.link || "";
+        }
+      });
+      const found = updated.requests.some((r) => r.id === body.id);
+      if (!found) return json(res, 404, { error: "request-not-found" });
+      return json(res, 200, { ok: true });
+    }
+
     if (body.action === "approve-request") {
+      // Platform flags the admin ticked at approve time (Ben, 29 Nov
+      // 2026): e.g. "also on Meta Quest" with no link to paste. They
+      // are stored as flags only — they never invent a store URL.
+      const flagged = S.cleanPlatforms(body.platforms);
       const updated = await S.updateState(week, (s) => {
         const r = s.requests.find((x) => x.id === body.id);
         if (!r) return;
         r.status = "approved";
         if (!s.nextWeek.games) s.nextWeek.games = S.cloneGames(s.games);
         const line = r.name.trim();
-        if (!s.nextWeek.games.some((g) => g.line === line)) {
+        // Platforms: the request's own store links, plus any flags
+        // set on the request itself (at request time or edited in
+        // Manage before approval), plus any flags ticked at approve
+        // time.
+        const links = S.normaliseLinks(r.links, r.link);
+        const platforms = S.cleanPlatforms([
+          ...S.distinctStoreKeys(links),
+          ...(r.platforms || []),
+          ...flagged,
+        ]);
+        const existing = s.nextWeek.games.find((g) => g.line === line);
+        if (existing) {
+          // Already in the draft (e.g. re-approved): merge the new
+          // platforms in rather than dropping them.
+          existing.platforms = S.cleanPlatforms([...(existing.platforms || []), ...platforms]);
+          if (!existing.links || !existing.links.length) existing.links = links;
+        } else {
           s.nextWeek.games.push({
             line,
             tag: r.by ? "Requested by " + r.by : "Requested by the group",
             blurb: r.why || "",
             // Carry every resolved store link (Steam, Meta, ...) with it,
             // so the vote page can show them and the cross-platform badge.
-            links: S.normaliseLinks(r.links, r.link),
+            links,
+            platforms,
           });
         }
       });
       const found = updated.requests.some((r) => r.id === body.id);
       if (!found) return json(res, 404, { error: "request-not-found" });
+      // If early votes have already created next week's blob, its
+      // games must follow the draft — otherwise early voters would
+      // be voting on a list the main poll no longer shows.
+      await S.syncDraftToNextWeek(week, updated.nextWeek.games);
       return json(res, 200, { ok: true, nextWeekDraft: updated.nextWeek.games });
     }
 
@@ -338,13 +416,67 @@ module.exports = async function handler(req, res) {
       return json(res, 200, { ok: true });
     }
 
+    // Delete a game request permanently (admin only, always needs a
+    // valid token — even in "open" manage mode). This is the only way
+    // a request leaves the list: "reject-request" only marks it
+    // "not-picked" and it stays listed on Manage and the games page.
+    // Deleting a request does not touch the next-week draft: if the
+    // request was approved, its game stays in the draft until the
+    // admin removes it there.
+    if (body.action === "delete-request") {
+      if (!authed(state, req, body)) return json(res, 401, { error: "unauthorised" });
+      if (typeof body.id !== "string" || !body.id) return json(res, 400, { error: "bad-id" });
+      if (!state.requests.some((r) => r.id === body.id)) {
+        return json(res, 404, { error: "request-not-found" });
+      }
+      await S.updateState(week, (s) => {
+        s.requests = (s.requests || []).filter((x) => x.id !== body.id);
+      });
+      return json(res, 200, { ok: true });
+    }
+
     if (body.action === "set-next-week") {
       const games = S.cleanGames(body.games);
       if (!games) return json(res, 400, { error: "bad-games" });
+      // Same as set-games: "Other" always stays in the draft, pinned
+      // last — hiding it is the toggle's job, not a save's.
+      const kept = S.ensureOtherOption(games);
       await S.updateState(week, (s) => {
-        s.nextWeek.games = games;
+        s.nextWeek.games = kept;
       });
+      await S.syncDraftToNextWeek(week, kept);
       return json(res, 200, { ok: true });
+    }
+
+    // Bump a game into the top 10 of the Ben & NeonOtter picks order
+    // (Ben, 29 Nov 2026): only the admin, always needs a valid token
+    // — even in "open" manage mode, like delete-request. The game
+    // must be a suggested game; the order is stored server-side so
+    // the bump shows the same for everyone, and it is synced into
+    // next week's blob so an early-voting week keeps it too.
+    if (body.action === "bump-pick") {
+      if (!authed(state, req, body)) return json(res, 401, { error: "unauthorised" });
+      const canonical = S.canonicalSuggestionName(body.name);
+      if (!canonical) return json(res, 400, { error: "bad-game" });
+      const updated = await S.updateState(week, (s) => {
+        s.benPicksOrder = S.bumpBenPick(s.benPicksOrder, canonical);
+      });
+      await S.syncBenPicksOrderToNextWeek(week, updated.benPicksOrder);
+      return json(res, 200, { ok: true, benPicksOrder: updated.benPicksOrder });
+    }
+
+    // Show or hide the built-in "Other" poll option (Ben, 29 Nov
+    // 2026): admin only, always needs a valid token. Other stays in
+    // the stored games list either way — this only gates whether it
+    // is shown — so re-enabling brings it straight back.
+    if (body.action === "set-other-enabled") {
+      if (!authed(state, req, body)) return json(res, 401, { error: "unauthorised" });
+      if (typeof body.enabled !== "boolean") return json(res, 400, { error: "bad-enabled" });
+      const updated = await S.updateState(week, (s) => {
+        s.otherEnabled = body.enabled;
+      });
+      await S.syncOtherEnabledToNextWeek(week, updated.otherEnabled);
+      return json(res, 200, { ok: true, otherEnabled: updated.otherEnabled });
     }
 
     return json(res, 400, { error: "unknown-action" });

@@ -29,9 +29,9 @@
       ]
     },
     {
-      line: "Other (comment below) 💬",
+      line: "Other 💬",
       tag: "Your call",
-      blurb: "Something else entirely? Drop the suggestion in the group chat and we'll see who's up for it.",
+      blurb: "Something else entirely? Type your suggestion below — it shows in the results with your vote.",
       links: []
     }
   ];
@@ -52,6 +52,18 @@
   function poll2Question() {
     var info = nextSundayInfo();
     return "🎯 Sunday VR - playing " + info.when + ", " + info.dateStr + "?";
+  }
+  // "2026-11-29" -> "2026-12-06": the Sunday key of the week after
+  // the given one. The early-voting page uses it to ask /api/state
+  // for next week's poll.
+  function nextWeekKeyFrom(weekKey) {
+    var parts = String(weekKey || "").split("-");
+    if (parts.length !== 3) return null;
+    var d = new Date(Date.UTC(+parts[0], +parts[1] - 1, +parts[2] + 7));
+    if (isNaN(d.getTime())) return null;
+    var mm = String(d.getUTCMonth() + 1);
+    var dd = String(d.getUTCDate());
+    return d.getUTCFullYear() + "-" + (mm.length < 2 ? "0" + mm : mm) + "-" + (dd.length < 2 ? "0" + dd : dd);
   }
 
   /* ---------- Storage (cache + device id only) ---------- */
@@ -77,7 +89,8 @@
         line: g.line || "",
         tag: g.tag || "",
         blurb: g.blurb || "",
-        links: (g.links || []).map(function (l) { return { label: l.label || "", url: l.url || "" }; })
+        links: (g.links || []).map(function (l) { return { label: l.label || "", url: l.url || "" }; }),
+        platforms: cleanPlatforms(g.platforms)
       };
     });
   }
@@ -100,8 +113,9 @@
   function cacheState(state) {
     try { lsSet(STATE_CACHE_KEY, JSON.stringify(state)); } catch (e) {}
   }
-  function fetchState(token) {
+  function fetchState(token, week) {
     var url = "/api/state?deviceId=" + encodeURIComponent(getDeviceId());
+    if (week) url += "&week=" + encodeURIComponent(week);
     var headers = { Accept: "application/json" };
     var t = token || manageToken();
     if (t) headers.Authorization = "Bearer " + t;
@@ -109,7 +123,10 @@
       if (!r.ok) throw new Error("state " + r.status);
       return r.json();
     }).then(function (state) {
-      cacheState(state);
+      // Only the current week's state is cached: a next-week state
+      // cached under the same key would be served as this week's
+      // poll by the offline fallback on the main vote page.
+      if (!week) cacheState(state);
       return state;
     });
   }
@@ -130,15 +147,107 @@
       });
     });
   }
-  function submitVote(games, attendance, name) {
+  function submitVote(games, attendance, name, opts) {
     var body = { deviceId: getDeviceId(), games: games, attendance: attendance };
     if (typeof name === "string") body.name = name;
+    // The "Other" suggestion typed on the vote page (Ben, 29 Nov 2026),
+    // plus whether to also file it as a game request for next week.
+    if (opts && typeof opts.otherSuggestion === "string") body.otherSuggestion = opts.otherSuggestion;
+    if (opts && opts.requestOther === true) body.requestOther = true;
+    // Early voting (Ben, 29 Nov 2026): the Sunday key the vote
+    // belongs to — the current week by default, next week's key from
+    // the separate next-week page. The server only accepts those two.
+    if (opts && typeof opts.week === "string" && opts.week) body.week = opts.week;
     var t = manageToken();
     if (t) body.token = t;
     return postJson("/api/vote", body);
   }
   function submitRequest(req) {
     return postJson("/api/request", req);
+  }
+  // Per-voter owned games: add a game you own (name + optional store
+  // links — one game can carry several, e.g. Steam + Meta) or remove
+  // / edit one you added. Adding a game already on your list merges
+  // the new link(s) into it instead of erroring. Removal and edit
+  // are enforced server-side: only the device that added it, or an
+  // admin, can change it.
+  function ownedLinksArg(link) {
+    if (Array.isArray(link)) return link.filter(function (u) { return typeof u === "string" && u.trim(); }).map(function (u) { return u.trim(); });
+    return link ? [String(link)] : [];
+  }
+  function submitOwnedGame(voter, name, link) {
+    var links = ownedLinksArg(link);
+    var body = {
+      action: "add",
+      voter: voter,
+      name: name,
+      link: links[0] || "",
+      links: links,
+      deviceId: getDeviceId()
+    };
+    // Benjamin Job's list is passcode-gated (Ben, 29 Nov 2026): send
+    // the Manage token when this browser has one, so an unlocked
+    // admin can add to his list. Without it the server refuses.
+    var t = manageToken();
+    if (t) body.token = t;
+    return postJson("/api/owned-games", body);
+  }
+  function editOwnedGame(voter, name, link) {
+    var links = ownedLinksArg(link);
+    var body = { action: "edit", voter: voter, name: name, link: links[0] || "", links: links, deviceId: getDeviceId() };
+    var t = manageToken();
+    if (t) body.token = t;
+    return postJson("/api/owned-games", body);
+  }
+  function removeOwnedGame(voter, name) {
+    var body = { action: "remove", voter: voter, name: name, deviceId: getDeviceId() };
+    var t = manageToken();
+    if (t) body.token = t;
+    return postJson("/api/owned-games", body);
+  }
+  /* ---------- Steam account linking ----------
+     One free Steam Web API key covers the whole site (STEAM_API_KEY
+     env var) — until Ben adds it, /api/steam answers
+     steam-not-configured and the games page says so. Sign-in is Steam
+     OpenID: the user logs in on steamcommunity.com itself, so this
+     site never sees a Steam password. Meta has no public library API,
+     so there is no Meta linking. */
+  function steamStatus() {
+    return fetch("/api/steam?action=status", {
+      headers: { Accept: "application/json" }
+    }).then(function (r) {
+      return r.json().then(function (data) {
+        if (!r.ok) throw new Error(data && data.error ? data.error : "steam failed");
+        return data;
+      });
+    });
+  }
+  function steamLogin(voter) {
+    window.location.href = "/api/steam?action=login&voter=" + encodeURIComponent(voter) +
+      "&deviceId=" + encodeURIComponent(getDeviceId());
+  }
+  function steamLinkManual(voter, steamInput) {
+    var body = {
+      action: "link", voter: voter, steamInput: steamInput, deviceId: getDeviceId()
+    };
+    // Linking imports the library into the voter's owned games, so
+    // Benjamin Job's list needs the Manage token here too (Ben,
+    // 29 Nov 2026) — same gate as the import.
+    var t = manageToken();
+    if (t) body.token = t;
+    return postJson("/api/steam", body);
+  }
+  function steamImport(voter) {
+    var body = { action: "import", voter: voter, deviceId: getDeviceId() };
+    var t = manageToken();
+    if (t) body.token = t;
+    return postJson("/api/steam", body);
+  }
+  function steamUnlink(voter) {
+    var body = { action: "unlink", voter: voter, deviceId: getDeviceId() };
+    var t = manageToken();
+    if (t) body.token = t;
+    return postJson("/api/steam", body);
   }
   function manageCall(action, body, token) {
     var payload = Object.assign({ action: action }, body || {});
@@ -199,6 +308,49 @@
   function isCrossPlatform(links) {
     return distinctStoreNames(links).length >= 2;
   }
+  /* ---------- Platform flags (no link required) ----------
+     A game can be flagged as being on a platform without any store
+     URL (Ben, 29 Nov 2026) — e.g. an approved request that only has a
+     Steam link, but is also on Meta Quest. `platforms` is a list of
+     store keys, distinct from `links` (real URLs). A flag never
+     invents a URL: a flagged platform with no link is shown as a
+     plain badge, never as a clickable store link. Cross-platform
+     status counts the union of linked stores and flags. */
+  var PLATFORM_KEYS = ["steam", "meta", "playstation"];
+  function cleanPlatforms(list) {
+    var out = [];
+    (list || []).forEach(function (p) {
+      if (typeof p !== "string") return;
+      var k = p.trim().toLowerCase();
+      if (PLATFORM_KEYS.indexOf(k) !== -1 && out.indexOf(k) === -1) out.push(k);
+    });
+    return out;
+  }
+  // All distinct known stores a game is on: linked stores + flags.
+  function platformKeysForGame(game) {
+    var keys = {};
+    ((game && game.links) || []).forEach(function (l) {
+      var k = storeKeyForUrl(l.url);
+      if (k !== "other") keys[k] = true;
+    });
+    cleanPlatforms(game && game.platforms).forEach(function (k) { keys[k] = true; });
+    return PLATFORM_KEYS.filter(function (k) { return keys[k]; });
+  }
+  function platformNamesForGame(game) {
+    return platformKeysForGame(game).map(function (k) { return storeLabelForKey(k); });
+  }
+  // Flagged platforms that have NO link — shown as plain badges.
+  function unlinkedPlatformKeysForGame(game) {
+    var linked = {};
+    ((game && game.links) || []).forEach(function (l) {
+      var k = storeKeyForUrl(l.url);
+      if (k !== "other") linked[k] = true;
+    });
+    return cleanPlatforms(game && game.platforms).filter(function (k) { return !linked[k]; });
+  }
+  function isCrossPlatformGame(game) {
+    return platformKeysForGame(game).length >= 2;
+  }
   // All store links for a request: the stored links array, or the legacy
   // single link labelled by store.
   function requestLinks(r) {
@@ -222,9 +374,24 @@
       });
     });
   }
+  // Resolve one pasted store link to the game's real name, from the
+  // store itself (Steam app-details, or the Meta store page title).
+  // Used to auto-fill the game name in the owned-games form. This
+  // only ever fills the NAME — it never adds a link: a Steam link is
+  // only added when the voter taps "Add Steam link" on a suggestion.
+  function resolveStoreLink(link) {
+    return fetch("/api/resolve?link=" + encodeURIComponent(link), {
+      headers: { Accept: "application/json" }
+    }).then(function (r) {
+      return r.json().then(function (data) {
+        if (!r.ok) throw new Error(data && data.error ? data.error : "resolve failed");
+        return data;
+      });
+    });
+  }
   // Cover image + trailer for one poll game, cached server-side.
   // game: { line, links }; resolves to { found, image, trailer, ... }.
-  // The "Other (comment below)" option is text-only — never fetch store
+// The "Other" poll option is text-only — never fetch store
   // media for it ("Other" alone matches real Steam games).
   function isOtherOption(line) {
     var t = (line || "")
@@ -234,6 +401,12 @@
       .trim()
       .toLowerCase();
     return t === "other";
+  }
+  // Benjamin Job's owned-games list is passcode-gated (Ben, 29 Nov
+  // 2026): mutations to it need the Manage unlock token. Every other
+  // voter's list keeps the name-picker + device gate.
+  function isProtectedVoter(name) {
+    return String(name || "").trim().toLowerCase() === "benjamin job";
   }
   function fetchMedia(game) {
     if (isOtherOption(game.line)) return Promise.resolve({ found: false, line: game.line || "" });
@@ -334,6 +507,7 @@
     if (!nav) return;
     var pages = [
       { href: "index.html", label: "🗳️ Vote", key: "vote" },
+      { href: "next-week.html", label: "⏭️ Next week", key: "nextweek" },
       { href: "games.html", label: "🎮 Games", key: "games" },
       { href: "fallback.html", label: "💬 WhatsApp fallback", key: "fallback" },
       { href: "manage.html", label: "⚙️ Manage", key: "manage" }
@@ -347,13 +521,29 @@
     });
   }
 
-  /* ---------- Game cards (expandable, with store links) ---------- */
-  function renderCards(container, games) {
+  /* ---------- Game cards (expandable, with store links) ----------
+     opts.otherBlurb (Ben, 29 Nov 2026): the "Other" entry's details
+     must not show the vote-page blurb ("Type your suggestion below")
+     anywhere off the vote page — there is no suggestion box there.
+     Callers pass the accurate wording for their page instead; the
+     stored blurb stays the vote-page wording. "Other" is always
+     pinned last, whatever order the games arrive in. */
+  function renderCards(container, games, opts) {
     if (!container) return;
+    var list = (games || []).slice();
+    var otherGames = list.filter(function (g) { return isOtherOption(g.line); });
+    list = list.filter(function (g) { return !isOtherOption(g.line); }).concat(otherGames);
     var openCard = 0;
     function render() {
       container.innerHTML = "";
-      games.forEach(function (g, i) {
+      list.forEach(function (g, i) {
+        if (!g.line) return;
+        var card = document.createElement("div");
+        card.className = "game-card" + (openCard === i ? " open" : "");
+        var head = document.createElement("button");
+        head.type = "button";
+        head.className = "game-card-head";
+        head.setAttribute("aria-expanded", openCard === i ? "true" : "false");
         if (!g.line) return;
         var card = document.createElement("div");
         card.className = "game-card" + (openCard === i ? " open" : "");
@@ -372,12 +562,32 @@
         tg.className = "game-tag";
         tg.textContent = g.tag || "";
         nm.appendChild(tg);
+        // Rating line (Ben, 29 Nov 2026): the Steam review score +
+        // release year, same as the suggested cards — from the shared
+        // ratings data when the game is in it, live-looked-up when it
+        // isn't, and nothing at all for a game with no verifiable
+        // rating ("Other" never matches).
+        if (window.GameRatings) GameRatings.fill(nm, nameOf(g.line), g.links);
+        // Cross-platform badge on the visible head row (Ben, 29 Nov
+        // 2026): the platforms used to live only inside the collapsed
+        // details, so a flagged game looked single-platform until you
+        // expanded it. The badge shows the platform names, from links
+        // AND flags — a flagged platform is a plain name here, never
+        // a link, since no URL exists for it.
+        var headStores = platformNamesForGame(g);
+        var cb = null;
+        if (headStores.length > 1) {
+          cb = document.createElement("span");
+          cb.className = "game-cross-badge";
+          cb.textContent = "🌐 Cross-platform — " + headStores.join(" · ");
+        }
         var ch = document.createElement("span");
         ch.className = "game-chevron";
         ch.textContent = "▾";
         ch.setAttribute("aria-hidden", "true");
         head.appendChild(em);
         head.appendChild(nm);
+        if (cb) head.appendChild(cb);
         head.appendChild(ch);
         head.addEventListener("click", function () {
           openCard = openCard === i ? -1 : i;
@@ -386,9 +596,18 @@
         var det = document.createElement("div");
         det.className = "game-details";
         var p = document.createElement("p");
-        p.textContent = g.blurb || "";
+        // Off the vote page, "Other" shows the caller's accurate
+        // wording (see the header comment) instead of its stored
+        // vote-page blurb — there is no suggestion box here.
+        p.textContent = (isOtherOption(g.line) && opts && typeof opts.otherBlurb === "string")
+          ? opts.otherBlurb
+          : (g.blurb || "");
         det.appendChild(p);
-        var stores = distinctStoreNames(g.links || []);
+        // Platforms, from links AND flags (Ben, 29 Nov 2026): a game
+        // flagged as also on Meta Quest counts as cross-platform even
+        // with no Meta link, and the flagged platform is shown as a
+        // plain badge — never as a link, since no URL exists for it.
+        var stores = platformNamesForGame(g);
         if (stores.length > 1) {
           var cross = document.createElement("p");
           cross.className = "game-cross";
@@ -410,6 +629,18 @@
           a.textContent = (l.label || "Store") + " ↗";
           wrap.appendChild(a);
         });
+        unlinkedPlatformKeysForGame(g).forEach(function (k) {
+          var wrap = det.querySelector(".game-links");
+          if (!wrap) {
+            wrap = document.createElement("div");
+            wrap.className = "game-links";
+            det.appendChild(wrap);
+          }
+          var flag = document.createElement("span");
+          flag.className = "platform-flag";
+          flag.textContent = storeLabelForKey(k) + " (no link)";
+          wrap.appendChild(flag);
+        });
         card.appendChild(head);
         card.appendChild(det);
         container.appendChild(card);
@@ -424,7 +655,7 @@
     container.innerHTML = "";
     if (!results) return;
     var voters = results.voters || 0;
-    function barRow(label, count, names, anonymous) {
+    function barRow(label, count, names, anonymous, withRating) {
       var row = document.createElement("div");
       row.className = "result-bar-row";
       var top = document.createElement("div");
@@ -443,6 +674,10 @@
       fill.style.width = (voters ? Math.round((count / voters) * 100) : 0) + "%";
       track.appendChild(fill);
       row.appendChild(top);
+      // Rating line (Ben, 29 Nov 2026): same as everywhere else a
+      // game is shown. Only game rows get one — attendance rows
+      // ("Yes ✅" etc.) never do.
+      if (withRating && window.GameRatings) GameRatings.fill(row, nameOf(label), null);
       row.appendChild(track);
       // Who picked this: only names voters actually chose. The line only
       // shows when at least one voter gave a name; anonymous voters are
@@ -468,7 +703,25 @@
     gamesTitle.textContent = "🎮 What VR game?";
     container.appendChild(gamesTitle);
     (results.games || []).forEach(function (g) {
-      container.appendChild(barRow(g.line, g.count, g.names, g.anonymous));
+      container.appendChild(barRow(g.line, g.count, g.names, g.anonymous, true));
+      // "Other" suggestions, in the shared results for everyone to see
+      // (Ben, 29 Nov 2026): the suggester's name when they gave one,
+      // "Anonymous" otherwise. Also shown from results.otherSuggestions
+      // when a game row is missing (e.g. past weeks rendered from a
+      // cached results object without the row attached).
+      var sugg = g.suggestions || [];
+      if (isOtherOption(g.line) && !sugg.length && results.otherSuggestions) sugg = results.otherSuggestions;
+      if (sugg.length) {
+        var sWrap = document.createElement("div");
+        sWrap.className = "result-suggestions";
+        sugg.forEach(function (s) {
+          var sRow = document.createElement("div");
+          sRow.className = "result-suggestion";
+          sRow.textContent = "💬 " + (s.anonymous || !s.name ? "Anonymous" : s.name) + ": “" + s.suggestion + "”";
+          sWrap.appendChild(sRow);
+        });
+        container.appendChild(sWrap);
+      }
     });
     var attTitle = document.createElement("div");
     attTitle.className = "result-bar-group-title";
@@ -486,7 +739,12 @@
     if (myVote) {
       var mine = document.createElement("p");
       mine.className = "result-mine";
-      mine.textContent = "Your vote: " + myVote.games.join(", ") + " · " + myVote.attendance;
+      // Your own vote, with your Other suggestion if you gave one —
+      // this is the "my vote" view of the same suggestion the shared
+      // results show under "Other" above.
+      var mineText = "Your vote: " + myVote.games.join(", ") + " · " + myVote.attendance;
+      if (myVote.otherSuggestion) mineText += " · Other: “" + myVote.otherSuggestion + "”";
+      mine.textContent = mineText;
       container.appendChild(mine);
     }
   }
@@ -496,6 +754,7 @@
     ATTENDANCE: ATTENDANCE,
     POLL1_QUESTION: POLL1_QUESTION,
     nextSundayInfo: nextSundayInfo,
+    nextWeekKeyFrom: nextWeekKeyFrom,
     poll2Question: poll2Question,
     cloneGames: cloneGames,
     getDeviceId: getDeviceId,
@@ -503,10 +762,19 @@
     fetchState: fetchState,
     submitVote: submitVote,
     submitRequest: submitRequest,
+    submitOwnedGame: submitOwnedGame,
+    editOwnedGame: editOwnedGame,
+    removeOwnedGame: removeOwnedGame,
+    steamStatus: steamStatus,
+    steamLogin: steamLogin,
+    steamLinkManual: steamLinkManual,
+    steamImport: steamImport,
+    steamUnlink: steamUnlink,
     manageCall: manageCall,
     getManageWeeks: getManageWeeks,
     manageToken: manageToken,
     searchStores: searchStores,
+    resolveStoreLink: resolveStoreLink,
     fetchMedia: fetchMedia,
     storePageLabel: storePageLabel,
     openStorePage: openStorePage,
@@ -515,6 +783,14 @@
     storeLabelForKey: storeLabelForKey,
     distinctStoreNames: distinctStoreNames,
     isCrossPlatform: isCrossPlatform,
+    PLATFORM_KEYS: PLATFORM_KEYS,
+    cleanPlatforms: cleanPlatforms,
+    platformKeysForGame: platformKeysForGame,
+    platformNamesForGame: platformNamesForGame,
+    unlinkedPlatformKeysForGame: unlinkedPlatformKeysForGame,
+    isCrossPlatformGame: isCrossPlatformGame,
+    isOtherOption: isOtherOption,
+    isProtectedVoter: isProtectedVoter,
     requestLinks: requestLinks,
     isVotingOpen: isVotingOpen,
     toast: toast,

@@ -67,6 +67,125 @@
         <div id="search-results"></div>
       </section>
 
+      <section class="card" aria-labelledby="suggested-title">
+        <span class="kicker">Ideas to try</span>
+        <div class="card-head" style="margin-top:4px;">
+          <h2 id="suggested-title">Suggested multiplayer VR games</h2>
+        </div>
+        <p class="card-sub">Real multiplayer VR games worth a Sunday — each one checked on the stores, with its full store page linked. Tap “Request this game” to put one in the request form below. Sorted by Recommended — the share of voters who own it first, then rating, newness and group-size fit together — showing the top 10, expand to see all of them.</p>
+        <p class="suggested-countdown" id="suggested-countdown">⏱ Next refresh in … — Sunday ~12:00</p>
+        <p class="suggested-countdown" id="suggested-datacheck-countdown">⏱ Game info next re-checked in … — Wednesday ~12:00 · ratings, player counts &amp; details only — the list itself doesn't change</p>
+        <div class="vote-actions" style="margin-top:8px;">
+          <label for="suggested-sort" style="align-self:center;">Sort by</label>
+          <select id="suggested-sort" aria-label="Sort suggested games">
+            <option value="recommended" selected>Recommended (weighted — owned share, then rating, newness & group fit)</option>
+            <option value="ben">Ben & NeonOtter picks — Hand-picked by Ben, with AI picks (NeonOtter)</option>
+            <option value="owned">Most owned</option>
+            <option value="rated">Top rated</option>
+            <option value="recent">Most recently released</option>
+            <option value="az">A–Z</option>
+          </select>
+          <button class="btn-copy" type="button" id="suggested-refresh">↻ Refresh</button>
+          <span class="result-empty" id="suggested-updated" style="align-self:center;margin-top:0;"></span>
+        </div>
+        <p class="result-empty" id="suggested-bump-unlock" hidden>🔓 <a href="manage.html">Unlock Manage to bump games</a></p>
+        <p class="result-empty" id="suggested-own-note" hidden></p>
+        <div class="game-list" id="suggested-list"></div>
+        <div class="vote-actions" style="margin-top:12px;">
+          <button class="btn-copy" type="button" id="suggested-toggle" hidden>Show all suggested games</button>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="owned-title">
+        <span class="kicker">Who owns what</span>
+        <div class="card-head" style="margin-top:4px;">
+          <h2 id="owned-title">Games we own</h2>
+        </div>
+        <p class="card-sub">VR games only — see who already owns a game before voting for it. Pick your name in the form below first: Edit and Remove only show on your own games once you've picked your name. Add VR games you own below, or search the stores and add a result straight to your list. A game can carry several store links (Steam + Meta) — adding one you already own just adds the new link to it.</p>
+        <p class="result-empty" style="margin-top:4px;">Ordered by the Recommended weights — most owned first, then top rated, then newest.</p>
+        <p class="result-empty" id="owned-unlock-hint" hidden>🔓 <a href="manage.html">Unlock Manage to change Benjamin Job's games</a></p>
+        <div class="vote-actions" style="margin-top:8px;">
+          <button class="btn-copy" type="button" id="owned-refresh">↻ Refresh</button>
+          <span class="result-empty" id="owned-updated" style="align-self:center;margin-top:0;"></span>
+        </div>
+        <div id="owned-offline" class="offline-note" hidden>Couldn’t reach the shared list — owned games can’t be seen or changed right now.</div>
+        <div id="owned-list"></div>
+        <p class="result-empty" id="owned-empty">No games listed yet — be the first to add yours.</p>
+        <form class="req-form" id="owned-form">
+          <div id="owned-name-picker">
+            <label for="owned-voter">Your name</label>
+            <select id="owned-voter"></select>
+            <input id="owned-voter-custom" type="text" maxlength="80" placeholder="Type your own name…" hidden />
+          </div>
+          <div>
+            <label for="owned-name">Game name</label>
+            <input id="owned-name" type="text" required maxlength="120" placeholder="e.g. Walkabout Mini Golf" />
+            <p class="result-empty" id="owned-autofill-status" hidden></p>
+            <div id="owned-steam-suggest"></div>
+          </div>
+          <div>
+            <label for="owned-link">Store links (optional) — add as many as you like, e.g. Steam + Meta</label>
+            <p class="result-empty">Tip: paste a store link and the game name fills itself in. Type a name and, if it's on Steam, you'll get the option to add its Steam link — only if you own it there.</p>
+            <div id="owned-links">
+              <div class="link-row">
+                <input id="owned-link" class="owned-link" type="url" maxlength="500" placeholder="Store link, e.g. https://store.steampowered.com/…" />
+                <button type="button" class="btn-remove link-row-remove" aria-label="Remove this link">✕</button>
+              </div>
+            </div>
+            <button class="btn-copy" type="button" id="owned-add-link">+ Add another link</button>
+          </div>
+          <div class="vote-actions">
+            <button class="btn-vote" type="submit">Add to my games</button>
+          </div>
+        </form>
+        <div class="existing-picker">
+          <label for="owned-existing">Add an existing game</label>
+          <select id="owned-existing"></select>
+          <div id="owned-existing-platforms" hidden>
+            <p class="result-empty" id="owned-existing-platform-note"></p>
+            <div class="vote-actions" id="owned-existing-platform-btns" role="group" aria-label="Which platforms do you own it on?"></div>
+          </div>
+          <div class="vote-actions">
+            <button class="btn-vote" type="button" id="owned-existing-btn">Add to my games</button>
+          </div>
+          <p class="result-empty" id="owned-existing-note">Pick a game someone else has already listed — then say if you own it on Steam, Meta, or both.</p>
+        </div>
+        <form class="req-form" id="owned-search-form">
+          <div>
+            <label for="owned-search-input">Search stores to add a game you own</label>
+            <input id="owned-search-input" type="search" required maxlength="120" placeholder="e.g. Dungeons of Eternity" />
+          </div>
+          <div class="vote-actions">
+            <button class="btn-vote" type="submit" id="owned-search-btn">Search stores</button>
+          </div>
+        </form>
+        <p class="result-empty" id="owned-search-status" hidden></p>
+        <div id="owned-search-results"></div>
+        <div class="card" style="margin-top:12px;" aria-labelledby="steam-title">
+          <div class="card-head" style="margin-top:4px;">
+            <h3 id="steam-title">Link your Steam account</h3>
+          </div>
+          <p class="card-sub">Link your Steam account and your library fills in your games list automatically — VR games only, no limit on how many, non-VR games are left out. You sign in on Steam's own site, so this site never sees your password. One free Steam API key covers the whole site for everyone, and your Steam profile's Game details must be set to Public, or Steam returns no games. Meta can't be linked: Meta offers no public way to read a Quest library.</p>
+          <p class="result-empty" id="steam-status" hidden></p>
+          <div id="steam-linked" hidden></div>
+          <form class="req-form" id="steam-form">
+            <div>
+              <label for="steam-input">SteamID or profile name</label>
+              <input id="steam-input" type="text" maxlength="200" placeholder="e.g. 76561198000000000 or your profile name" />
+            </div>
+            <div class="vote-actions">
+              <button class="btn-vote" type="submit" id="steam-link-btn">Link with Steam ID</button>
+              <button class="btn-copy" type="button" id="steam-login-btn">Sign in with Steam</button>
+            </div>
+          </form>
+          <div class="vote-actions" id="steam-linked-actions" hidden>
+            <button class="btn-vote" type="button" id="steam-import-btn">Import / refresh my games</button>
+            <button class="btn-copy" type="button" id="steam-unlink-btn">Unlink Steam</button>
+          </div>
+          <p class="result-empty" id="steam-result" hidden></p>
+        </div>
+      </section>
+
       <section class="card" aria-labelledby="request-title">
         <span class="kicker">Your turn</span>
         <div class="card-head" style="margin-top:4px;">
@@ -81,8 +200,23 @@
             <input id="req-name" type="text" required maxlength="120" placeholder="e.g. Walkabout Mini Golf" />
           </div>
           <div>
-            <label for="req-link">Link (optional)</label>
-            <input id="req-link" type="url" maxlength="500" placeholder="Store link, e.g. https://www.meta.com/…" />
+            <label for="req-link">Links (optional) — add as many as you like, e.g. Steam + Meta</label>
+            <div id="req-links">
+              <div class="link-row">
+                <input id="req-link" class="req-link" type="url" maxlength="500" placeholder="Store link, e.g. https://www.meta.com/…" />
+                <button type="button" class="btn-remove link-row-remove" aria-label="Remove this link">✕</button>
+              </div>
+            </div>
+            <button class="btn-copy" type="button" id="req-add-link">+ Add another link</button>
+          </div>
+          <div>
+            <label>Also on — no link needed</label>
+            <div class="platform-checks" id="req-platforms">
+              <label class="platform-check"><input type="checkbox" value="steam" /> Steam</label>
+              <label class="platform-check"><input type="checkbox" value="meta" /> Meta Quest</label>
+              <label class="platform-check"><input type="checkbox" value="playstation" /> PlayStation</label>
+            </div>
+            <p class="manage-note">Tick a platform the game is on even without a store link — it shows as a badge, not a link. You can add the link, or another platform, later before it's approved.</p>
           </div>
           <div>
             <label for="req-why">Why this one? (optional)</label>
@@ -90,7 +224,8 @@
           </div>
           <div>
             <label for="req-by">Your name (optional)</label>
-            <input id="req-by" type="text" maxlength="80" placeholder="e.g. Ben" />
+            <select id="req-by"></select>
+            <input id="req-by-custom" type="text" maxlength="80" placeholder="Type your own name…" hidden />
           </div>
           <div class="vote-actions">
             <button class="btn-vote" type="submit">Add request</button>
@@ -106,6 +241,7 @@
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
     <script src="games.js"></script>
+    <script src="ratings.js"></script>
     <script>
       (function () {
         "use strict";
@@ -124,7 +260,7 @@
         function updateRequestForm() {
           var disabled = !online || !canRequest;
           disabledNote.hidden = online && canRequest;
-          form.querySelectorAll("input, textarea, button").forEach(function (el) {
+          form.querySelectorAll("input, textarea, select, button").forEach(function (el) {
             el.disabled = disabled;
           });
         }
@@ -166,7 +302,17 @@
               li.appendChild(p);
             }
             var rlinks = VRPoll.requestLinks(r);
-            var rstores = VRPoll.distinctStoreNames(rlinks);
+            // Rating line (Ben, 29 Nov 2026): the Steam review score +
+            // release year, same as the suggested cards — from the
+            // shared ratings data, or live-looked-up for a request
+            // that isn't a suggestion.
+            if (window.GameRatings) GameRatings.fill(li, r.name, rlinks);
+            // Platforms, from links AND flags (Ben, 29 Nov 2026):
+            // a request flagged as also on another platform counts
+            // as cross-platform even with no link for it, and the
+            // flagged platform shows as a plain badge, never a link.
+            var rgame = { links: rlinks, platforms: r.platforms || [] };
+            var rstores = VRPoll.platformNamesForGame(rgame);
             if (rstores.length > 1) {
               var cross = document.createElement("p");
               cross.className = "game-cross";
@@ -180,6 +326,12 @@
               a.rel = "noopener";
               a.textContent = (l.label || "Store") + " ↗";
               li.appendChild(a);
+            });
+            VRPoll.unlinkedPlatformKeysForGame(rgame).forEach(function (k) {
+              var flag = document.createElement("span");
+              flag.className = "platform-flag";
+              flag.textContent = VRPoll.storeLabelForKey(k) + " (no link)";
+              li.appendChild(flag);
             });
             var meta = document.createElement("div");
             meta.className = "req-meta";
@@ -201,15 +353,2377 @@
         function applyState(s, isOffline) {
           online = !isOffline;
           offlineNote.hidden = online;
+          document.getElementById("owned-offline").hidden = online;
           canRequest = s.canRequest !== false;
+          // Ben & NeonOtter picks order from the shared state, and
+          // whether Manage is unlocked in this browser — set before
+          // any render that uses them (suggestions, owned list).
+          benPicksOrder = (Array.isArray(s.benPicksOrder) && s.benPicksOrder.length) ? s.benPicksOrder.slice() : null;
+          manageUnlocked = s.isAdmin === true;
           updateRequestForm();
-          VRPoll.renderCards(document.getElementById("game-list"), VRPoll.cloneGames(s.games));
+          // "Other" details show the games-page wording (Ben, 29 Nov
+          // 2026) — the stored vote-page blurb would claim there is
+          // a suggestion box here, and there isn't one.
+          VRPoll.renderCards(document.getElementById("game-list"), VRPoll.cloneGames(s.games), { otherBlurb: "Something else? Pick Other 💬 on the vote page and type your suggestion there — it shows in the results with your vote." });
           requests = s.requests || [];
           renderRequests();
+          ownedGames = s.ownedGames || {};
+          voterNames = s.voterNames || [];
+          // Owned games / voter names first: suggestion ranking and
+          // ownership counts are computed from them.
+          renderSuggestions((s.games || []).map(function (g) { return g.line || ""; }));
+          steamLinks = s.steamLinks || {};
+          steamConfigured = s.steamConfigured === true;
+          buildOwnedVoterField();
+          buildRequestByField();
+          renderOwned();
+          renderSteam();
+          // Remember what this render was built from, so the
+          // background poll can tell a real change from no change.
+          lastStateFingerprint = sharedStateFingerprint(s);
           if (s.dateStr) {
             document.querySelectorAll("[data-session-date]").forEach(function (el) {
               el.textContent = "Sunday " + s.dateStr;
             });
+          }
+        }
+
+        /* ---------- Per-voter owned games ----------
+           One section per voter (from the shared voterNames list, plus
+           anyone who has listed games), showing the games they own.
+           Add via the form above, or via store search below — a Steam
+           result adds straight to your list with its real store link.
+           Remove is only offered on entries this device added (the
+           server enforces it too); an admin can remove any entry. */
+        var ownedGames = {};
+        var voterNames = [];
+        var ownedVoter = "";
+        var steamLinks = {};
+        var steamConfigured = false;
+
+        function currentOwnedVoter() {
+          var sel = document.getElementById("owned-voter");
+          if (!sel) return "";
+          if (sel.value === "__custom__") {
+            var input = document.getElementById("owned-voter-custom");
+            return input ? input.value.trim() : "";
+          }
+          return sel.value || "";
+        }
+        function buildOwnedVoterField() {
+          var sel = document.getElementById("owned-voter");
+          var input = document.getElementById("owned-voter-custom");
+          if (!sel || !input) return;
+          var keep = ownedVoter || currentOwnedVoter();
+          sel.innerHTML = "";
+          function addOpt(value, label) {
+            var o = document.createElement("option");
+            o.value = value;
+            o.textContent = label;
+            sel.appendChild(o);
+          }
+          addOpt("", "Pick your name…");
+          voterNames.forEach(function (n) { addOpt(n, n); });
+          addOpt("__custom__", "Type your own name…");
+          if (!keep) {
+            sel.value = "";
+            input.hidden = true;
+            input.value = "";
+          } else if (voterNames.indexOf(keep) !== -1) {
+            sel.value = keep;
+            input.hidden = true;
+            input.value = "";
+          } else {
+            sel.value = "__custom__";
+            input.hidden = false;
+            input.value = keep;
+          }
+          ownedVoter = keep;
+        }
+        document.getElementById("owned-voter").addEventListener("change", function () {
+          var input = document.getElementById("owned-voter-custom");
+          if (this.value === "__custom__") {
+            input.hidden = false;
+            input.focus();
+            ownedVoter = input.value.trim();
+          } else {
+            input.hidden = true;
+            input.value = "";
+            ownedVoter = this.value || "";
+          }
+          // Remove buttons only show for the selected name's games,
+          // so re-render the owned list (and Steam block) on change.
+          // The Suggested list re-renders too: the bump button and
+          // the "Unlock Manage" link depend on the picked name.
+          renderOwned();
+          renderSteam();
+          renderSuggestions(lastPollLines);
+        });
+        document.getElementById("owned-voter-custom").addEventListener("input", function () {
+          ownedVoter = this.value.trim();
+          renderOwned();
+          renderSteam();
+          renderSuggestions(lastPollLines);
+        });
+
+        /* ---------- Request-a-game name picker ----------
+           Same pattern as the owned-games name picker: pick from the
+           shared voterNames list, or "Type your own name…" — a new
+           name typed here joins voterNames server-side when the
+           request is saved, exactly as when voting. */
+        var reqBy = "";
+        function currentRequestBy() {
+          var sel = document.getElementById("req-by");
+          if (!sel) return "";
+          if (sel.value === "__custom__") {
+            var input = document.getElementById("req-by-custom");
+            return input ? input.value.trim() : "";
+          }
+          return sel.value || "";
+        }
+        function buildRequestByField() {
+          var sel = document.getElementById("req-by");
+          var input = document.getElementById("req-by-custom");
+          if (!sel || !input) return;
+          var keep = reqBy || currentRequestBy();
+          sel.innerHTML = "";
+          function addOpt(value, label) {
+            var o = document.createElement("option");
+            o.value = value;
+            o.textContent = label;
+            sel.appendChild(o);
+          }
+          addOpt("", "Pick your name…");
+          voterNames.forEach(function (n) { addOpt(n, n); });
+          addOpt("__custom__", "Type your own name…");
+          if (!keep) {
+            sel.value = "";
+            input.hidden = true;
+            input.value = "";
+          } else if (voterNames.indexOf(keep) !== -1) {
+            sel.value = keep;
+            input.hidden = true;
+            input.value = "";
+          } else {
+            sel.value = "__custom__";
+            input.hidden = false;
+            input.value = keep;
+          }
+          reqBy = keep;
+        }
+        document.getElementById("req-by").addEventListener("change", function () {
+          var input = document.getElementById("req-by-custom");
+          if (this.value === "__custom__") {
+            input.hidden = false;
+            input.focus();
+            reqBy = input.value.trim();
+          } else {
+            input.hidden = true;
+            input.value = "";
+            reqBy = this.value || "";
+          }
+        });
+        document.getElementById("req-by-custom").addEventListener("input", function () {
+          reqBy = this.value.trim();
+        });
+
+        /* Collapsed owned lists: show the first few, expand for the
+           rest. Collapsed order (Ben, 29 Nov 2026): suggested games
+           first, then games other voters own too, then the rest.
+           Expanded shows the full VR library in the same order.
+           Remove only shows when the name picked in the form above
+           is this voter's name — no name picked, no Remove buttons
+           anywhere. The server enforces the same rule. The list is
+           VR-only, so there is no VR badge on entries any more. */
+        var OWNED_COLLAPSED_N = 6;
+        var ownedExpanded = {};
+        // A game can carry several store links (Steam + Meta, ...);
+        // older entries only have the single legacy `link`.
+        function ownedGameLinks(g) {
+          if (Array.isArray(g.links) && g.links.length) return g.links;
+          if (g.link) return [{ url: g.link, label: g.label || "" }];
+          return [];
+        }
+        function ownedSteamAppIds(g) {
+          var ids = [];
+          ownedGameLinks(g).forEach(function (l) {
+            var m = String(l.url || "").match(/store\.steampowered\.com\/app\/(\d+)/);
+            if (m) ids.push(m[1]);
+          });
+          return ids;
+        }
+        function ownedIsSuggested(g) {
+          if (typeof SUGGESTIONS === "undefined") return false;
+          var appIds = ownedSteamAppIds(g);
+          return SUGGESTIONS.some(function (sg) {
+            if (appIds.length && (sg.links || []).some(function (l) {
+              return appIds.some(function (id) { return String(l.url || "").indexOf("/app/" + id) !== -1; });
+            })) return true;
+            if (typeof normGameName === "function") {
+              return normGameName(sg.name) === normGameName(g.name);
+            }
+            return String(sg.name || "").toLowerCase() === String(g.name || "").toLowerCase();
+          });
+        }
+        function ownedSharedCount(g) {
+          var n = 0;
+          var myIds = ownedSteamAppIds(g);
+          Object.keys(ownedGames || {}).forEach(function (v) {
+            var has = ((ownedGames || {})[v] || []).some(function (x) {
+              var xIds = ownedSteamAppIds(x);
+              if (myIds.length && xIds.length) {
+                return myIds.some(function (id) { return xIds.indexOf(id) !== -1; });
+              }
+              return String(x.name || "").toLowerCase() === String(g.name || "").toLowerCase();
+            });
+            if (has) n++;
+          });
+          return n;
+        }
+        /* Order for one voter's owned list (Ben, 29 Nov 2026): the
+           same Recommended weights as the Suggested list — how many
+           voters own the game first (most-owned first), then the
+           Steam rating, then most recently released, then A–Z. The
+           rating comes from the shared ratings data (GameRatings)
+           where the game is known; a game with no rating sorts after
+           rated games within its ownership tier — never a made-up
+           number. The Steam rating is used, matching Recommended
+           exactly (a Meta-only rating has no Steam % to compare).
+           Applies to every voter's block, not just Ben's. */
+        function ownedSteamScore(g) {
+          if (!window.GameRatings) return null;
+          var r = GameRatings.find(g.name, ownedGameLinks(g));
+          return r && typeof r.steamScore === "number" ? r.steamScore : null;
+        }
+        function ownedReleasedMs(g) {
+          if (!window.GameRatings) return -Infinity;
+          var r = GameRatings.find(g.name, ownedGameLinks(g));
+          if (!r || !r.released) return -Infinity;
+          var t = Date.parse(r.released);
+          return isNaN(t) ? -Infinity : t;
+        }
+        function cmpOwned(a, b) {
+          if (b.shared !== a.shared) return b.shared - a.shared;
+          var sa = ownedSteamScore(a.g), sb = ownedSteamScore(b.g);
+          if ((sa === null) !== (sb === null)) return sa === null ? 1 : -1;
+          if (sa !== sb) return sb - sa;
+          var ra = ownedReleasedMs(a.g), rb = ownedReleasedMs(b.g);
+          if (rb !== ra) return rb - ra;
+          var na = String(a.g.name || "").toLowerCase(), nb = String(b.g.name || "").toLowerCase();
+          if (na !== nb) return na < nb ? -1 : 1;
+          return a.i - b.i;
+        }
+        // One owned-game row: the name, every store link it carries,
+        // and — only when the name picked above is this voter's name —
+        // Edit and Remove. No name picked = neither button anywhere;
+        // another voter's name picked = neither here. The server
+        // still checks voter + device, so a button shown here can
+        // never change someone else's game from another device.
+        // Edit replaces the row with link inputs (add as many as you
+        // like), so a Steam-imported game can gain its Meta link.
+        function renderOwnedRow(row, voter, g, selectedName) {
+          row.innerHTML = "";
+          var links = ownedGameLinks(g);
+          var nameEl = document.createElement("strong");
+          nameEl.textContent = g.name;
+          row.appendChild(nameEl);
+          if (links.length) {
+            links.forEach(function (l, i) {
+              row.appendChild(document.createTextNode(i === 0 ? " — " : " · "));
+              var a = document.createElement("a");
+              a.href = l.url;
+              a.target = "_blank";
+              a.rel = "noopener";
+              a.textContent = (l.label || "Store") + " ↗";
+              VRPoll.bindStoreLink(a, l.url);
+              row.appendChild(a);
+            });
+          }
+          // Rating line (Ben, 29 Nov 2026): the same line as the
+          // suggested cards — from the shared ratings data, or
+          // live-looked-up for a game that isn't a suggestion.
+          if (window.GameRatings) GameRatings.fill(row, g.name, links);
+          if (!selectedName || selectedName.toLowerCase() !== voter.toLowerCase()) return;
+          // Benjamin Job's list is passcode-gated (Ben, 29 Nov 2026):
+          // no Edit/Remove on his games while Manage is locked —
+          // even for him, until he unlocks it. The server enforces
+          // the same rule.
+          if (VRPoll.isProtectedVoter(voter) && !manageUnlocked) return;
+          var editBtn = document.createElement("button");
+          editBtn.type = "button";
+          editBtn.className = "btn-copy";
+          editBtn.textContent = "Edit";
+          editBtn.addEventListener("click", function () {
+            row.innerHTML = "";
+            var title = document.createElement("strong");
+            title.textContent = g.name;
+            row.appendChild(title);
+            var wrap = document.createElement("div");
+            function addEditInput(value) {
+              var inp = document.createElement("input");
+              inp.type = "url";
+              inp.className = "owned-edit-link";
+              inp.maxLength = 500;
+              inp.placeholder = "Store link, e.g. https://www.meta.com/…";
+              inp.value = value || "";
+              wrap.appendChild(inp);
+              return inp;
+            }
+            links.forEach(function (l) { addEditInput(l.url); });
+            addEditInput("");
+            row.appendChild(wrap);
+            var addBtn = document.createElement("button");
+            addBtn.type = "button";
+            addBtn.className = "btn-copy";
+            addBtn.textContent = "+ Add another link";
+            addBtn.addEventListener("click", function () {
+              if (wrap.querySelectorAll(".owned-edit-link").length >= 6) { VRPoll.toast("That's enough links for one game"); return; }
+              addEditInput("");
+            });
+            row.appendChild(addBtn);
+            row.appendChild(document.createTextNode(" "));
+            var saveBtn = document.createElement("button");
+            saveBtn.type = "button";
+            saveBtn.className = "btn-vote";
+            saveBtn.textContent = "Save links";
+            saveBtn.addEventListener("click", function () {
+              var vals = [];
+              wrap.querySelectorAll(".owned-edit-link").forEach(function (el) {
+                var v = (el.value || "").trim();
+                if (v) vals.push(v);
+              });
+              if (!vals.length) { VRPoll.toast("Add at least one store link"); return; }
+              saveBtn.disabled = true;
+              VRPoll.editOwnedGame(voter, g.name, vals).then(function (data) {
+                applyOwnedUpdate(data);
+                VRPoll.toast("Links updated ✓");
+              }).catch(function (err) {
+                saveBtn.disabled = false;
+                var code = err && err.message ? err.message : "";
+                if (code === "not-vr") VRPoll.toast("That's not a VR game on Steam — only VR games go in this list");
+                else if (code === "vr-unknown") VRPoll.toast("Couldn't confirm that's a VR game — paste its Steam / Meta store link");
+                else if (code === "not-yours") VRPoll.toast("Only the person who added it can edit it");
+                else VRPoll.toast("Couldn't save the links — try again");
+              });
+            });
+            row.appendChild(saveBtn);
+            row.appendChild(document.createTextNode(" "));
+            var cancelBtn = document.createElement("button");
+            cancelBtn.type = "button";
+            cancelBtn.className = "btn-copy";
+            cancelBtn.textContent = "Cancel";
+            cancelBtn.addEventListener("click", function () { renderOwned(); });
+            row.appendChild(cancelBtn);
+          });
+          row.appendChild(document.createTextNode(" "));
+          row.appendChild(editBtn);
+          var rm = document.createElement("button");
+          rm.type = "button";
+          rm.className = "btn-copy";
+          rm.textContent = "Remove";
+          rm.addEventListener("click", function () {
+            rm.disabled = true;
+            VRPoll.removeOwnedGame(voter, g.name).then(function (data) {
+              applyOwnedUpdate(data);
+              VRPoll.toast("Removed ✓");
+            }).catch(function () {
+              rm.disabled = false;
+              VRPoll.toast("Couldn't remove it — try again");
+            });
+          });
+          row.appendChild(document.createTextNode(" "));
+          row.appendChild(rm);
+        }
+
+        // "Add an existing game": a plain list of game names anyone
+        // has listed, except ones the picked voter already owns.
+        // Pick the game first, then say if you own it on Steam,
+        // Meta, or both — only the links for the platform(s) you
+        // chose are copied across (Ben, 29 Nov 2026). Most-owned
+        // first, then by name.
+        var existingGameMap = {};
+        var existingPlatform = "";
+        function renderExistingPlatforms() {
+          var wrap = document.getElementById("owned-existing-platforms");
+          var note = document.getElementById("owned-existing-platform-note");
+          var btns = document.getElementById("owned-existing-platform-btns");
+          var sel = document.getElementById("owned-existing");
+          if (!wrap || !btns || !sel) return;
+          var info = sel.value ? existingGameMap[sel.value] : null;
+          btns.innerHTML = "";
+          if (!info) { wrap.hidden = true; existingPlatform = ""; return; }
+          var hasSteam = info.links.some(function (l) { return VRPoll.storeKeyForUrl(l.url) === "steam"; });
+          var hasMeta = info.links.some(function (l) { return VRPoll.storeKeyForUrl(l.url) === "meta"; });
+          var choices = [];
+          if (hasSteam) choices.push({ value: "steam", label: "Steam" });
+          if (hasMeta) choices.push({ value: "meta", label: "Meta Quest" });
+          if (hasSteam && hasMeta) choices.push({ value: "both", label: "Both" });
+          if (!choices.length) choices.push({ value: "other", label: "Store link" });
+          if (choices.every(function (c) { return c.value !== existingPlatform; })) existingPlatform = "";
+          if (note) note.textContent = "Owned by " + info.owners.join(", ") + " — which platforms do you own it on?";
+          choices.forEach(function (c) {
+            var b = document.createElement("button");
+            b.type = "button";
+            b.className = "btn-copy platform-pick" + (existingPlatform === c.value ? " selected" : "");
+            b.textContent = c.label;
+            b.setAttribute("aria-pressed", existingPlatform === c.value ? "true" : "false");
+            b.addEventListener("click", function () {
+              existingPlatform = c.value;
+              Array.prototype.forEach.call(btns.querySelectorAll(".platform-pick"), function (el) {
+                var on = el.textContent === c.label;
+                el.classList.toggle("selected", on);
+                el.setAttribute("aria-pressed", on ? "true" : "false");
+              });
+            });
+            btns.appendChild(b);
+          });
+          wrap.hidden = false;
+        }
+        function buildExistingPicker() {
+          var sel = document.getElementById("owned-existing");
+          var btn = document.getElementById("owned-existing-btn");
+          var note = document.getElementById("owned-existing-note");
+          if (!sel || !btn) return;
+          var voter = currentOwnedVoter();
+          var own = (((ownedGames || {})[voter]) || []).map(function (g) { return String(g.name || "").toLowerCase(); });
+          var byName = {};
+          Object.keys(ownedGames || {}).forEach(function (v) {
+            ((ownedGames || {})[v] || []).forEach(function (g) {
+              var key = String(g.name || "").toLowerCase();
+              if (!key) return;
+              var links = ownedGameLinks(g);
+              if (!byName[key]) byName[key] = { name: g.name, links: links, owners: [] };
+              else if (links.length > byName[key].links.length) byName[key].links = links;
+              if (byName[key].owners.indexOf(v) === -1) byName[key].owners.push(v);
+            });
+          });
+          existingGameMap = {};
+          var keep = sel.value;
+          sel.innerHTML = "";
+          var placeholder = document.createElement("option");
+          placeholder.value = "";
+          placeholder.textContent = "Pick a game…";
+          sel.appendChild(placeholder);
+          var names = Object.keys(byName).filter(function (k) { return own.indexOf(k) === -1; })
+            .sort(function (a, b) {
+              var c = byName[b].owners.length - byName[a].owners.length;
+              return c !== 0 ? c : byName[a].name.toLowerCase().localeCompare(byName[b].name.toLowerCase());
+            });
+          names.forEach(function (k) {
+            var info = byName[k];
+            existingGameMap[info.name] = info;
+            var o = document.createElement("option");
+            o.value = info.name;
+            o.textContent = info.name;
+            sel.appendChild(o);
+          });
+          if (keep && existingGameMap[keep]) sel.value = keep;
+          else existingPlatform = "";
+          var hasAny = names.length > 0;
+          sel.disabled = !hasAny;
+          btn.disabled = !hasAny;
+          if (note) note.textContent = hasAny
+            ? "Pick a game someone else has already listed — then say if you own it on Steam, Meta, or both."
+            : (voter ? "Nothing new to copy — you already own everything listed." : "Pick your name first, then games other people own will show up here to copy.");
+          renderExistingPlatforms();
+        }
+        document.getElementById("owned-existing").addEventListener("change", function () {
+          existingPlatform = "";
+          renderExistingPlatforms();
+        });
+        document.getElementById("owned-existing-btn").addEventListener("click", function () {
+          if (!online) { VRPoll.toast("Can't add a game right now — the shared list is unreachable"); return; }
+          var voter = currentOwnedVoter();
+          if (!voter) { VRPoll.toast("Pick your name first"); return; }
+          var sel = document.getElementById("owned-existing");
+          var info = sel && sel.value ? existingGameMap[sel.value] : null;
+          if (!info) { VRPoll.toast("Pick a game first"); return; }
+          if (!existingPlatform) { VRPoll.toast("Say if you own it on Steam, Meta, or both first"); return; }
+          // Only the links for the platform(s) chosen are copied —
+          // picking Steam alone never claims the Meta copy, and
+          // vice versa (Ben, 29 Nov 2026).
+          var urls = info.links.filter(function (l) {
+            var k = VRPoll.storeKeyForUrl(l.url);
+            if (existingPlatform === "steam") return k === "steam";
+            if (existingPlatform === "meta") return k === "meta";
+            if (existingPlatform === "both") return k === "steam" || k === "meta";
+            return true;
+          }).map(function (l) { return l.url; });
+          if (!urls.length) { VRPoll.toast("That game has no link for the platform you picked"); return; }
+          var btn = this;
+          btn.disabled = true;
+          VRPoll.submitOwnedGame(voter, info.name, urls).then(function (data) {
+            btn.disabled = false;
+            existingPlatform = "";
+            applyOwnedUpdate(data);
+            VRPoll.toast("Added to your games ✓");
+          }).catch(function (err) {
+            btn.disabled = false;
+            var code = err && err.message ? err.message : "";
+            VRPoll.toast(code === "not-vr" ? "That's not a VR game — only VR games go in this list" : code === "vr-unknown" ? "Couldn't confirm that's a VR game — try again" : "Couldn't add it — try again");
+          });
+        });
+
+        function renderOwned() {
+          var container = document.getElementById("owned-list");
+          var empty = document.getElementById("owned-empty");
+          if (!container) return;
+          container.innerHTML = "";
+          // Every listed voter gets a section, plus anyone who has
+          // listed games (kept in sync server-side, but be safe).
+          var voters = voterNames.slice();
+          Object.keys(ownedGames || {}).forEach(function (n) {
+            if (voters.indexOf(n) === -1) voters.push(n);
+          });
+          var anyGames = false;
+          var selectedName = currentOwnedVoter();
+          voters.forEach(function (voter) {
+            var games = (ownedGames || {})[voter] || [];
+            if (games.length) anyGames = true;
+            var block = document.createElement("div");
+            block.className = "req-item";
+            var head = document.createElement("div");
+            head.className = "req-head";
+            var strong = document.createElement("strong");
+            strong.textContent = voter;
+            head.appendChild(strong);
+            var badge = document.createElement("span");
+            badge.className = "status-badge status-pending";
+            badge.textContent = games.length + (games.length === 1 ? " game" : " games");
+            head.appendChild(badge);
+            // Steam link badge: only Steam's own store data marks a
+            // game VR (see lib/steamlink.js) — never guessed here.
+            if (steamLinks[voter]) {
+              var linkBadge = document.createElement("span");
+              linkBadge.className = "status-badge status-approved";
+              linkBadge.textContent = "🔗 Steam: " + (steamLinks[voter].personaName || "linked");
+              head.appendChild(linkBadge);
+            }
+            block.appendChild(head);
+            if (!games.length) {
+              var none = document.createElement("p");
+              none.textContent = "No games listed yet.";
+              block.appendChild(none);
+            } else {
+              // Order (Ben, 29 Nov 2026): the same Recommended
+              // weights as the Suggested list — most voters owning
+              // the game first, then highest Steam rating, then most
+              // recently released, then A–Z. A game with no rating
+              // sorts after rated games within its ownership tier.
+              // Applies to every voter's block.
+              var ordered = games.map(function (g, i) {
+                return { g: g, i: i, shared: ownedSharedCount(g) };
+              }).sort(cmpOwned).map(function (r) { return r.g; });
+              var expanded = !!ownedExpanded[voter];
+              var shown = expanded ? ordered : ordered.slice(0, OWNED_COLLAPSED_N);
+              shown.forEach(function (g) {
+                var row = document.createElement("div");
+                row.className = "req-meta";
+                renderOwnedRow(row, voter, g, selectedName);
+                block.appendChild(row);
+              });
+              if (ordered.length > OWNED_COLLAPSED_N) {
+                var tog = document.createElement("button");
+                tog.type = "button";
+                tog.className = "btn-copy";
+                tog.textContent = expanded
+                  ? "Show fewer games"
+                  : "Show all " + ordered.length + " games";
+                tog.addEventListener("click", function () {
+                  ownedExpanded[voter] = !ownedExpanded[voter];
+                  renderOwned();
+                });
+                block.appendChild(tog);
+              }
+            }
+            container.appendChild(block);
+          });
+          empty.hidden = anyGames;
+          buildExistingPicker();
+          // Benjamin Job's list is passcode-gated (Ben, 29 Nov
+          // 2026): when he is picked but Manage is locked, his
+          // add controls hide and the "Unlock Manage" link shows
+          // instead. The name picker itself stays visible — it lives
+          // inside the add form, and he still needs it to pick
+          // another name. Other voters' forms are untouched. The
+          // server enforces the same rule, so this is display only.
+          var benLocked = benListLocked();
+          var ownedForm = document.getElementById("owned-form");
+          if (ownedForm) {
+            var nameInput = document.getElementById("owned-name");
+            if (nameInput && nameInput.parentElement) nameInput.parentElement.hidden = benLocked;
+            var linksBox = document.getElementById("owned-links");
+            if (linksBox && linksBox.parentElement) linksBox.parentElement.hidden = benLocked;
+            var submitBtn = ownedForm.querySelector("button[type=submit]");
+            if (submitBtn && submitBtn.parentElement) submitBtn.parentElement.hidden = benLocked;
+          }
+          var existingPicker = document.querySelector(".existing-picker");
+          if (existingPicker) existingPicker.hidden = benLocked;
+          var ownedSearchForm = document.getElementById("owned-search-form");
+          if (ownedSearchForm) ownedSearchForm.hidden = benLocked;
+          var ownedSearchResults = document.getElementById("owned-search-results");
+          if (ownedSearchResults) ownedSearchResults.hidden = benLocked;
+          var unlockHint = document.getElementById("owned-unlock-hint");
+          if (unlockHint) unlockHint.hidden = !benLocked;
+        }
+
+        /* ---------- Refreshing ownership counts ----------
+           (Ben, 29 Nov 2026): adding a game to your owned list
+           didn't visibly refresh the Suggested section's ownership
+           counts — the collapsed top 6 can look identical after an
+           add even when the counts changed underneath, and nothing
+           on the page said how fresh the counts were. Fixes:
+           - every owned-games change re-renders from the mutation
+             response AND reconciles with a fresh GET of /api/state,
+             so a concurrent write from another device can't leave
+             the counts stale;
+           - a manual ↻ Refresh button on both the Suggested and the
+             Games we own sections re-fetches and re-renders, with an
+             "Updated HH:MM" note next to it;
+           - the page also re-fetches on its own (background poll,
+             tab back in view, weekly refresh moment — see
+             backgroundStateRefresh), so changes made from another
+             device or tab show up without tapping Refresh.
+           Expand/collapse state is kept in module variables
+           (suggestedExpanded, suggestedOpen, ownedExpanded) that
+           applyState never resets, so a refresh never collapses an
+           expanded list or closes an open card. */
+        var lastOwnedRefreshAt = null;
+        var ownedRefreshTimer = null;
+        function stampSuggestionsFresh() {
+          lastOwnedRefreshAt = new Date();
+          var t = lastOwnedRefreshAt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false });
+          ["suggested-updated", "owned-updated"].forEach(function (id) {
+            var el = document.getElementById(id);
+            if (el) el.textContent = "Updated " + t;
+          });
+        }
+        function refreshOwnedFromServer() {
+          // Re-fetch the shared state and re-render from it — the
+          // authority if two devices wrote at once. Returns true on
+          // success, false when the fetch failed (the optimistic
+          // data from the mutation response stays in place).
+          return VRPoll.fetchState().then(function (s) {
+            applyState(s, false);
+            stampSuggestionsFresh();
+            return true;
+          }).catch(function () { return false; });
+        }
+        function scheduleOwnedRefresh() {
+          // Coalesce bursts (Steam import runs several rounds, each
+          // calling applyOwnedUpdate) into a single GET.
+          if (ownedRefreshTimer) return;
+          ownedRefreshTimer = setTimeout(function () {
+            ownedRefreshTimer = null;
+            refreshOwnedFromServer();
+          }, 300);
+        }
+
+        /* ---------- Background state refresh ----------
+           The Suggested list's owned-by counts and Recommended order
+           come from the shared state, which anyone can change — from
+           another device, another tab, or a Steam import running
+           elsewhere. Mutations made on THIS page already re-render
+           immediately (applyOwnedUpdate) and reconcile with a fresh
+           GET, but this page would otherwise never learn about
+           changes made somewhere else until the manual ↻ Refresh was
+           tapped (Ben, 29 Nov 2026 — adding Resonite to his owned
+           games left the list stale). So the page also re-fetches in
+           the background: once a minute while visible, whenever the
+           tab comes back into view, and when the weekly refresh
+           moment passes (see updateSuggestedCountdown). A re-fetch
+           that finds nothing changed leaves the page exactly as it
+           is — no re-render, no flicker, no toast; a changed one
+           re-renders from the fresh state and stamps the "Updated"
+           time, exactly like a manual refresh. Failures are silent:
+           the next round tries again. */
+        var backgroundPollTimer = null;
+        var lastStateFingerprint = null;
+        function sharedStateFingerprint(s) {
+          return JSON.stringify({
+            ownedGames: s.ownedGames || {},
+            voterNames: s.voterNames || [],
+            requests: s.requests || [],
+            games: (s.games || []).map(function (g) { return g.line || ""; }),
+            nextWeekDraft: (s.nextWeekDraft || []).map(function (g) { return g.line || ""; }),
+            steamLinks: s.steamLinks || {},
+            steamConfigured: !!s.steamConfigured,
+            canRequest: s.canRequest !== false,
+            benPicksOrder: s.benPicksOrder || [],
+            permissions: s.permissions || {}
+          });
+        }
+        function backgroundStateRefresh() {
+          if (document.hidden) return Promise.resolve(false);
+          return VRPoll.fetchState().then(function (s) {
+            if (sharedStateFingerprint(s) === lastStateFingerprint) return false;
+            applyState(s, false);
+            stampSuggestionsFresh();
+            return true;
+          }).catch(function () { return false; });
+        }
+        function startBackgroundStatePoll() {
+          if (backgroundPollTimer) return;
+          backgroundPollTimer = setInterval(function () {
+            backgroundStateRefresh();
+          }, 60000);
+          document.addEventListener("visibilitychange", function () {
+            if (!document.hidden) backgroundStateRefresh();
+          });
+        }
+        function bindRefreshButtons() {
+          ["suggested-refresh", "owned-refresh"].forEach(function (id) {
+            var b = document.getElementById(id);
+            if (!b) return;
+            b.addEventListener("click", function () {
+              b.disabled = true;
+              refreshOwnedFromServer().then(function (ok) {
+                b.disabled = false;
+                if (!ok) VRPoll.toast("Couldn't refresh — check your connection and try again");
+              });
+            });
+          });
+        }
+
+        /* ---------- Suggested-games refresh countdown ----------
+           The list is refreshed weekly by a scheduled job every
+           Sunday around 12:00 Europe/Paris (first run Sun 6 Dec
+           2026): the job researches new multiplayer VR games and
+           proposes changes for Ben to approve — nothing goes live
+           without him. Show a small live countdown to the next
+           one. The countdown itself needs no server data (the
+           schedule is fixed), but when the moment passes the page
+           re-fetches the shared state — see updateSuggestedCountdown
+           — so anything approved from the weekly review shows up
+           without a manual refresh. The Paris offset is derived via
+           Intl.DateTimeFormat so CET/CEST is handled correctly. */
+        var suggestedCountdownTimer = null;
+        var lastCountdownTargetMs = null;
+        function parisOffsetMs(at) {
+          // Offset of Europe/Paris from UTC at instant `at`, in ms.
+          var fmt = new Intl.DateTimeFormat("en-GB", {
+            timeZone: "Europe/Paris", hourCycle: "h23",
+            year: "numeric", month: "2-digit", day: "2-digit",
+            hour: "2-digit", minute: "2-digit", second: "2-digit"
+          });
+          var p = {};
+          fmt.formatToParts(at).forEach(function (x) { p[x.type] = x.value; });
+          var asUTC = Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute, +p.second);
+          return asUTC - at.getTime();
+        }
+        function parisParts(at) {
+          var fmt = new Intl.DateTimeFormat("en-GB", {
+            timeZone: "Europe/Paris", weekday: "short",
+            year: "numeric", month: "2-digit", day: "2-digit",
+            hour: "2-digit", minute: "2-digit", hourCycle: "h23"
+          });
+          var p = {};
+          fmt.formatToParts(at).forEach(function (x) { p[x.type] = x.value; });
+          return p;
+        }
+        function nextSuggestedRefresh(now) {
+          // Next Sunday 12:00 Europe/Paris after `now` (today if
+          // it is Sunday and still before noon in Paris).
+          var p = parisParts(now);
+          var wd = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 }[p.weekday];
+          var daysAhead = (7 - wd) % 7;
+          if (daysAhead === 0 && +p.hour >= 12) daysAhead = 7;
+          // Wall-clock target in Paris, then convert to an instant.
+          var wall = Date.UTC(+p.year, +p.month - 1, +p.day + daysAhead, 12, 0, 0);
+          var target = new Date(wall - parisOffsetMs(new Date(wall)));
+          // One refinement pass: the offset at the guess can differ
+          // if a DST change falls between now and the target.
+          target = new Date(wall - parisOffsetMs(target));
+          return target;
+        }
+        function updateSuggestedCountdown() {
+          var target = nextSuggestedRefresh(new Date());
+          if (lastCountdownTargetMs !== null && target.getTime() !== lastCountdownTargetMs) {
+            // The Sunday ~12:00 weekly refresh moment just passed —
+            // re-fetch fresh state so the list re-renders with
+            // anything that changed (e.g. additions approved from the
+            // weekly review). Before this, the countdown only ever
+            // rewrote its own text and never touched the data.
+            backgroundStateRefresh();
+          }
+          lastCountdownTargetMs = target.getTime();
+          var el = document.getElementById("suggested-countdown");
+          if (!el) return;
+          var ms = target - new Date();
+          if (ms < 0) ms = 0;
+          var totalMin = Math.floor(ms / 60000);
+          var d = Math.floor(totalMin / 1440);
+          var h = Math.floor((totalMin % 1440) / 60);
+          var m = totalMin % 60;
+          var parts = [];
+          if (d > 0) parts.push(d + "d");
+          if (h > 0 || d > 0) parts.push(h + "h");
+          parts.push(m + "m");
+          el.textContent = "⏱ Next refresh in " + parts.join(" ") + " — Sunday ~12:00";
+        }
+        function startSuggestedCountdown() {
+          updateSuggestedCountdown();
+          updateDataCheckCountdown();
+          if (suggestedCountdownTimer) return;
+          suggestedCountdownTimer = setInterval(function () {
+            updateSuggestedCountdown();
+            updateDataCheckCountdown();
+          }, 30000);
+        }
+
+        /* ---------- Suggested-games data-check countdown ----------
+           Separate from the Sunday list refresh above: the suggested
+           games' *data* is re-checked by scheduled jobs on Wednesdays
+           and Sundays around 12:00 Europe/Paris (midweek data check
+           + the Sunday refresh job). Those runs only re-verify the
+           stored info — ratings, player counts, release dates,
+           cross-play status, links, whether a game still exists —
+           and propose corrections for Ben to approve. They NEVER
+           change the list of suggested games itself, so this line
+           must say so plainly and never read as a list refresh.
+           No re-fetch when the moment passes: nothing goes live
+           from a data check without Ben approving it first. */
+        function nextDataCheck(now) {
+          // Next Wednesday or Sunday 12:00 Europe/Paris after `now`
+          // (today if it is Wed/Sun and still before noon in Paris).
+          var p = parisParts(now);
+          var wd = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 }[p.weekday];
+          var daysAhead = null;
+          [3, 0].forEach(function (targetWd) {
+            var d = (targetWd - wd + 7) % 7;
+            if (d === 0 && +p.hour >= 12) d = 7;
+            if (daysAhead === null || d < daysAhead) daysAhead = d;
+          });
+          var wall = Date.UTC(+p.year, +p.month - 1, +p.day + daysAhead, 12, 0, 0);
+          var target = new Date(wall - parisOffsetMs(new Date(wall)));
+          // One refinement pass: the offset at the guess can differ
+          // if a DST change falls between now and the target.
+          target = new Date(wall - parisOffsetMs(target));
+          return target;
+        }
+        function updateDataCheckCountdown() {
+          var target = nextDataCheck(new Date());
+          var el = document.getElementById("suggested-datacheck-countdown");
+          if (!el) return;
+          var ms = target - new Date();
+          if (ms < 0) ms = 0;
+          var totalMin = Math.floor(ms / 60000);
+          var d = Math.floor(totalMin / 1440);
+          var h = Math.floor((totalMin % 1440) / 60);
+          var m = totalMin % 60;
+          var parts = [];
+          if (d > 0) parts.push(d + "d");
+          if (h > 0 || d > 0) parts.push(h + "h");
+          parts.push(m + "m");
+          var dayName = { Wed: "Wednesday", Sun: "Sunday" }[parisParts(target).weekday] || parisParts(target).weekday;
+          el.textContent = "⏱ Game info next re-checked in " + parts.join(" ") + " — " + dayName + " ~12:00 · ratings, player counts & details only — the list itself doesn't change";
+        }
+
+        function applyOwnedUpdate(data) {
+          ownedGames = data.ownedGames || {};
+          if (Array.isArray(data.voterNames)) voterNames = data.voterNames;
+          if (data.links) steamLinks = data.links;
+          buildOwnedVoterField();
+          buildRequestByField();
+          renderOwned();
+          renderSteam();
+          renderSuggestions(lastPollLines);
+          // The counts above come from the mutation response (fresh
+          // server data), so stamp them, then reconcile with a
+          // fresh GET in case another device wrote at the same time.
+          stampSuggestionsFresh();
+          scheduleOwnedRefresh();
+        }
+
+        /* ---------- Steam linking ----------
+           Sign-in is Steam OpenID (login happens on Steam's site, no
+           password here) or a typed SteamID / profile name. Either way
+           the server checks the profile is public and imports the
+           library. Until Ben adds the site-wide Steam API key the
+           server answers steam-not-configured and this shows the
+           setup message instead of the buttons. */
+        function renderSteam() {
+          var status = document.getElementById("steam-status");
+          var linked = document.getElementById("steam-linked");
+          var actions = document.getElementById("steam-linked-actions");
+          var form = document.getElementById("steam-form");
+          if (!status || !linked || !actions || !form) return;
+          var voter = currentOwnedVoter();
+          var link = voter && steamLinks[voter] ? steamLinks[voter] : null;
+          if (!steamConfigured) {
+            status.hidden = false;
+            status.textContent = "Steam import isn’t set up yet — Ben needs to add the site’s free Steam API key first (Vercel env var STEAM_API_KEY). Until then, add games via search or by typing the name above.";
+            linked.hidden = true;
+            actions.hidden = true;
+            form.hidden = false;
+          } else if (link) {
+            status.hidden = true;
+            linked.hidden = false;
+            linked.textContent = "🔗 " + voter + " is linked to Steam as " + (link.personaName || link.steamid64) + (link.source === "openid" ? " (signed in with Steam)" : " (Steam ID entered)") + ".";
+            actions.hidden = false;
+            form.hidden = true;
+          } else {
+            status.hidden = true;
+            linked.hidden = true;
+            actions.hidden = true;
+            form.hidden = false;
+          }
+          // Benjamin Job's list is passcode-gated (Ben, 29 Nov 2026):
+          // importing or (re-)linking writes into his owned games, so
+          // both hide while Manage is locked. Unlink stays available
+          // — it only removes the link, never a game. (The OpenID
+          // sign-in button lives in the link form, so it hides with
+          // it; signing in on Steam's own site is unchanged.)
+          if (benListLocked()) {
+            var importBtn = document.getElementById("steam-import-btn");
+            if (importBtn) importBtn.hidden = true;
+            form.hidden = true;
+          }
+        }
+        function steamResult(text) {
+          var el = document.getElementById("steam-result");
+          if (!el) return;
+          el.hidden = !text;
+          el.textContent = text || "";
+        }
+        function steamImportSummary(data) {
+          // VR-only summary: how many VR games came in, how many
+          // non-VR were left out, and how many were purged.
+          var parts = [];
+          parts.push(data.imported + " new VR game" + (data.imported === 1 ? "" : "s") + " imported");
+          if (data.vrTotal != null) parts.push(data.vrTotal + " VR in your library");
+          if (data.nonVrCount) parts.push(data.nonVrCount + " non-VR left out");
+          if (data.unknownCount) parts.push(data.unknownCount + " couldn't be checked yet");
+          if (data.removedNonVr) parts.push(data.removedNonVr + " old non-VR game" + (data.removedNonVr === 1 ? "" : "s") + " removed");
+          if (data.alreadyHad) parts.push(data.alreadyHad + " already listed");
+          return parts.join(" · ") + ".";
+        }
+        // Steam's VR check runs in rounds (a 200+ game library can't
+        // be checked in one serverless call), so keep importing until
+        // the server says the check is complete — or a round adds
+        // nothing new and reports complete. Shows progress as it goes.
+        function continueSteamImport(voter, btn) {
+          var rounds = 0;
+          function oneRound() {
+            rounds++;
+            return VRPoll.steamImport(voter).then(function (data) {
+              applyOwnedUpdate(data);
+              if (data.vrCheckComplete !== false || rounds >= 6) {
+                steamResult("Refreshed ✓ " + steamImportSummary(data));
+                return data;
+              }
+              steamResult("Importing from Steam… checked " + (data.vrCheckedCount || 0) + " of " + (data.gameCount || 0) + " games — still going…");
+              return oneRound();
+            });
+          }
+          return oneRound();
+        }
+        function steamErrorText(err) {
+          var code = err && err.message ? err.message : "";
+          if (code === "steam-not-configured") return "Steam import isn’t set up yet — the site’s free Steam API key hasn’t been added.";
+          if (code === "profile-private") return "That Steam profile’s Game details aren’t public — set them to Public in Steam (Profile → Edit Profile → Privacy Settings → Game details: Public) and try again.";
+          if (code === "not-found") return "Couldn’t find that Steam profile — check the SteamID or profile name and try again.";
+          if (code === "bad-steam-input") return "That doesn’t look like a SteamID or profile name — try a 17-digit SteamID or your profile name.";
+          if (code === "not-linked") return "That voter hasn’t linked Steam yet.";
+          if (code === "not-yours") return "That Steam link belongs to another device — only the device that linked it (or the admin) can change it.";
+          if (code === "bad-state" || code === "not-valid") return "The Steam sign-in didn’t verify — try signing in again.";
+          return "Steam linking didn’t work — check your connection and try again.";
+        }
+        document.getElementById("steam-form").addEventListener("submit", function (e) {
+          e.preventDefault();
+          var voter = currentOwnedVoter();
+          if (!voter) { VRPoll.toast("Pick your name first"); return; }
+          if (benListLocked()) { VRPoll.toast("Unlock Manage to change Benjamin Job's games"); return; }
+          var input = document.getElementById("steam-input").value.trim();
+          if (!input) { VRPoll.toast("Enter a SteamID or profile name first"); return; }
+          var btn = document.getElementById("steam-link-btn");
+          btn.disabled = true;
+          steamResult("Linking to Steam…");
+          VRPoll.steamLinkManual(voter, input).then(function (data) {
+            applyOwnedUpdate(data);
+            if (data.vrCheckComplete === false) {
+              steamResult("Linked ✓ " + steamImportSummary(data) + " Checking the rest of your library…");
+              return continueSteamImport(voter, btn).then(function () {
+                btn.disabled = false;
+                VRPoll.toast("Steam linked ✓");
+              });
+            }
+            btn.disabled = false;
+            steamResult("Linked ✓ " + steamImportSummary(data));
+            VRPoll.toast("Steam linked ✓");
+          }).catch(function (err) {
+            btn.disabled = false;
+            steamResult(steamErrorText(err));
+          });
+        });
+        document.getElementById("steam-login-btn").addEventListener("click", function () {
+          var voter = currentOwnedVoter();
+          if (!voter) { VRPoll.toast("Pick your name first"); return; }
+          VRPoll.steamLogin(voter);
+        });
+        document.getElementById("steam-import-btn").addEventListener("click", function () {
+          var voter = currentOwnedVoter();
+          if (!voter) { VRPoll.toast("Pick your name first"); return; }
+          if (benListLocked()) { VRPoll.toast("Unlock Manage to change Benjamin Job's games"); return; }
+          var btn = this;
+          btn.disabled = true;
+          steamResult("Importing from Steam…");
+          continueSteamImport(voter, btn).then(function () {
+            btn.disabled = false;
+          }).catch(function (err) {
+            btn.disabled = false;
+            steamResult(steamErrorText(err));
+          });
+        });
+        document.getElementById("steam-unlink-btn").addEventListener("click", function () {
+          var voter = currentOwnedVoter();
+          if (!voter) { VRPoll.toast("Pick your name first"); return; }
+          var btn = this;
+          btn.disabled = true;
+          VRPoll.steamUnlink(voter).then(function (data) {
+            btn.disabled = false;
+            steamLinks = data.links || {};
+            renderOwned();
+            renderSteam();
+            steamResult("Steam unlinked — your listed games stay on the list.");
+          }).catch(function (err) {
+            btn.disabled = false;
+            steamResult(steamErrorText(err));
+          });
+        });
+        // OpenID callback lands back here: ?steam=linked / ?steam=error.
+        (function () {
+          var q = new URLSearchParams(window.location.search);
+          if (!q.get("steam")) return;
+          var voter = q.get("voter") || "";
+          if (q.get("steam") === "linked") {
+            steamResult("Steam linked ✓ Importing your VR games — checking the rest of your library…");
+            // The callback import is one round only; finish the rest
+            // here so the full VR library lands without another tap.
+            if (voter) {
+              var sel0 = document.getElementById("owned-voter");
+              if (sel0 && voterNames.indexOf(voter) !== -1) { sel0.value = voter; ownedVoter = voter; }
+              continueSteamImport(voter, null).catch(function () {});
+            }
+          }
+          else steamResult(steamErrorText({ message: q.get("reason") || "" }));
+          if (voter) {
+            var sel = document.getElementById("owned-voter");
+            if (sel && voterNames.indexOf(voter) !== -1) { sel.value = voter; ownedVoter = voter; }
+          }
+          window.history.replaceState({}, "", window.location.pathname);
+        })();
+
+        // Store links: several inputs, one game. "+ Add another link"
+        // adds a row (up to 4 per form); gathering drops the blanks.
+        // Every row has a ✕ remove button (Ben, 29 Nov 2026): an
+        // auto-filled link — e.g. the Steam link filled in from a
+        // search result — can be removed and replaced with a Meta
+        // link instead. Removing a row only removes that link; it
+        // never touches the platform tickboxes.
+        function collectLinkInputs(containerId, inputClass) {
+          var out = [];
+          document.querySelectorAll("#" + containerId + " ." + inputClass).forEach(function (el) {
+            var v = (el.value || "").trim();
+            if (v) out.push(v);
+          });
+          return out;
+        }
+        function addLinkInput(containerId, inputClass, placeholder, focus) {
+          var wrap = document.getElementById(containerId);
+          if (!wrap) return;
+          if (wrap.querySelectorAll("." + inputClass).length >= 4) { VRPoll.toast("That's enough links for one game"); return; }
+          var row = document.createElement("div");
+          row.className = "link-row";
+          var inp = document.createElement("input");
+          inp.type = "url";
+          inp.className = inputClass;
+          inp.maxLength = 500;
+          inp.placeholder = placeholder;
+          row.appendChild(inp);
+          var del = document.createElement("button");
+          del.type = "button";
+          del.className = "btn-remove link-row-remove";
+          del.textContent = "✕";
+          del.setAttribute("aria-label", "Remove this link");
+          row.appendChild(del);
+          wrap.appendChild(row);
+          if (focus !== false) inp.focus();
+        }
+        function resetLinkInputs(containerId, inputClass) {
+          var wrap = document.getElementById(containerId);
+          if (!wrap) return;
+          wrap.querySelectorAll(".link-row").forEach(function (row, i) { if (i > 0) row.remove(); });
+          var first = wrap.querySelector("." + inputClass);
+          if (first) first.value = "";
+          else addLinkInput(containerId, inputClass, "Store link", false);
+        }
+        // Delegated ✕ handling for link rows (static first row and
+        // rows added later share it).
+        ["owned-links", "req-links"].forEach(function (id) {
+          var wrap = document.getElementById(id);
+          if (wrap) wrap.addEventListener("click", function (e) {
+            if (e.target && e.target.classList && e.target.classList.contains("link-row-remove")) {
+              var row = e.target.closest(".link-row");
+              if (row) row.remove();
+            }
+          });
+        });
+        document.getElementById("owned-add-link").addEventListener("click", function () {
+          addLinkInput("owned-links", "owned-link", "Another store link, e.g. https://www.meta.com/…");
+        });
+        document.getElementById("req-add-link").addEventListener("click", function () {
+          addLinkInput("req-links", "req-link", "Another store link, e.g. https://store.steampowered.com/…");
+        });
+
+        /* Auto-populate for the owned-games form (Ben, 29 Nov 2026).
+           Two directions, deliberately different:
+           - Paste a store link (Meta or Steam) -> the game name
+             auto-fills from the store itself (/api/resolve), but
+             only when the name box is empty or still holds a name
+             this filled in — a name you typed is never overwritten.
+           - Type a game name -> the Steam link is NEVER auto-filled.
+             If Steam lists a match, it shows as a suggestion with an
+             "Add Steam link" button: tap it to add the link, leave
+             it out if you don't own the game on Steam. */
+        var ownedNameEl = document.getElementById("owned-name");
+        var ownedStatusEl = document.getElementById("owned-autofill-status");
+        var ownedSuggestEl = document.getElementById("owned-steam-suggest");
+        var ownedNameAutoFilled = false;
+        var ownedResolveSeq = 0;
+        var ownedSuggestTimer = null;
+        var ownedSuggestSeq = 0;
+        function ownedSetStatus(text) {
+          if (!ownedStatusEl) return;
+          if (text) { ownedStatusEl.textContent = text; ownedStatusEl.hidden = false; }
+          else ownedStatusEl.hidden = true;
+        }
+        function ownedLinkValues() { return collectLinkInputs("owned-links", "owned-link"); }
+        function ownedHasLink(url) {
+          return ownedLinkValues().some(function (u) { return u === url; });
+        }
+        function ownedAddLinkValue(url) {
+          var inputs = document.querySelectorAll("#owned-links .owned-link");
+          for (var i = 0; i < inputs.length; i++) {
+            if (!(inputs[i].value || "").trim()) { inputs[i].value = url; return true; }
+          }
+          if (inputs.length >= 4) return false;
+          addLinkInput("owned-links", "owned-link", "Another store link, e.g. https://www.meta.com/…");
+          var fresh = document.querySelectorAll("#owned-links .owned-link");
+          fresh[fresh.length - 1].value = url;
+          return true;
+        }
+        /* Staging a game from a search result (Ben, 29 Nov 2026):
+           tapping "Add this game for me" with no name picked no longer
+           just says "pick your name first" and leaves you to scroll
+           back and tap Add again. Instead the game is staged in the
+           owned-games form — name + store link pre-filled — and the
+           page jumps to the name picker there, so you pick your name
+           and tap "Add to my games" in the same place, no scrolling
+           back. Nothing is added until that Add is tapped: the staged
+           game lives only in the form fields, so clearing the form
+           clears it, and the normal submit path (VR gate / merge)
+           still applies. */
+        var ownedStagedName = null;
+        function stageOwnedGame(name, url) {
+          resetLinkInputs("owned-links", "owned-link");
+          ownedNameEl.value = name;
+          ownedNameAutoFilled = true;
+          ownedStagedName = name;
+          ownedSuggestEl.innerHTML = "";
+          if (url) ownedAddLinkValue(url);
+          ownedSetStatus("“" + name + "” is ready in this form — pick your name, then tap Add to my games");
+          var form = document.getElementById("owned-form");
+          if (form) {
+            form.classList.add("picker-flash");
+            setTimeout(function () { form.classList.remove("picker-flash"); }, 2000);
+          }
+          var picker = document.getElementById("owned-name-picker");
+          if (picker) picker.scrollIntoView({ behavior: "smooth", block: "start" });
+          setTimeout(function () {
+            var sel = document.getElementById("owned-voter");
+            if (sel) sel.focus({ preventScroll: true });
+          }, 600);
+        }
+        // A pasted/typed store link: resolve it to the real game name.
+        document.getElementById("owned-links").addEventListener("change", function (e) {
+          var url = (e.target && e.target.value || "").trim();
+          if (!url || !/^https?:\/\//i.test(url)) return;
+          if (!/steampowered\.com|meta\.com|oculus\.com/i.test(url)) return;
+          var seq = ++ownedResolveSeq;
+          VRPoll.resolveStoreLink(url).then(function (data) {
+            if (seq !== ownedResolveSeq) return; // a newer paste won
+            if (!data || !data.found || !data.name) {
+              if (!ownedNameEl.value.trim()) ownedSetStatus("Couldn't read the game name from that link — type it in");
+              return;
+            }
+            // Only fill an empty name, or one this filled in before.
+            if (ownedNameEl.value.trim() && !ownedNameAutoFilled) return;
+            ownedNameEl.value = data.name;
+            ownedNameAutoFilled = true;
+            ownedSetStatus("Name filled in from the " + (data.store === "meta" ? "Meta" : "Steam") + " store ✓ — check it and change it if it's wrong");
+          }).catch(function () {
+            if (!ownedNameEl.value.trim()) ownedSetStatus("Couldn't read the game name from that link — type it in");
+          });
+        });
+        // A typed game name: suggest its Steam link, never auto-add it.
+        function renderSteamSuggest(results) {
+          ownedSuggestEl.innerHTML = "";
+          (results || []).slice(0, 3).forEach(function (r) {
+            if (!r.url || ownedHasLink(r.url)) return;
+            var row = document.createElement("div");
+            row.className = "store-result";
+            var body = document.createElement("div");
+            body.className = "store-body";
+            var name = document.createElement("strong");
+            name.textContent = "On Steam: " + r.name;
+            body.appendChild(name);
+            // Rating line (Ben, 29 Nov 2026): live from /api/search
+            // when Steam answered, otherwise the shared ratings data
+            // (or a live lookup) — the same line as the suggested cards.
+            if (typeof r.steamScore === "number") {
+              var rt2 = document.createElement("span");
+              rt2.className = "game-rating";
+              rt2.textContent = "⭐ " + r.steamScore + "% positive on Steam" + (r.steamReviews ? " · " + fmtNum(r.steamReviews) + " reviews" : "") + (r.released ? " · Released " + String(r.released).slice(0, 4) : "");
+              body.appendChild(rt2);
+            } else if (window.GameRatings) {
+              GameRatings.fill(body, r.name, [r.url]);
+            }
+            var links = document.createElement("div");
+            links.className = "store-links";
+            var addBtn = document.createElement("button");
+            addBtn.type = "button";
+            addBtn.className = "btn-copy";
+            addBtn.textContent = "Add Steam link";
+            addBtn.addEventListener("click", function () {
+              if (ownedHasLink(r.url)) { VRPoll.toast("That Steam link is already in the form"); return; }
+              if (!ownedAddLinkValue(r.url)) { VRPoll.toast("That's enough links for one game"); return; }
+              ownedSuggestEl.innerHTML = "";
+              VRPoll.toast("Steam link added — take it out if you don't own it on Steam");
+            });
+            links.appendChild(addBtn);
+            body.appendChild(links);
+            row.appendChild(body);
+            ownedSuggestEl.appendChild(row);
+          });
+        }
+        ownedNameEl.addEventListener("input", function () {
+          // A name typed by hand is the voter's own — stop treating
+          // it as auto-filled, so a later paste won't overwrite it.
+          // It also stops being the staged game from a search result.
+          ownedNameAutoFilled = false;
+          if (ownedStagedName) { ownedStagedName = null; ownedSetStatus(""); }
+          if (ownedSuggestTimer) clearTimeout(ownedSuggestTimer);
+          var q = ownedNameEl.value.trim();
+          if (q.length < 3) { ownedSuggestEl.innerHTML = ""; return; }
+          ownedSuggestTimer = setTimeout(function () {
+            var seq = ++ownedSuggestSeq;
+            VRPoll.searchStores(q).then(function (data) {
+              if (seq !== ownedSuggestSeq) return;
+              if (!data || data.steamError || !(data.steam || []).length) { ownedSuggestEl.innerHTML = ""; return; }
+              renderSteamSuggest(data.steam);
+            }).catch(function () { ownedSuggestEl.innerHTML = ""; });
+          }, 600);
+        });
+
+        document.getElementById("owned-form").addEventListener("submit", function (e) {
+          e.preventDefault();
+          if (!online) { VRPoll.toast("Can't add a game right now — the shared list is unreachable"); return; }
+          var voter = currentOwnedVoter();
+          if (!voter) { VRPoll.toast("Pick your name first"); return; }
+          // Benjamin Job's list is passcode-gated (Ben, 29 Nov 2026):
+          // the form hides when locked, but a stale submit must not
+          // slip through either — the server refuses it too.
+          if (benListLocked()) { VRPoll.toast("Unlock Manage to change Benjamin Job's games"); return; }
+          var name = document.getElementById("owned-name").value.trim();
+          if (!name) { VRPoll.toast("Give the game a name first"); return; }
+          var links = collectLinkInputs("owned-links", "owned-link");
+          // Adding a game already on your list merges the new link(s)
+          // into it instead of erroring — say so in the toast.
+          var alreadyOwned = ((ownedGames || {})[voter] || []).some(function (g) {
+            return String(g.name || "").toLowerCase() === name.toLowerCase();
+          });
+          var btn = this.querySelector("button[type=submit]");
+          btn.disabled = true;
+          VRPoll.submitOwnedGame(voter, name, links).then(function (data) {
+            btn.disabled = false;
+            applyOwnedUpdate(data);
+            document.getElementById("owned-name").value = "";
+            ownedNameAutoFilled = false;
+            ownedStagedName = null;
+            ownedSetStatus("");
+            ownedSuggestEl.innerHTML = "";
+            resetLinkInputs("owned-links", "owned-link");
+            VRPoll.toast(alreadyOwned ? "Link added to your game ✓" : "Added to your games ✓");
+          }).catch(function (err) {
+            btn.disabled = false;
+            var code = err && err.message ? err.message : "";
+            if (code === "not-vr") VRPoll.toast("That's not a VR game on Steam — only VR games go in this list");
+            else if (code === "vr-unknown") VRPoll.toast("Couldn't confirm that's a VR game — add it via Steam search, or paste its Steam / Meta store link");
+            else VRPoll.toast(code === "bad-game" ? "Check the game name / link and try again" : "Couldn't add it — try again");
+          });
+        });
+
+        /* Search-to-add: same Steam / Meta search as above, but each
+           Steam result gets an "Add to my games" button that adds it
+           to the selected voter's list with its real store link. Meta
+           can't be listed, so the Meta search link stays as a way to
+           find the game, then paste its store link into the form. */
+        var ownedSearchForm = document.getElementById("owned-search-form");
+        var ownedSearchInput = document.getElementById("owned-search-input");
+        var ownedSearchStatus = document.getElementById("owned-search-status");
+        var ownedSearchResults = document.getElementById("owned-search-results");
+
+        function renderOwnedSearch(data) {
+          ownedSearchResults.innerHTML = "";
+          var q = data.query || "";
+          if (data.steamError) {
+            ownedSearchStatus.hidden = false;
+            ownedSearchStatus.textContent = data.steamError;
+          } else if (!data.steam.length) {
+            ownedSearchStatus.hidden = false;
+            ownedSearchStatus.textContent = "No Steam results for “" + q + "”.";
+          } else {
+            ownedSearchStatus.hidden = true;
+          }
+          data.steam.forEach(function (r) {
+            var card = document.createElement("div");
+            card.className = "store-result";
+            if (r.image) {
+              var link = document.createElement("a");
+              link.className = "store-cover-link";
+              link.href = r.url;
+              link.target = "_blank";
+              link.rel = "noopener";
+              link.title = "Open the store page for " + r.name;
+              VRPoll.bindStoreLink(link, r.url);
+              var img = document.createElement("img");
+              img.className = "store-cover";
+              img.src = r.image;
+              img.alt = r.name + " cover art";
+              img.loading = "lazy";
+              img.addEventListener("error", function () { link.remove(); });
+              link.appendChild(img);
+              card.appendChild(link);
+            }
+            var body = document.createElement("div");
+            body.className = "store-body";
+            var name = document.createElement("strong");
+            name.textContent = r.name;
+            body.appendChild(name);
+            if (r.price) {
+              var price = document.createElement("span");
+              price.className = "store-price";
+              price.textContent = " · " + r.price;
+              body.appendChild(price);
+            }
+            // Rating line (Ben, 29 Nov 2026): live from /api/search
+            // when Steam answered, otherwise the shared ratings data
+            // (or a live lookup) — the same line as the suggested cards.
+            if (typeof r.steamScore === "number") {
+              var rt3 = document.createElement("span");
+              rt3.className = "game-rating";
+              rt3.textContent = "⭐ " + r.steamScore + "% positive on Steam" + (r.steamReviews ? " · " + fmtNum(r.steamReviews) + " reviews" : "") + (r.released ? " · Released " + String(r.released).slice(0, 4) : "");
+              body.appendChild(rt3);
+            } else if (window.GameRatings) {
+              GameRatings.fill(body, r.name, [r.url]);
+            }
+            var links = document.createElement("div");
+            links.className = "store-links";
+            var addBtn = document.createElement("button");
+            addBtn.type = "button";
+            addBtn.className = "btn-copy";
+            addBtn.textContent = "Add to my games";
+            addBtn.addEventListener("click", function () {
+              var voter = currentOwnedVoter();
+              // Benjamin Job's list is passcode-gated (Ben, 29 Nov
+              // 2026): refuse the tap here too, not just in the
+              // owned-games form below.
+              if (benListLocked()) { VRPoll.toast("Unlock Manage to change Benjamin Job's games"); return; }
+              if (!voter) {
+                // No name picked yet (Ben, 29 Nov 2026): stage the
+                // game in the owned-games form above — name + store
+                // link pre-filled — and jump to the name picker
+                // there, so you pick your name and tap Add to my
+                // games in the same place instead of scrolling back.
+                stageOwnedGame(r.name, r.url);
+                VRPoll.toast("“" + r.name + "” is ready in the form above — pick your name and tap Add to my games");
+                return;
+              }
+              addBtn.disabled = true;
+              VRPoll.submitOwnedGame(voter, r.name, r.url).then(function (d) {
+                applyOwnedUpdate(d);
+                VRPoll.toast("Added to your games ✓");
+              }).catch(function (err) {
+                addBtn.disabled = false;
+                var code = err && err.message ? err.message : "";
+                if (code === "not-vr") VRPoll.toast("That's not a VR game — only VR games go in this list");
+                else if (code === "vr-unknown") VRPoll.toast("Couldn't confirm that's a VR game — try again");
+                else VRPoll.toast("Couldn't add it — try again");
+              });
+            });
+            links.appendChild(addBtn);
+            body.appendChild(links);
+            card.appendChild(body);
+            ownedSearchResults.appendChild(card);
+          });
+          var metaNote = document.createElement("div");
+          metaNote.className = "store-result meta-note";
+          var metaText = document.createElement("p");
+          metaText.textContent = "Meta Horizon: " + (data.meta.note || "search on Meta Horizon.");
+          metaNote.appendChild(metaText);
+          var metaLink = document.createElement("a");
+          metaLink.href = data.meta.searchUrl;
+          metaLink.target = "_blank";
+          metaLink.rel = "noopener";
+          metaLink.textContent = "Search “" + q + "” on Meta Horizon ↗";
+          metaNote.appendChild(metaLink);
+          ownedSearchResults.appendChild(metaNote);
+        }
+
+        ownedSearchForm.addEventListener("submit", function (e) {
+          e.preventDefault();
+          var q = ownedSearchInput.value.trim();
+          if (!q) return;
+          var btn = document.getElementById("owned-search-btn");
+          btn.disabled = true;
+          ownedSearchStatus.hidden = false;
+          ownedSearchStatus.textContent = "Searching Steam…";
+          ownedSearchResults.innerHTML = "";
+          VRPoll.searchStores(q).then(function (data) {
+            btn.disabled = false;
+            renderOwnedSearch(data);
+          }).catch(function () {
+            btn.disabled = false;
+            ownedSearchStatus.hidden = false;
+            ownedSearchStatus.textContent = "Search didn't work — check your connection and try again.";
+          });
+        });
+
+        /* ---------- Suggested multiplayer VR games ----------
+           Hand-picked by the group, each one verified before listing:
+           real multiplayer VR game, Steam categories checked
+           (Multi-player / Co-op / Online Co-op), and every store link
+           below was checked live — Steam via its public API, Meta
+           Quest by fetching the store page and checking its title.
+           Two Meta links that looked right turned out to be dead or
+           wrong on checking (an old "Among Us VR" listing, renamed to
+           "Among Us 3D", and a mistyped Demeo id from a third-party
+           list) and were replaced with the verified ones. Only links
+           actually found are shown — nothing is guessed. If a game is
+           already in this week's poll, it says so instead of offering
+           a Request button.
+           Expanded 29 Nov 2026 from 6 to 13 titles, from top VR
+           multiplayer lists (Reality Atlas top 10, VRDB). That list
+           itself proved unreliable for Meta ids, so every new Meta id
+           was cross-checked against a second source: Breachers is
+           5740397619319389 (meta.com + VRDB), NOT 4714022115284020;
+           Eleven Table Tennis is 1995434190525828 (VRDB page), NOT
+           1995434004065477; Gorilla Tag 4979055762136823, Population:
+           One 2564158073609422 and Pavlov Shack 2443267419018232 were
+           each corroborated by VRDB / Wikidata / oculus.com links.
+           Contractors added 29 Nov 2026 as no. 14 (Ben asked why it
+           wasn't there when Pavlov is): Steam app 963930, categories
+           "VR Only" + "Cross-Platform Multiplayer" verified via
+           Steam's own appdetails, and the Meta Quest link
+           meta.com/experiences/contractors/2436897736439055 was
+           verified live (HTTP 200, title "Contractors on Meta
+           Quest") and corroborated by two independent sources
+           (AltLab and 5thScape both list the same id) — Quest and
+           Steam play together in the same lobbies, unlike Pavlov.
+           Resonite added 29 Nov 2026 as no. 15 (Ben: "definitely"):
+           Steam app 2519830, free, categories Multi-player / Co-op /
+           Online Co-op / Cross-Platform Multiplayer / VR Supported
+           verified via Steam's own appdetails. Steam / PC VR only —
+           no native Meta Quest store version exists, so no Meta link
+           is shown and none is invented.
+           Rec Room was deliberately left OUT — it shut down on
+           1 June 2026 and was removed from the stores on 2 June.
+           Population: One has no Steam link: new Steam sales were
+           paused in Dec 2025, so Quest is the way in. Arizona
+           Sunshine 2 was considered but left out — its store ids
+           were not verified in time. */
+        /* Steam review scores (% positive + review counts) and release
+           dates were checked live on the Steam store pages on 29 Nov
+           2026 and stored on each entry, so the "Top rated" and
+           "Most recently released" sorts use real data. Population:
+           One has no Steam page (Meta-only) — its rating is from
+           the live Meta Quest store page (4.3, 16,639 ratings) and
+           its release date is 22 Oct 2020. */
+        var SUGGESTIONS = [
+          {
+            name: "Dungeons of Eternity", emoji: "🏰",
+            tag: "Co-op dungeon crawler · up to 4 players",
+            blurb: "Procedurally generated dungeons, swords, bows and magic — the classic Sunday run, best with a full party of four.",
+            pollKeys: ["dungeons of eternity"], pollExclude: [],
+            steamScore: 90, steamReviews: 989, released: "2025-09-11", maxPlayers: 4,
+            links: [
+              { label: "Steam", url: "https://store.steampowered.com/app/3189340/Dungeons_of_Eternity/" },
+              { label: "Meta Quest", url: "https://www.meta.com/experiences/6341779295861881/" }
+            ]
+          },
+          {
+            name: "Demeo x Dungeons & Dragons: Battlemarked", emoji: "⚔️",
+            tag: "Co-op tactical RPG · up to 4 players",
+            blurb: "Tabletop tactics with a D&D flavour — move heroes round the board, plan the turn, roll the dice.",
+            pollKeys: ["battlemarked"], pollExclude: [],
+            steamScore: 82, steamReviews: 1386, released: "2025-11-20", maxPlayers: 4,
+            links: [
+              { label: "Steam", url: "https://store.steampowered.com/app/3124340/Demeo_x_Dungeons_Dragons_Battlemarked/" },
+              { label: "Meta Quest", url: "https://www.meta.com/en-gb/experiences/demeo-x-dungeons-dragons-battlemarked/7239148276178939/" },
+              { label: "PlayStation", url: "https://store.playstation.com/en-gb/concept/10014283" }
+            ]
+          },
+          {
+            name: "Walkabout Mini Golf", emoji: "⛳",
+            tag: "Mini golf · up to 8 players",
+            blurb: "Beautiful mini-golf courses with realistic physics — easy to pick up, and a full group of eight can play a round together.",
+            pollKeys: ["walkabout"], pollExclude: [],
+            steamScore: 97, steamReviews: 2774, released: "2021-07-15", maxPlayers: 8,
+            links: [
+              { label: "Steam", url: "https://store.steampowered.com/app/1408230/Walkabout_Mini_Golf_VR/" },
+              { label: "Meta Quest", url: "https://www.meta.com/en-gb/experiences/walkabout-mini-golf/2462678267173943/" }
+            ]
+          },
+          {
+            name: "Among Us 3D", emoji: "🚀",
+            tag: "Social deduction · 4–10 players",
+            blurb: "The party game in VR — fix the ship while an Impostor picks off the crew. Formerly Among Us VR.",
+            pollKeys: ["among us"], pollExclude: [],
+            steamScore: 75, steamReviews: 1878, released: "2022-11-10", maxPlayers: 10,
+            demoted: true,
+            links: [
+              { label: "Steam", url: "https://store.steampowered.com/app/1849900/Among_Us_3D_VR/" },
+              { label: "Meta Quest", url: "https://www.meta.com/experiences/among-us-3d/4948428055244413/" }
+            ]
+          },
+          {
+            name: "Demeo", emoji: "🎲",
+            tag: "Tabletop RPG · 1–4 players co-op",
+            blurb: "Gather round the board, roll dice and fight monsters through five campaigns — the original tabletop dungeon crawler.",
+            pollKeys: ["demeo"], pollExclude: ["battlemarked"],
+            steamScore: 87, steamReviews: 1712, released: "2021-05-06", maxPlayers: 4,
+            links: [
+              { label: "Steam", url: "https://store.steampowered.com/app/1484280/Demeo/" },
+              { label: "Meta Quest", url: "https://www.meta.com/experiences/demeo/3634830803298285/" }
+            ]
+          },
+          {
+            name: "After the Fall", emoji: "🧟",
+            tag: "Co-op zombie shooter · up to 4 players",
+            blurb: "Frozen post-apocalyptic LA, hordes of Snowbreed, and a full squad of four — intense co-op shooting.",
+            pollKeys: ["after the fall"], pollExclude: [],
+            steamScore: 76, steamReviews: 1553, released: "2021-12-09", maxPlayers: 4,
+            links: [
+              { label: "Steam", url: "https://store.steampowered.com/app/751630/After_the_Fall/" },
+              { label: "Meta Quest", url: "https://www.meta.com/experiences/after-the-fall/2160364850746031/" }
+            ]
+          },
+          {
+            name: "Gorilla Tag", emoji: "🦍",
+            tag: "Social tag · public lobbies & private rooms",
+            blurb: "Arm-swinging tag with no controllers at all — pure physical chaos, free on Quest, and always full of players.",
+            pollKeys: ["gorilla tag"], pollExclude: [],
+            steamScore: 93, steamReviews: 48690, released: "2023-01-01", maxPlayers: 20,
+            links: [
+              { label: "Steam", url: "https://store.steampowered.com/app/1533390/Gorilla_Tag/" },
+              { label: "Meta Quest", url: "https://www.meta.com/experiences/gorilla-tag/4979055762136823/" }
+            ]
+          },
+          {
+            name: "VRChat", emoji: "💬",
+            tag: "Social worlds · massively multiplayer",
+            blurb: "Thousands of player-made worlds, avatars and events — the big social hangout, free on both stores.",
+            pollKeys: ["vrchat"], pollExclude: [],
+            steamScore: 68, steamReviews: 183537, released: "2017-02-01",
+            links: [
+              { label: "Steam", url: "https://store.steampowered.com/app/438100/VRChat/" },
+              { label: "Meta Quest", url: "https://www.meta.com/experiences/vrchat/1856672347794301/" }
+            ]
+          },
+          {
+            name: "Pavlov", emoji: "🪖",
+            tag: "Tactical shooter · 5v5",
+            blurb: "Counter-Strike-style VR shooting with realistic gun handling, community maps and mods. On Quest it's the trimmed-down Pavlov Shack — a separate game with its own lobbies, so Steam/PC and Quest players can't play together.",
+            pollKeys: ["pavlov", "shack"], pollExclude: [],
+            steamScore: 88, steamReviews: 30971, released: "2024-12-04", maxPlayers: 10,
+            // Pavlov VR (Steam/PC) and Pavlov Shack (Quest) are
+            // separate games that never match together — Quest has
+            // separate lobbies, and Steam/PC plays with the Meta PC
+            // app and PS VR2, not with Shack. So this entry must NOT
+            // claim cross-platform play: the two store links are
+            // different versions of the game, not one cross-play
+            // title (Ben, 29 Nov 2026).
+            separateVersions: true,
+            links: [
+              { label: "Steam", url: "https://store.steampowered.com/app/555160/Pavlov_VR/" },
+              { label: "Meta Quest (Pavlov Shack)", url: "https://www.meta.com/experiences/2443267419018232/" }
+            ]
+          },
+          {
+            name: "Population: One", emoji: "🪂",
+            tag: "Battle royale · squads of 3, up to 18 players",
+            blurb: "Climb anything, glide anywhere, build cover mid-fight — the VR battle royale, free on Quest. Steam stopped selling new copies in Dec 2025, so Quest is the way in now.",
+            pollKeys: ["population"], pollExclude: [],
+            metaScore: 4.3, metaReviews: 16639, released: "2020-10-22", maxPlayers: 3,
+            links: [
+              { label: "Meta Quest", url: "https://www.meta.com/experiences/population-one/2564158073609422/" }
+            ]
+          },
+          {
+            name: "Breachers", emoji: "💣",
+            tag: "5v5 tactical shooter",
+            blurb: "Rainbow Six-style breaching — rappel in, plant the bomb, defend it. Ranked, cross-platform, and very tense.",
+            pollKeys: ["breachers"], pollExclude: [],
+            steamScore: 83, steamReviews: 1382, released: "2023-04-13", maxPlayers: 10,
+            links: [
+              { label: "Steam", url: "https://store.steampowered.com/app/1922010/Breachers/" },
+              { label: "Meta Quest", url: "https://www.meta.com/experiences/breachers/5740397619319389/" }
+            ]
+          },
+          {
+            name: "Eleven Table Tennis", emoji: "🏓",
+            tag: "Table tennis · 1v1 online",
+            blurb: "The most realistic table tennis sim in VR — spin, bounce and rallies that feel eerily real, with ranked online play.",
+            pollKeys: ["eleven"], pollExclude: [],
+            steamScore: 95, steamReviews: 2053, released: "2016-09-22", maxPlayers: 4,
+            links: [
+              { label: "Steam", url: "https://store.steampowered.com/app/488310/Eleven_Table_Tennis/" },
+              { label: "Meta Quest", url: "https://www.meta.com/experiences/eleven-table-tennis/1995434190525828/" }
+            ]
+          },
+          {
+            name: "Keep Talking and Nobody Explodes", emoji: "⏱️",
+            tag: "Party puzzle · 2+ players",
+            blurb: "One player in the headset defuses a bomb, everyone else reads the manual and shouts instructions. Only one copy needed — the rest just need the free manual.",
+            pollKeys: ["keep talking"], pollExclude: [],
+            steamScore: 97, steamReviews: 8162, released: "2015-10-08",
+            links: [
+              { label: "Steam", url: "https://store.steampowered.com/app/341800/Keep_Talking_and_Nobody_Explodes/" },
+              { label: "Meta Quest", url: "https://www.meta.com/experiences/2010043642376517/" }
+            ]
+          },
+          {
+            name: "Contractors", emoji: "🎯",
+            tag: "Tactical shooter · up to 4-player co-op",
+            blurb: "Fast-paced tactical multiplayer shooter with hardcore gun handling, custom loadouts, community mods and 4-player co-op missions — Call of Duty-style firefights in VR. Quest and Steam play together in the same lobbies.",
+            pollKeys: ["contractors"], pollExclude: ["showdown"],
+            steamScore: 82, steamReviews: 3019, released: "2018-12-14", maxPlayers: 4,
+            links: [
+              { label: "Steam", url: "https://store.steampowered.com/app/963930/Contractors/" },
+              { label: "Meta Quest", url: "https://www.meta.com/experiences/contractors/2436897736439055/" }
+            ]
+          },
+          {
+            name: "Resonite", emoji: "🌌",
+            tag: "Social worlds · massively multiplayer",
+            blurb: "A social VR platform like VRChat — player-made worlds, avatars and creations, built and shared in-game. Free on Steam.",
+            pollKeys: ["resonite"], pollExclude: [],
+            steamScore: 79, steamReviews: 1683, released: "2023-10-06",
+            // Steam / PC VR only (Ben, 29 Nov 2026): there is no
+            // native Meta Quest store version, so no Meta link is
+            // shown and none is invented — honestly Steam-only.
+            // Steam app 2519830, categories Multi-player / Co-op /
+            // Online Co-op / Cross-Platform Multiplayer / VR
+            // Supported, verified via Steam's own appdetails.
+            links: [
+              { label: "Steam", url: "https://store.steampowered.com/app/2519830/Resonite/" }
+            ]
+          },
+          {
+            name: "Ancient Dungeon", emoji: "🗡️",
+            tag: "Co-op dungeon crawler · up to 4 players",
+            blurb: "The closest thing to a second Dungeons of Eternity — blocky roguelite dungeons, physics combat, and five years of free updates. Quest and Steam play together.",
+            pollKeys: ["ancient dungeon"], pollExclude: [],
+            steamScore: 95, steamReviews: 1650, released: "2021-11-03", maxPlayers: 4,
+            links: [
+              { label: "Steam", url: "https://store.steampowered.com/app/1125240/Ancient_Dungeon/" },
+              { label: "Meta Quest", url: "https://www.meta.com/experiences/ancient-dungeon/5138511912885491/" }
+            ]
+          },
+          {
+            name: "IRONSTRIKE", emoji: "🔮",
+            tag: "Co-op fantasy roguelike · up to 4 players",
+            blurb: "Swords, bows and gesture spellcasting in 4-player co-op — Quest and Steam play together, and it's free on Quest.",
+            pollKeys: ["ironstrike"], pollExclude: [],
+            steamScore: 90, steamReviews: 43, released: "2024-10-11", maxPlayers: 4,
+            links: [
+              { label: "Steam", url: "https://store.steampowered.com/app/3233230/IRONSTRIKE/" },
+              { label: "Meta Quest", url: "https://www.meta.com/experiences/ironstrike/6376559029122173/" }
+            ]
+          },
+          {
+            name: "Arizona Sunshine 2", emoji: "🌵",
+            tag: "Co-op zombie shooter · 2-player campaign, 4-player Horde",
+            blurb: "The classic VR zombie co-op with a proper campaign — but the campaign is 2-player only, so the full group plays Horde together (up to 4). Full cross-play: Quest, Steam and PS VR2.",
+            pollKeys: ["arizona sunshine"], pollExclude: [],
+            steamScore: 85, steamReviews: 1511, released: "2023-12-07", maxPlayers: 4,
+            links: [
+              { label: "Steam", url: "https://store.steampowered.com/app/1540210/Arizona_Sunshine_VR_2/" },
+              { label: "Meta Quest", url: "https://www.meta.com/experiences/arizona-sunshine-2/5245041552210029/" }
+            ]
+          },
+          {
+            name: "Ghosts of Tabor", emoji: "💀",
+            tag: "Extraction shooter · squads up to 3",
+            blurb: "The Tarkov-style VR shooter — raid, loot and extract, with a co-op PvE mode too. Hardcore: you lose your gear when you die. Full cross-play: Quest, Steam, PS VR2 and Pico.",
+            pollKeys: ["ghosts of tabor", "tabor"], pollExclude: [],
+            steamScore: 70, steamReviews: 7549, released: "2023-03-20", maxPlayers: 3,
+            links: [
+              { label: "Steam", url: "https://store.steampowered.com/app/1957780/Ghosts_of_Tabor/" },
+              { label: "Meta Quest", url: "https://www.meta.com/experiences/ghosts-of-tabor/7614022262006379/" }
+            ]
+          },
+          {
+            name: "Cook-Out: A Sandwich Tale", emoji: "🍳",
+            tag: "Party cooking · up to 4 players",
+            blurb: "Overcooked in VR — chaotic co-op cooking in a fairytale forest, 50+ levels, from the Demeo studio. Full cross-play: Quest, Steam, Meta PC app and Pico.",
+            pollKeys: ["cook-out", "cook out"], pollExclude: [],
+            steamScore: 89, steamReviews: 170, released: "2021-04-20", maxPlayers: 4,
+            links: [
+              { label: "Steam", url: "https://store.steampowered.com/app/1523720/CookOut/" },
+              { label: "Meta Quest", url: "https://www.meta.com/experiences/quest/2004774962957063/" }
+            ]
+          },
+          {
+            name: "Racket Club", emoji: "🎾",
+            tag: "Racket sports · up to 4 (doubles)",
+            blurb: "Tennis, pickleball, padel and table tennis in one social club with spectating — the sporty equivalent of Walkabout Mini Golf, from the Demeo studio. Quest and Steam play together.",
+            pollKeys: ["racket club"], pollExclude: [],
+            steamScore: 67, steamReviews: 59, released: "2023-12-14", maxPlayers: 4,
+            links: [
+              { label: "Steam", url: "https://store.steampowered.com/app/2407910/Racket_Club/" },
+              { label: "Meta Quest", url: "https://www.meta.com/experiences/racket-club/6022041731249559/" }
+            ]
+          },
+          {
+            name: "ForeVR Bowl", emoji: "🎳",
+            tag: "Bowling · up to 4 in a private room",
+            blurb: "Dead-simple group bowling on 8 themed lanes — private friend rooms take up to 4. Quest and Steam play together.",
+            pollKeys: ["forevr", "fore vr"], pollExclude: [],
+            steamScore: 71, steamReviews: 14, released: "2023-05-24", maxPlayers: 4,
+            links: [
+              { label: "Steam", url: "https://store.steampowered.com/app/2341530/ForeVR_Bowl_VR/" },
+              { label: "Meta Quest", url: "https://www.meta.com/experiences/quest/3420508614708029" }
+            ]
+          },
+          {
+            name: "Zero Caliber 2", emoji: "🔫",
+            tag: "Military FPS · 4-player co-op campaign",
+            blurb: "A proper 4-player co-op campaign (8+ hours) and PvP up to 10 — but the Steam Remastered edition and the Quest version are separate games, so the whole group needs to buy on the same store.",
+            pollKeys: ["zero caliber"], pollExclude: [],
+            steamScore: 78, steamReviews: 469, released: "2025-10-30", maxPlayers: 4,
+            // No cross-play between Steam and Quest — the developer
+            // confirmed it isn't feasible (Ben, 29 Nov 2026). Like
+            // Pavlov, this must NOT claim cross-platform.
+            crossNote: "Separate versions — no cross-play between Steam and Quest (the developer says it isn't feasible).",
+            links: [
+              { label: "Steam", url: "https://store.steampowered.com/app/2719740/Zero_Caliber_2_Remastered/" },
+              { label: "Meta Quest", url: "https://www.meta.com/en-gb/experiences/zero-caliber-2/6072194326150034/" }
+            ]
+          },
+          {
+            name: "Elven Assassin", emoji: "🏹",
+            tag: "Co-op tower-defence archery · up to 4 players",
+            blurb: "Cheap, simple and physical — defend the elven town with a bow while orcs hurl axes at your head. Great for a mixed-skill group.",
+            pollKeys: ["elven assassin"], pollExclude: [],
+            steamScore: 84, steamReviews: 633, released: "2022-09-14", maxPlayers: 4,
+            crossNote: "Cross-play unconfirmed — Quest and Steam both have 4-player co-op, but it's not confirmed they play together.",
+            links: [
+              { label: "Steam", url: "https://store.steampowered.com/app/503770/Elven_Assassin/" },
+              { label: "Meta Quest", url: "https://www.meta.com/experiences/quest/2325731427501921/" }
+            ]
+          },
+          {
+            name: "Green Hell VR", emoji: "🌿",
+            tag: "Survival co-op · up to 4 players",
+            blurb: "The deepest survival game in VR — crafting, base-building and a 10–15 hour jungle story, a totally different genre for the list.",
+            pollKeys: ["green hell"], pollExclude: [],
+            steamScore: 57, steamReviews: 1145, released: "2022-06-09", maxPlayers: 4,
+            crossNote: "Co-op is on Quest only for now — the Steam version is still single-player only.",
+            links: [
+              { label: "Steam", url: "https://store.steampowered.com/app/1782330/Green_Hell_VR/" },
+              { label: "Meta Quest", url: "https://www.meta.com/experiences/green-hell-vr/3815577785147028/" }
+            ]
+          },
+          {
+            name: "Puzzling Places", emoji: "🧩",
+            tag: "Cosy 3D jigsaws · 2-player co-op only",
+            blurb: "The chill wind-down option — build photoreal dioramas together in VR or mixed reality. Only 2 players per session, so it's a pairs game, never the whole group at once.",
+            pollKeys: ["puzzling places"], pollExclude: [],
+            steamScore: 96, steamReviews: 240, released: "2026-04-09", maxPlayers: 2,
+            crossNote: "Steam cross-play probable, not certain — Quest, Pico and PS VR2 confirmed.",
+            links: [
+              { label: "Steam", url: "https://store.steampowered.com/app/3530820/Puzzling_Places_3D_Jigsaw_Sim/" },
+              { label: "Meta Quest", url: "https://www.meta.com/experiences/puzzling-places/3931148300302917/" }
+            ]
+          },
+          {
+            name: "Beat Saber", emoji: "🎵",
+            tag: "Rhythm · up to 5 players, parallel play",
+            blurb: "Parallel play, not co-op — everyone plays the same song side by side and compares scores, not together in a shared world. Great for a scoreboard showdown; don't expect a co-op session.",
+            pollKeys: ["beat saber"], pollExclude: [],
+            steamScore: 95, steamReviews: 53180, released: "2019-05-21", maxPlayers: 5,
+            links: [
+              { label: "Steam", url: "https://store.steampowered.com/app/620980/Beat_Saber/" },
+              { label: "Meta Quest", url: "https://www.meta.com/experiences/beat-saber/2448060205267927/" }
+            ]
+          },
+          {
+            name: "Into the Radius 2", emoji: "☢️",
+            tag: "Survival shooter · co-op up to 4 on Steam, 2 on Quest",
+            blurb: "Survive the Pechorsk anomaly — scavenge, clean and assemble your weapons, and explore with a friend. Each platform has its own lobbies, so the group needs to be on the same store.",
+            pollKeys: ["into the radius"], pollExclude: [],
+            steamScore: 79, steamReviews: 4164, released: "2026-04-23", maxPlayers: 2,
+            crossNote: "No cross-play — Steam, Meta Quest and PS VR2 each have their own lobbies (Steam co-op up to 4 players, Quest 2 players).",
+            links: [
+              { label: "Steam", url: "https://store.steampowered.com/app/2307350/Into_the_Radius_2/" },
+              { label: "Meta Quest", url: "https://www.meta.com/experiences/into-the-radius-2/6605328856182465/" }
+            ]
+          }
+        ];
+
+        var suggestedOpen = 0;
+        var suggestedMedia = {};
+        var lastPollLines = [];
+        /* Expand/collapse for the suggested list: collapsed shows only the
+           top 10 in the current sort order; expanded shows all 28 in
+           the same order. Default is collapsed. */
+        var suggestedExpanded = false;
+        var SUGGESTED_TOP_N = 10;
+        /* Ben & NeonOtter picks (29 Nov 2026): a hand-picked, curated
+           order — the very top favourites first (Dungeons of Eternity,
+           Battlemarked, Resonite, Walkabout), then Into the Radius 2
+           and the rest of the top group: Contractors (genuine
+           cross-play co-op, Ben asked why it wasn't listed), VRChat
+           (free social-VR staple, Ben owns it, one of the best fits
+           for the group), Keep Talking (97%, joint best-rated), Green Hell
+           VR (Ben asked for it higher — it sits in the top 10 even
+           though its Steam score is the lowest here), Beat Saber,
+           then the remaining spotlight games. Into the Radius 2 and
+           Green Hell VR must both stay inside the top 10 so they
+           show in the collapsed view. Everything after this block
+           sorts by the Weighted order. Names must match the
+           SUGGESTIONS names exactly. */
+        var BEN_PICKS_ORDER = ["Dungeons of Eternity", "Demeo x Dungeons & Dragons: Battlemarked", "Resonite", "Walkabout Mini Golf", "Into the Radius 2", "Contractors", "VRChat", "Keep Talking and Nobody Explodes", "Green Hell VR", "Beat Saber", "Puzzling Places", "Arizona Sunshine 2", "After the Fall", "Cook-Out: A Sandwich Tale", "Zero Caliber 2"];
+        /* Ben & NeonOtter picks order from the shared state (Ben, 29
+           Nov 2026): the server order wins once /api/state has
+           answered; before that (or when the state has none) the
+           built-in BEN_PICKS_ORDER above is the fallback. A bump
+           writes the new order back to the server, so it shows the
+           same for everyone. manageUnlocked is true only when this
+           browser holds a valid Manage passcode token (/api/state
+           reports isAdmin only for a valid token) — the voter-name
+           picker alone is never proof, since anyone can pick
+           Benjamin Job there. */
+        var benPicksOrder = null;
+        var manageUnlocked = false;
+        function effectiveBenPicksOrder() {
+          return (benPicksOrder && benPicksOrder.length) ? benPicksOrder : BEN_PICKS_ORDER;
+        }
+        // Is "Benjamin Job" the name picked in the owned-games name
+        // picker right now? (Case-insensitive; a typed custom name
+        // counts too.)
+        function isBenPicked() {
+          return String(currentOwnedVoter() || "").trim().toLowerCase() === "benjamin job";
+        }
+        // The bump button only shows when Ben is picked AND Manage is
+        // unlocked in this browser — both, never one alone.
+        function bumpAllowed() {
+          return manageUnlocked && isBenPicked();
+        }
+        // Benjamin Job's owned-games list is passcode-gated (Ben, 29
+        // Nov 2026): when he is picked but Manage is locked, his
+        // add/edit/remove/import controls hide and the "Unlock
+        // Manage" link shows instead. The server enforces the same
+        // rule — this only hides the controls.
+        function benListLocked() {
+          return isBenPicked() && !manageUnlocked;
+        }
+        /* Current sort mode for the suggested list: "recommended"
+           (default), "ben", "owned", "rated", "recent" or "az".
+           Changed by the Sort by control; applies to the whole list
+           whether collapsed or expanded, and never resets the expanded
+           state. */
+        var suggestedSort = "recommended";
+        function suggestionInPoll(s, pollLines) {
+          return pollLines.some(function (line) {
+            var t = (line || "").toLowerCase();
+            if (!s.pollKeys.some(function (k) { return t.indexOf(k) !== -1; })) return false;
+            return !s.pollExclude.some(function (x) { return t.indexOf(x) !== -1; });
+          });
+        }
+        /* ---------- Ownership counts for suggestions ----------
+           How many voters own each suggested game, from the shared
+           "Games we own" list (ownedGames). One voter counts once
+           per game, however many times they listed it. Matching is
+           by Steam app id from the store link when both sides have
+           one, otherwise by game name: lower-cased, punctuation and
+           parentheticals stripped, trailing "VR" / "3D" dropped, so
+           "Walkabout Mini Golf VR" still matches "Walkabout Mini
+           Golf". No count is ever invented — with no owned games
+           recorded every suggestion honestly shows zero owners. */
+        function normGameName(name) {
+          var t = String(name || "").toLowerCase().replace(/\([^)]*\)/g, " ");
+          t = t.replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
+          var words = t.split(" ").filter(Boolean);
+          while (words.length > 1 && (words[words.length - 1] === "vr" || words[words.length - 1] === "3d")) words.pop();
+          return words.join(" ");
+        }
+        function steamAppIdFromLinks(links) {
+          var id = null;
+          (links || []).forEach(function (l) {
+            if (id) return;
+            var m = String((l && l.url) || "").match(/store\.steampowered\.com\/app\/(\d+)/);
+            if (m) id = m[1];
+          });
+          return id;
+        }
+        function steamAppIdFromOwnedLink(link) {
+          var m = String(link || "").match(/store\.steampowered\.com\/app\/(\d+)/);
+          return m ? m[1] : null;
+        }
+        function suggestionOwners(s) {
+          var appId = steamAppIdFromLinks(s.links);
+          var want = normGameName(s.name);
+          var owners = [];
+          Object.keys(ownedGames || {}).forEach(function (voter) {
+            var games = (ownedGames || {})[voter] || [];
+            var has = games.some(function (g) {
+              if (appId && g.link && steamAppIdFromOwnedLink(g.link) === appId) return true;
+              return normGameName(g.name) === want;
+            });
+            if (has) owners.push(voter);
+          });
+          return owners;
+        }
+        function totalVoters() {
+          if (Array.isArray(voterNames) && voterNames.length) return voterNames.length;
+          return Object.keys(ownedGames || {}).length;
+        }
+        function ownershipText(owners, total) {
+          if (!owners.length) return "None of us own this yet";
+          var n = owners.length;
+          return "Owned by " + n + " of " + total + (n === 1 ? " voter" : " voters") + " — " + owners.join(", ");
+        }
+        function suggestionScore(s) {
+          return typeof s.steamScore === "number" ? s.steamScore : null;
+        }
+        function suggestionReleasedMs(s) {
+          var t = Date.parse(s.released || "");
+          return isNaN(t) ? -Infinity : t;
+        }
+        function fmtNum(n) {
+          return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+        }
+        /* Rating line shown on every suggested card (Ben, 29 Nov 2026):
+           the Steam review score with its review count, plus the
+           release year — the same data the Top rated / Most recently
+           released sorts use. Population: One has no Steam page, so
+           its verified Meta Quest rating is shown instead. A game
+           with no verifiable rating shows no rating, never a made-up
+           number. */
+        function suggestionRatingText(s) {
+          var bits = [];
+          if (typeof s.steamScore === "number") {
+            bits.push("⭐ " + s.steamScore + "% positive on Steam" + (s.steamReviews ? " · " + fmtNum(s.steamReviews) + " reviews" : ""));
+          } else if (typeof s.metaScore === "number") {
+            bits.push("⭐ " + s.metaScore + " on Meta Quest" + (s.metaReviews ? " · " + fmtNum(s.metaReviews) + " ratings" : ""));
+          }
+          if (s.released) {
+            var y = String(s.released).slice(0, 4);
+            if (/^\d{4}$/.test(y)) bits.push("Released " + y);
+          }
+          return bits.join(" · ");
+        }
+        /* Sort the ranked suggestions. Default ("recommended", Ben 29
+           Nov 2026): one blended weighted score — the share of voters
+           who own the game first (owned count divided by the total
+           number of voters, so 2 of 3 counts for more than 2 of 5),
+           then the Steam % positive and the release date blended
+           together (rating counts half, recency adds 1.5 points per
+           year since 2015, from the exact release date), then how
+           well the game's max party size fits the group. A few
+           years' difference is worth a few rating points, so a
+           2025/2026 game can outrank a 2019 game when their ratings
+           are close, but a big rating gap still wins; a game with no
+           Steam score (e.g. the Meta-only Population: One) sorts
+           after scored games. Because the ownership weight is a
+           share, a 0-owner game CAN outrank a 1-owner game when its
+           rating + recency + fit advantage beats one voter's share
+           — owned share is the heaviest single component, not an
+           absolute tier. "ben" is the Ben & NeonOtter picks list:
+           the games in the server benPicksOrder (falling back to
+           BEN_PICKS_ORDER) first, in that order, then the rest by
+           the strict weights below. The other modes are plain:
+           most-owned (raw count), top-rated (Steam % positive;
+           no-score games last), most recently released, A–Z. */
+        /* Blended score for the Recommended sort: owned share +
+           rating + recency + group-size fit. See the comment above
+           for the calibration. */
+        var RECENCY_POINTS_PER_YEAR = 1.5;
+        var RECENCY_EPOCH_MS = Date.UTC(2015, 0, 1);
+        /* Group-size fit (Ben, 29 Nov 2026): how well a game's max
+           party size fits the group. Peaks at 1.0 when the max is
+           exactly the voter count, tapers both ways — a 2-player
+           game fits a 5-voter group poorly (only 2 can play
+           together), and a huge lobby is less ideal than one sized
+           for the group. No known player count (a social platform
+           like VRChat, or an unbounded game) scores a neutral 0.5
+           — a player count is never invented. */
+        function groupFitFactor(maxPlayers, totalVoters) {
+          if (typeof maxPlayers !== "number" || !isFinite(maxPlayers) || maxPlayers < 1) return 0.5;
+          var n = totalVoters || 0;
+          if (n < 1) return 0.5;
+          if (maxPlayers >= n) return 1 / (1 + (maxPlayers - n) / 6);
+          var r = maxPlayers / n;
+          return r * r;
+        }
+        function recommendedScore(s, ownersCount, totalVoters) {
+          if (typeof s.steamScore !== "number") return null;
+          var share = totalVoters > 0 ? ownersCount / totalVoters : 0;
+          var bonus = 0;
+          var t = Date.parse(s.released || "");
+          if (!isNaN(t)) bonus = Math.max(0, (t - RECENCY_EPOCH_MS) / 31557600000) * RECENCY_POINTS_PER_YEAR;
+          return share * 100 + s.steamScore * 0.5 + bonus + groupFitFactor(s.maxPlayers, totalVoters) * 10;
+        }
+        /* The strict weighted comparison, used by the tail of Ben &
+           NeonOtter picks: most owners, then highest Steam rating,
+           then most recently released, then A–Z. (Recommended uses
+           the blended score above instead — recency there is blended
+           with the rating, not just a tiebreak.) */
+        function cmpWeighted(a, b) {
+          var sa = a.s, sb = b.s;
+          if (b.owners.length !== a.owners.length) return b.owners.length - a.owners.length;
+          var ca = suggestionScore(sa), cb = suggestionScore(sb);
+          if ((ca === null) !== (cb === null)) return ca === null ? 1 : -1;
+          if (ca !== cb) return cb - ca;
+          var ra = suggestionReleasedMs(sa), rb = suggestionReleasedMs(sb);
+          if (rb !== ra) return rb - ra;
+          var na = String(sa.name).toLowerCase(), nb = String(sb.name).toLowerCase();
+          if (na !== nb) return na < nb ? -1 : 1;
+          return a.i - b.i;
+        }
+        function sortSuggestions(items) {
+          var mode = suggestedSort;
+          return items.slice().sort(function (a, b) {
+            var sa = a.s, sb = b.s;
+            if (mode === "az") {
+              var na = String(sa.name).toLowerCase(), nb = String(sb.name).toLowerCase();
+              if (na !== nb) return na < nb ? -1 : 1;
+              return a.i - b.i;
+            }
+            if (mode === "rated") {
+              var ca = suggestionScore(sa), cb = suggestionScore(sb);
+              if ((ca === null) !== (cb === null)) return ca === null ? 1 : -1;
+              if (ca !== cb) return cb - ca;
+              if (b.owners.length !== a.owners.length) return b.owners.length - a.owners.length;
+              return a.i - b.i;
+            }
+            if (mode === "recent") {
+              var ra = suggestionReleasedMs(sa), rb = suggestionReleasedMs(sb);
+              if (rb !== ra) return rb - ra;
+              if (b.owners.length !== a.owners.length) return b.owners.length - a.owners.length;
+              var ca2 = suggestionScore(sa), cb2 = suggestionScore(sb);
+              if ((ca2 === null) !== (cb2 === null)) return ca2 === null ? 1 : -1;
+              if (ca2 !== cb2) return cb2 - ca2;
+              return a.i - b.i;
+            }
+            if (mode === "owned") {
+              if (b.owners.length !== a.owners.length) return b.owners.length - a.owners.length;
+              var ra2 = suggestionReleasedMs(sa), rb2 = suggestionReleasedMs(sb);
+              if (rb2 !== ra2) return rb2 - ra2;
+              var ca3 = suggestionScore(sa), cb3 = suggestionScore(sb);
+              if ((ca3 === null) !== (cb3 === null)) return ca3 === null ? 1 : -1;
+              if (ca3 !== cb3) return cb3 - ca3;
+              return a.i - b.i;
+            }
+            if (mode === "ben") {
+              // Ben & NeonOtter picks: the hand-picked block first, in
+              // the server order (benPicksOrder, falling back to
+              // BEN_PICKS_ORDER before the first state load), then
+              // the rest by the strict weights.
+              var order = effectiveBenPicksOrder();
+              var pa = order.indexOf(sa.name), pb = order.indexOf(sb.name);
+              if ((pa === -1) !== (pb === -1)) return pa === -1 ? 1 : -1;
+              if (pa !== -1 && pb !== -1 && pa !== pb) return pa - pb;
+              return cmpWeighted(a, b);
+            }
+            // Default: Recommended — one blended score: owned share
+            // first, then rating and newness together, then
+            // group-size fit; ties A–Z.
+            var total = totalVoters();
+            var ca5 = recommendedScore(sa, a.owners.length, total), cb5 = recommendedScore(sb, b.owners.length, total);
+            if ((ca5 === null) !== (cb5 === null)) return ca5 === null ? 1 : -1;
+            if (ca5 !== cb5) return cb5 - ca5;
+            var na2 = String(sa.name).toLowerCase(), nb2 = String(sb.name).toLowerCase();
+            if (na2 !== nb2) return na2 < nb2 ? -1 : 1;
+            return a.i - b.i;
+          });
+        }
+        /* "Unlock Manage to bump games" link (Ben, 29 Nov 2026):
+           shown only when Benjamin Job is picked but Manage is NOT
+           unlocked in this browser — so Ben can go unlock it. Any
+           other name picked: nothing at all. Once unlocked, the link
+           hides and the bump buttons appear on the cards instead. */
+        function renderBumpHint() {
+          var hint = document.getElementById("suggested-bump-unlock");
+          if (!hint) return;
+          hint.hidden = !(isBenPicked() && !manageUnlocked);
+        }
+        function renderSuggestions(pollLines) {
+          lastPollLines = pollLines || [];
+          var container = document.getElementById("suggested-list");
+          if (!container) return;
+          container.innerHTML = "";
+          renderBumpHint();
+          var total = totalVoters();
+          var anyOwned = Object.keys(ownedGames || {}).some(function (v) { return (ownedGames[v] || []).length > 0; });
+          var note = document.getElementById("suggested-own-note");
+          if (note) {
+            if (!anyOwned) {
+              note.hidden = false;
+              note.textContent = "No owned games recorded yet — add yours in “Games we own” below, and these suggestions will re-sort by how many of us own each game.";
+            } else {
+              note.hidden = true;
+              note.textContent = "";
+            }
+          }
+          // Rank with the current sort (default: Recommended —
+          // owned share first, then rating and newness together,
+          // then group-size fit). The same order is used collapsed
+          // and expanded; the old ownership group headings were
+          // dropped (Ben, 29 Nov 2026) because they conflict with
+          // the new order — a hand-picked game with no owners would
+          // otherwise land at the bottom.
+          var ranked = sortSuggestions(SUGGESTIONS.map(function (s, i) {
+            return { s: s, i: i, owners: suggestionOwners(s) };
+          }));
+          var toggle = document.getElementById("suggested-toggle");
+          if (toggle) {
+            toggle.hidden = false;
+            toggle.textContent = suggestedExpanded
+              ? "Show fewer suggested games"
+              : "Show all suggested games (" + SUGGESTIONS.length + ")";
+          }
+          // Collapsed shows the top 10 in the current sort order;
+          // expanded shows the whole list in that same order.
+          var shown = suggestedExpanded ? ranked : ranked.slice(0, SUGGESTED_TOP_N);
+          shown.forEach(function (r) {
+            renderSuggestionCard(container, r.s, r.i, r.owners, total);
+          });
+        }
+        (function () {
+          var t = document.getElementById("suggested-toggle");
+          if (t) t.addEventListener("click", function () {
+            suggestedExpanded = !suggestedExpanded;
+            renderSuggestions(lastPollLines);
+          });
+        })();
+        (function () {
+          var sel = document.getElementById("suggested-sort");
+          if (sel) sel.addEventListener("change", function () {
+            suggestedSort = sel.value || "recommended";
+            renderSuggestions(lastPollLines);
+          });
+        })();
+        bindRefreshButtons();
+        startSuggestedCountdown();
+        startBackgroundStatePoll();
+        function renderSuggestionCard(container, s, i, owners, total) {
+          var inPoll = suggestionInPoll(s, lastPollLines);
+          var card = document.createElement("div");
+          card.className = "game-card" + (suggestedOpen === i ? " open" : "");
+          card.setAttribute("data-sugg", String(i));
+          var head = document.createElement("button");
+          head.type = "button";
+          head.className = "game-card-head";
+          head.setAttribute("aria-expanded", suggestedOpen === i ? "true" : "false");
+          var em = document.createElement("span");
+          em.className = "game-emoji";
+          em.textContent = s.emoji;
+          em.setAttribute("aria-hidden", "true");
+          var nm = document.createElement("span");
+          nm.className = "game-name";
+          nm.textContent = s.name;
+          var tg = document.createElement("span");
+          tg.className = "game-tag";
+          tg.textContent = s.tag;
+          nm.appendChild(tg);
+          var ow = document.createElement("span");
+          ow.className = "game-own" + (owners.length ? "" : " game-own-none");
+          ow.textContent = owners.length
+            ? "👥 Owned by " + owners.length + " of " + total
+            : "🆕 None of us own this yet";
+          nm.appendChild(ow);
+          var rtText = suggestionRatingText(s);
+          if (rtText) {
+            var rt = document.createElement("span");
+            rt.className = "game-rating";
+            rt.textContent = rtText;
+            nm.appendChild(rt);
+          }
+          var ch = document.createElement("span");
+          ch.className = "game-chevron";
+          ch.textContent = "▾";
+          ch.setAttribute("aria-hidden", "true");
+          head.appendChild(em);
+          head.appendChild(nm);
+          head.appendChild(ch);
+          head.addEventListener("click", function () {
+            suggestedOpen = suggestedOpen === i ? -1 : i;
+            renderSuggestions(lastPollLines);
+          });
+          var det = document.createElement("div");
+          det.className = "game-details";
+          var p = document.createElement("p");
+          p.textContent = s.blurb;
+          det.appendChild(p);
+          var ownLine = document.createElement("p");
+          ownLine.className = "game-cross";
+          ownLine.textContent = "👥 " + ownershipText(owners, total);
+          det.appendChild(ownLine);
+          var stores = VRPoll.distinctStoreNames(s.links);
+          if (s.separateVersions) {
+            // Pavlov (Ben, 29 Nov 2026): two store links, but NOT
+            // one cross-play game — Pavlov VR (Steam/PC) and Pavlov
+            // Shack (Quest) are separate games with separate lobbies
+            // that never play together. Say so plainly instead of
+            // claiming cross-platform.
+            var sep = document.createElement("p");
+            sep.className = "game-cross";
+            sep.textContent = "⚠️ Separate versions — Pavlov VR (Steam/PC) and Pavlov Shack (Quest) are different games and don't play together.";
+            det.appendChild(sep);
+          } else if (s.crossNote) {
+            // Entries whose cross-play status needs an honest note
+            // instead of a cross-platform claim (Ben, 29 Nov 2026):
+            // Zero Caliber 2 (no cross-play), Elven Assassin
+            // (unconfirmed), Green Hell VR (Quest-only co-op),
+            // Puzzling Places (Steam cross-play unconfirmed).
+            var cnote = document.createElement("p");
+            cnote.className = "game-cross";
+            cnote.textContent = "⚠️ " + s.crossNote;
+            det.appendChild(cnote);
+          } else if (stores.length > 1) {
+            var cross = document.createElement("p");
+            cross.className = "game-cross";
+            cross.textContent = "🌐 Cross-platform — " + stores.join(" · ");
+            det.appendChild(cross);
+          }
+          var wrap = document.createElement("div");
+          wrap.className = "game-links";
+          s.links.forEach(function (l) {
+            var a = document.createElement("a");
+            a.href = l.url;
+            a.target = "_blank";
+            a.rel = "noopener";
+            a.textContent = (l.label || "Store") + " ↗";
+            VRPoll.bindStoreLink(a, l.url);
+            wrap.appendChild(a);
+          });
+          if (inPoll) {
+            var note = document.createElement("p");
+            note.className = "game-cross";
+            note.textContent = "✓ In this week's poll";
+            det.appendChild(note);
+          } else {
+            var reqBtn = document.createElement("button");
+            reqBtn.type = "button";
+            reqBtn.className = "btn-copy";
+            reqBtn.textContent = "Request this game";
+            reqBtn.disabled = !canRequest;
+            reqBtn.addEventListener("click", function () { prefillRequest(s.name, s.links[0] ? s.links[0].url : ""); });
+            wrap.appendChild(reqBtn);
+          }
+          det.appendChild(wrap);
+          card.appendChild(head);
+          // "Bump into top 10" (Ben, 29 Nov 2026): only when the Ben
+          // & NeonOtter picks sort is active AND the bump is allowed
+          // (Benjamin Job picked + Manage unlocked), and only on a
+          // card outside the collapsed top 10 — a card already in
+          // the top 10 has nothing to bump into. Tapping moves the
+          // game to position 10 of the shared order (the first nine
+          // stay put) and re-renders from the server's answer.
+          if (suggestedSort === "ben" && bumpAllowed()) {
+            var pos = effectiveBenPicksOrder().indexOf(s.name);
+            if (pos === -1 || pos >= SUGGESTED_TOP_N) {
+              var bumpRow = document.createElement("div");
+              bumpRow.className = "bump-row";
+              var bumpBtn = document.createElement("button");
+              bumpBtn.type = "button";
+              bumpBtn.className = "btn-copy bump-btn";
+              bumpBtn.textContent = "⬆ Bump into top 10";
+              bumpBtn.addEventListener("click", function () {
+                bumpBtn.disabled = true;
+                VRPoll.manageCall("bump-pick", { name: s.name }, VRPoll.manageToken()).then(function (data) {
+                  if (Array.isArray(data.benPicksOrder)) benPicksOrder = data.benPicksOrder;
+                  renderSuggestions(lastPollLines);
+                  VRPoll.toast("Bumped into the top 10 ✓");
+                }).catch(function (err) {
+                  if (err && err.status === 401) {
+                    // The token stopped working (e.g. it expired):
+                    // fall back to locked — the unlock link appears.
+                    manageUnlocked = false;
+                    renderSuggestions(lastPollLines);
+                    VRPoll.toast("Manage is locked — unlock it to bump games");
+                  } else {
+                    bumpBtn.disabled = false;
+                    VRPoll.toast("Couldn't bump it — try again");
+                  }
+                });
+              });
+              bumpRow.appendChild(bumpBtn);
+              card.appendChild(bumpRow);
+            }
+          }
+          card.appendChild(det);
+          container.appendChild(card);
+          // Cover art + trailer, live from Steam (same as the vote
+          // page) — added when it arrives, never faked.
+          var m = suggestedMedia[i];
+          if (m) applySuggestionMedia(card, s, m);
+          else {
+            VRPoll.fetchMedia({ line: s.name, links: s.links }).then(function (media) {
+              suggestedMedia[i] = media;
+              var c = container.querySelector('[data-sugg="' + i + '"]');
+              if (c) applySuggestionMedia(c, s, media);
+            }).catch(function () { suggestedMedia[i] = { found: false }; });
+          }
+        }
+        function applySuggestionMedia(card, s, m) {
+          if (!m || !m.found) return;
+          var det = card.querySelector(".game-details");
+          if (!det) return;
+          if (m.image && !det.querySelector(".sugg-cover-link")) {
+            var steamUrl = null;
+            s.links.forEach(function (l) { if (!steamUrl && VRPoll.storeKeyForUrl(l.url) === "steam") steamUrl = l.url; });
+            var link = document.createElement("a");
+            link.className = "sugg-cover-link";
+            link.href = steamUrl || s.links[0].url;
+            link.target = "_blank";
+            link.rel = "noopener";
+            link.title = "Open the store page for " + s.name;
+            VRPoll.bindStoreLink(link, link.href);
+            var img = document.createElement("img");
+            img.className = "sugg-cover";
+            img.src = m.image;
+            img.alt = s.name + " cover art";
+            img.loading = "lazy";
+            img.addEventListener("error", function () { link.remove(); });
+            link.appendChild(img);
+            det.insertBefore(link, det.firstChild);
+          }
+          if (m.trailer && m.trailer.url && !det.querySelector(".sugg-trailer")) {
+            var tr = document.createElement("a");
+            tr.className = "sugg-trailer";
+            tr.href = m.trailer.url;
+            tr.target = "_blank";
+            tr.rel = "noopener";
+            tr.textContent = "▶ " + VRPoll.storePageLabel(m.trailer.url) + " — details, pictures & trailer ↗";
+            VRPoll.bindStoreLink(tr, m.trailer.url);
+            var wrap = det.querySelector(".game-links");
+            if (wrap) wrap.appendChild(tr);
+            else det.appendChild(tr);
           }
         }
 
@@ -221,7 +2735,13 @@
 
         function prefillRequest(name, link) {
           document.getElementById("req-name").value = name || "";
-          document.getElementById("req-link").value = link || "";
+          var inp = document.getElementById("req-link");
+          if (!inp) {
+            // The first link row was removed with ✕ — add a fresh one.
+            addLinkInput("req-links", "req-link", "Store link, e.g. https://www.meta.com/…", false);
+            inp = document.querySelector("#req-links .req-link");
+          }
+          if (inp) inp.value = link || "";
           document.getElementById("request-title").scrollIntoView({ behavior: "smooth", block: "start" });
           VRPoll.toast("Request form filled in — add a note and send it ✓");
         }
@@ -272,6 +2792,17 @@
               price.textContent = " · " + r.price;
               body.appendChild(price);
             }
+            // Rating line (Ben, 29 Nov 2026): live from /api/search
+            // when Steam answered, otherwise the shared ratings data
+            // (or a live lookup) — the same line as the suggested cards.
+            if (typeof r.steamScore === "number") {
+              var rt = document.createElement("span");
+              rt.className = "game-rating";
+              rt.textContent = "⭐ " + r.steamScore + "% positive on Steam" + (r.steamReviews ? " · " + fmtNum(r.steamReviews) + " reviews" : "") + (r.released ? " · Released " + String(r.released).slice(0, 4) : "");
+              body.appendChild(rt);
+            } else if (window.GameRatings) {
+              GameRatings.fill(body, r.name, [r.url]);
+            }
             if (r.shortDescription) {
               var desc = document.createElement("p");
               desc.textContent = r.shortDescription;
@@ -308,6 +2839,58 @@
             reqBtn.disabled = !canRequest;
             reqBtn.addEventListener("click", function () { prefillRequest(r.name, r.url); });
             links.appendChild(reqBtn);
+            // "Add this game for me" (Ben, 29 Nov 2026): from a search
+            // result, add the game straight to your own owned-games
+            // list with its store link, alongside "Request this game"
+            // — not instead of it. Uses the name picked in the owned
+            // games form in the "Games we own" section below; the
+            // usual VR gate / merge applies (adding a game you already
+            // own just merges the link).
+            var addBtn = document.createElement("button");
+            addBtn.type = "button";
+            addBtn.className = "btn-copy";
+            addBtn.textContent = "Add this game for me";
+            addBtn.addEventListener("click", function () {
+              var voter = currentOwnedVoter();
+              // Benjamin Job's list is passcode-gated (Ben, 29 Nov
+              // 2026): refuse the tap here too, not just in the
+              // owned-games form below.
+              if (benListLocked()) { VRPoll.toast("Unlock Manage to change Benjamin Job's games"); return; }
+              if (!voter) {
+                // No name picked yet (Ben, 29 Nov 2026): stage the
+                // game in the owned-games form in "Games we own" —
+                // name + store link pre-filled — and jump to the name
+                // picker there, so you pick your name and tap Add to
+                // my games in the same place instead of scrolling
+                // back up here to tap Add again. Nothing is added
+                // until that Add is tapped.
+                stageOwnedGame(r.name, r.url);
+                var hint = card.querySelector(".search-add-hint");
+                if (hint) hint.remove();
+                hint = document.createElement("p");
+                hint.className = "search-add-hint";
+                hint.appendChild(document.createTextNode("“" + r.name + "” is ready in the form below — "));
+                var jump = document.createElement("a");
+                jump.href = "#owned-name-picker";
+                jump.textContent = "pick your name and add it there ↓";
+                hint.appendChild(jump);
+                body.appendChild(hint);
+                VRPoll.toast("“" + r.name + "” is ready in the form below — pick your name and tap Add to my games");
+                return;
+              }
+              addBtn.disabled = true;
+              VRPoll.submitOwnedGame(voter, r.name, r.url).then(function (d) {
+                applyOwnedUpdate(d);
+                VRPoll.toast("Added to your games ✓");
+              }).catch(function (err) {
+                addBtn.disabled = false;
+                var code = err && err.message ? err.message : "";
+                if (code === "not-vr") VRPoll.toast("That's not a VR game — only VR games go in this list");
+                else if (code === "vr-unknown") VRPoll.toast("Couldn't confirm that's a VR game — try again");
+                else VRPoll.toast("Couldn't add it — try again");
+              });
+            });
+            links.appendChild(addBtn);
             body.appendChild(links);
             card.appendChild(body);
             searchResults.appendChild(card);
@@ -354,15 +2937,30 @@
           if (!name) { VRPoll.toast("Give the game a name first"); return; }
           var btn = form.querySelector("button[type=submit]");
           btn.disabled = true;
+          var reqLinks = collectLinkInputs("req-links", "req-link");
+          var reqPlatforms = [];
+          document.querySelectorAll("#req-platforms input[type=checkbox]:checked").forEach(function (cb) {
+            reqPlatforms.push(cb.value);
+          });
           VRPoll.submitRequest({
             name: name,
-            link: document.getElementById("req-link").value.trim(),
+            link: reqLinks[0] || "",
+            links: reqLinks,
+            platforms: reqPlatforms,
             why: document.getElementById("req-why").value.trim(),
-            by: document.getElementById("req-by").value.trim()
+            by: currentRequestBy()
           }).then(function (data) {
             btn.disabled = false;
             requests.unshift(data.request);
+            if (Array.isArray(data.voterNames)) {
+              voterNames = data.voterNames;
+              buildOwnedVoterField();
+              renderSuggestions(lastPollLines);
+            }
+            reqBy = "";
             form.reset();
+            resetLinkInputs("req-links", "req-link");
+            buildRequestByField();
             renderRequests();
             VRPoll.toast("Request added ✓");
           }).catch(function (err) {
@@ -371,9 +2969,11 @@
           });
         });
 
-        VRPoll.renderCards(document.getElementById("game-list"), VRPoll.DEFAULT_GAMES);
+        VRPoll.renderCards(document.getElementById("game-list"), VRPoll.DEFAULT_GAMES, { otherBlurb: "Something else? Pick Other 💬 on the vote page and type your suggestion there — it shows in the results with your vote." });
+        renderSuggestions(VRPoll.DEFAULT_GAMES.map(function (g) { return g.line || ""; }));
         VRPoll.fetchState().then(function (s) {
           applyState(s, false);
+          stampSuggestionsFresh();
         }).catch(function () {
           var cached = VRPoll.cachedState();
           if (cached) applyState(cached, true);
