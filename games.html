@@ -350,6 +350,55 @@
           });
         }
 
+        /* "Game details" top cards show the same info as the suggested
+           cards below (Ben, 2 Dec 2026): ownership, the ⚠️ cross-play
+           notes, and the player count from the suggestion tag. The poll
+           state's game tags don't carry the player count ("Co-op
+           dungeon crawler" vs "Co-op dungeon crawler · up to 4
+           players"), and cloneGames only keeps line/tag/blurb/links/
+           platforms, so enrich the cloned games here with the extra
+           fields renderCards renders when present. Matching is by
+           Steam app id, then normalised name, then the suggestion's
+           pollKeys (same convention as suggestionInPoll) — the
+           pollKeys step is what catches Battlemarked, whose state
+           game has no Steam link. Games with no suggestion match
+           ("Other") keep their state tag and show no ownership or
+           warning. Ownership is only attached when voter data is
+           loaded (totalVoters() > 0) — in the offline fallback there
+           is no voter list, and "None of us own this yet" would be a
+           guess, not a fact. */
+        function suggestionForGame(g) {
+          var appId = steamAppIdFromLinks(g.links);
+          var want = normGameName(VRPoll.nameOf(g.line));
+          var line = String(g.line || "").toLowerCase();
+          var found = null;
+          SUGGESTIONS.forEach(function (s) {
+            if (found) return;
+            if (appId && (s.links || []).some(function (l) { return String(l.url || "").indexOf("/app/" + appId) !== -1; })) { found = s; return; }
+            if (normGameName(s.name) === want) { found = s; return; }
+            if ((s.pollKeys || []).some(function (k) { return line.indexOf(k) !== -1; }) &&
+                !(s.pollExclude || []).some(function (x) { return line.indexOf(x) !== -1; })) found = s;
+          });
+          return found;
+        }
+        function enrichTopGames(list) {
+          return (list || []).map(function (g) {
+            var s = suggestionForGame(g);
+            if (!s) return g;
+            g.suggTag = s.tag || "";
+            g.crossNote = s.crossNote || "";
+            g.separateVersions = !!s.separateVersions;
+            var total = totalVoters();
+            if (total > 0) {
+              var owners = suggestionOwners(s);
+              g.ownHead = owners.length ? "👥 Owned by " + owners.length + " of " + total : "🆕 None of us own this yet";
+              g.ownNone = owners.length === 0;
+              g.ownLine = ownershipText(owners, total);
+            }
+            return g;
+          });
+        }
+
         function applyState(s, isOffline) {
           online = !isOffline;
           offlineNote.hidden = online;
@@ -361,14 +410,17 @@
           benPicksOrder = (Array.isArray(s.benPicksOrder) && s.benPicksOrder.length) ? s.benPicksOrder.slice() : null;
           manageUnlocked = s.isAdmin === true;
           updateRequestForm();
-          // "Other" details show the games-page wording (Ben, 29 Nov
-          // 2026) — the stored vote-page blurb would claim there is
-          // a suggestion box here, and there isn't one.
-          VRPoll.renderCards(document.getElementById("game-list"), VRPoll.cloneGames(s.games), { otherBlurb: "Something else? Pick Other 💬 on the vote page and type your suggestion there — it shows in the results with your vote." });
           requests = s.requests || [];
           renderRequests();
           ownedGames = s.ownedGames || {};
           voterNames = s.voterNames || [];
+          // "Other" details show the games-page wording (Ben, 29 Nov
+          // 2026) — the stored vote-page blurb would claim there is
+          // a suggestion box here, and there isn't one. This renders
+          // after ownedGames/voterNames are set (Ben, 2 Dec 2026):
+          // the top cards now show ownership, so they need the fresh
+          // voter data, not the previous state's.
+          VRPoll.renderCards(document.getElementById("game-list"), enrichTopGames(VRPoll.cloneGames(s.games)), { otherBlurb: "Something else? Pick Other 💬 on the vote page and type your suggestion there — it shows in the results with your vote." });
           // Owned games / voter names first: suggestion ranking and
           // ownership counts are computed from them.
           renderSuggestions((s.games || []).map(function (g) { return g.line || ""; }));
@@ -2969,7 +3021,7 @@
           });
         });
 
-        VRPoll.renderCards(document.getElementById("game-list"), VRPoll.DEFAULT_GAMES, { otherBlurb: "Something else? Pick Other 💬 on the vote page and type your suggestion there — it shows in the results with your vote." });
+        VRPoll.renderCards(document.getElementById("game-list"), enrichTopGames(VRPoll.DEFAULT_GAMES), { otherBlurb: "Something else? Pick Other 💬 on the vote page and type your suggestion there — it shows in the results with your vote." });
         renderSuggestions(VRPoll.DEFAULT_GAMES.map(function (g) { return g.line || ""; }));
         VRPoll.fetchState().then(function (s) {
           applyState(s, false);

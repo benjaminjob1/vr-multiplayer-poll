@@ -560,8 +560,21 @@
         nm.textContent = nameOf(g.line);
         var tg = document.createElement("span");
         tg.className = "game-tag";
-        tg.textContent = g.tag || "";
+        // Player count (Ben, 2 Dec 2026): the suggestion's tag carries
+        // it ("... · up to 4 players"); the poll state's tag doesn't.
+        // The caller (games.html) attaches suggTag when it matched
+        // the game to a suggestion — otherwise the state tag stands.
+        tg.textContent = g.suggTag || g.tag || "";
         nm.appendChild(tg);
+        // Ownership badge (Ben, 2 Dec 2026): same as the suggested
+        // cards — only when the caller attached it (games.html
+        // enriches the top cards; the vote page doesn't pass it).
+        if (typeof g.ownHead === "string") {
+          var ow = document.createElement("span");
+          ow.className = "game-own" + (g.ownNone ? " game-own-none" : "");
+          ow.textContent = g.ownHead;
+          nm.appendChild(ow);
+        }
         // Rating line (Ben, 29 Nov 2026): the Steam review score +
         // release year, same as the suggested cards — from the shared
         // ratings data when the game is in it, live-looked-up when it
@@ -576,7 +589,10 @@
         // a link, since no URL exists for it.
         var headStores = platformNamesForGame(g);
         var cb = null;
-        if (headStores.length > 1) {
+        // No cross-platform badge when the game carries a ⚠️ warning
+        // (Ben, 2 Dec 2026): a warning replaces the cross-platform
+        // claim, same as on the suggested cards.
+        if (headStores.length > 1 && !g.separateVersions && !g.crossNote) {
           cb = document.createElement("span");
           cb.className = "game-cross-badge";
           cb.textContent = "🌐 Cross-platform — " + headStores.join(" · ");
@@ -603,12 +619,36 @@
           ? opts.otherBlurb
           : (g.blurb || "");
         det.appendChild(p);
+        // Ownership line + cross-play warning (Ben, 2 Dec 2026):
+        // same as the suggested cards — ownership first, then the
+        // warning, and a warning replaces the cross-platform claim,
+        // so a game with a warning is never presented as
+        // cross-platform. Only the top cards get these fields (the
+        // caller attaches them); the vote page is unaffected.
+        if (typeof g.ownLine === "string") {
+          var ownLine = document.createElement("p");
+          ownLine.className = "game-cross";
+          ownLine.textContent = "👥 " + g.ownLine;
+          det.appendChild(ownLine);
+        }
         // Platforms, from links AND flags (Ben, 29 Nov 2026): a game
         // flagged as also on Meta Quest counts as cross-platform even
         // with no Meta link, and the flagged platform is shown as a
         // plain badge — never as a link, since no URL exists for it.
         var stores = platformNamesForGame(g);
-        if (stores.length > 1) {
+        if (g.separateVersions) {
+          // Pavlov (Ben, 29 Nov 2026): two store links, but NOT one
+          // cross-play game — same wording as the suggested cards.
+          var sep = document.createElement("p");
+          sep.className = "game-cross";
+          sep.textContent = "⚠️ Separate versions — Pavlov VR (Steam/PC) and Pavlov Shack (Quest) are different games and don't play together.";
+          det.appendChild(sep);
+        } else if (g.crossNote) {
+          var cnote = document.createElement("p");
+          cnote.className = "game-cross";
+          cnote.textContent = "⚠️ " + g.crossNote;
+          det.appendChild(cnote);
+        } else if (stores.length > 1) {
           var cross = document.createElement("p");
           cross.className = "game-cross";
           cross.textContent = "🌐 Cross-platform — " + stores.join(" · ");
