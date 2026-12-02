@@ -532,6 +532,23 @@
          text blows out the card's `auto` first column, squeezing the
          vote button in column 2 so "Other" wraps letter by letter. */
       .vote-other-hint { display: block; grid-column: 2; font-size: 0.85rem; color: var(--ink-faint); margin-top: 2px; }
+      /* "Details" toggle on vote options (Ben, 2 Dec 2026): a separate
+         control beside the vote button — tapping it never votes. The
+         panel shows the full game details (tag, ownership, blurb,
+         warning); collapsed, the option shows exactly what it showed
+         before. Both live in column 2 of the option card, like every
+         other row — without this they'd auto-place into column 1 and
+         squeeze the vote button (the "Other" hint bug, above). */
+      .vote-option-wrap > .vote-details-toggle { grid-column: 2; }
+      .vote-option-wrap > .vote-details { grid-column: 2; }
+      .vote-details-toggle {
+        justify-self: start; background: transparent; border: 1px solid var(--line);
+        color: var(--ink-faint); font-size: 0.85rem; font-weight: 700;
+        padding: 4px 10px; border-radius: 999px; cursor: pointer;
+      }
+      .vote-details { border-top: 1px solid var(--line); padding-top: 8px; margin-top: 2px; }
+      .vote-details p { margin: 6px 0 0; color: var(--ink-soft); font-size: 0.95rem; word-break: break-word; }
+      .vote-details p.game-cross { color: var(--teal); }
       /* "Bump into top 10" on Ben & NeonOtter picks cards (Ben, 29
          Nov 2026): a small right-aligned button between the card
          head and its details. */

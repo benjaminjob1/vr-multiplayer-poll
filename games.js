@@ -493,6 +493,67 @@
   function nameOf(line) {
     return (line || "").replace(/(\p{Extended_Pictographic}(?:\uFE0F)?)\s*$/u, "").trim() || line;
   }
+
+  /* ---------- Suggestion details (shared) ----------
+     The 28 suggested games live in suggestions.js (global
+     SUGGESTIONS), loaded before this file on the pages that need
+     it. These helpers let the vote pages look a game up the same
+     way the games page does. Guarded: on a page without
+     suggestions.js they return null / [] instead of throwing. */
+  function suggNormName(name) {
+    var t = String(name || "").toLowerCase().replace(/\([^)]*\)/g, " ");
+    t = t.replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
+    var words = t.split(" ").filter(Boolean);
+    while (words.length > 1 && (words[words.length - 1] === "vr" || words[words.length - 1] === "3d")) words.pop();
+    return words.join(" ");
+  }
+  function suggAppIdFromLinks(links) {
+    var id = null;
+    (links || []).forEach(function (l) {
+      if (id) return;
+      var m = String((l && l.url) || "").match(/store\.steampowered\.com\/app\/(\d+)/);
+      if (m) id = m[1];
+    });
+    return id;
+  }
+  function findSuggestion(name, links) {
+    if (typeof SUGGESTIONS === "undefined" || !Array.isArray(SUGGESTIONS)) return null;
+    var appId = suggAppIdFromLinks(links);
+    var want = suggNormName(name);
+    var low = String(name || "").toLowerCase();
+    var found = null;
+    SUGGESTIONS.forEach(function (s) {
+      if (found) return;
+      if (appId && (s.links || []).some(function (l) { return String(l.url || "").indexOf("/app/" + appId) !== -1; })) { found = s; return; }
+      if (suggNormName(s.name) === want) { found = s; return; }
+      if ((s.pollKeys || []).some(function (k) { return low.indexOf(k) !== -1; }) &&
+          !(s.pollExclude || []).some(function (x) { return low.indexOf(x) !== -1; })) found = s;
+    });
+    return found;
+  }
+  function suggestionOwners(sugg, ownedGames) {
+    if (!sugg) return [];
+    var appId = suggAppIdFromLinks(sugg.links);
+    var want = suggNormName(sugg.name);
+    var owners = [];
+    Object.keys(ownedGames || {}).forEach(function (voter) {
+      var games = (ownedGames || {})[voter] || [];
+      var has = games.some(function (g) {
+        if (appId && g.link) {
+          var m = String(g.link).match(/store\.steampowered\.com\/app\/(\d+)/);
+          if (m && m[1] === appId) return true;
+        }
+        return suggNormName(g.name) === want;
+      });
+      if (has) owners.push(voter);
+    });
+    return owners;
+  }
+  function suggestionOwnershipText(owners, total) {
+    if (!owners.length) return "None of us own this yet";
+    var n = owners.length;
+    return "Owned by " + n + " of " + total + (n === 1 ? " voter" : " voters") + " — " + owners.join(", ");
+  }
   function setSessionDate() {
     var info = nextSundayInfo();
     document.querySelectorAll("[data-session-date]").forEach(function (el) {
@@ -840,6 +901,9 @@
     setSessionDate: setSessionDate,
     renderNav: renderNav,
     renderCards: renderCards,
-    renderResultsBars: renderResultsBars
+    renderResultsBars: renderResultsBars,
+    findSuggestion: findSuggestion,
+    suggestionOwners: suggestionOwners,
+    suggestionOwnershipText: suggestionOwnershipText
   };
 })();

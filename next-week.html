@@ -154,6 +154,7 @@
 
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+    <script src="suggestions.js"></script>
     <script src="games.js"></script>
     <script src="ratings.js"></script>
     <script>
@@ -173,6 +174,8 @@
         var mediaByLine = {};
         var gameButtons = {};
         var voterNames = [];
+        var ownedGames = {};
+        var expandedDetails = {};
         // Early voting (Ben, 29 Nov 2026): this page always serves
         // NEXT week's poll. nextWeek is the Sunday key it votes on
         // (e.g. 2026-12-06 while this week is 2026-11-29), resolved
@@ -566,6 +569,63 @@
               hint.textContent = "Pick this to suggest your own game below";
               wrap.appendChild(hint);
             }
+            // Expandable full details (Ben, 2 Dec 2026): the same set
+            // as the games-tab cards — tag, ownership, blurb, warning
+            // — shown only when expanded. Collapsed, the option shows
+            // exactly what it showed before. The toggle is a separate
+            // button from the vote button, so expanding never casts
+            // or changes a vote. Games not in the 28 suggestions show
+            // what's available (state tag + blurb) and nothing is
+            // invented. Rating and store links already show when
+            // collapsed, so the panel doesn't repeat them.
+            var sugg = VRPoll.findSuggestion(VRPoll.nameOf(g.line), g.links);
+            var detToggle = document.createElement("button");
+            detToggle.type = "button";
+            detToggle.className = "vote-details-toggle";
+            var detOpen = !!expandedDetails[g.line];
+            detToggle.setAttribute("aria-expanded", detOpen ? "true" : "false");
+            detToggle.textContent = detOpen ? "▴ Hide details" : "▾ Details";
+            detToggle.addEventListener("click", function () {
+              expandedDetails[g.line] = !expandedDetails[g.line];
+              renderVoteOptions();
+            });
+            wrap.appendChild(detToggle);
+            if (detOpen) {
+              var det = document.createElement("div");
+              det.className = "vote-details";
+              var detTag = sugg ? sugg.tag : g.tag;
+              if (detTag) {
+                var dtg = document.createElement("span");
+                dtg.className = "game-tag";
+                dtg.textContent = detTag;
+                det.appendChild(dtg);
+              }
+              var detTotal = voterNames.length;
+              if (sugg && detTotal > 0) {
+                var detOwners = VRPoll.suggestionOwners(sugg, ownedGames);
+                var detOwn = document.createElement("p");
+                detOwn.className = "game-cross";
+                detOwn.textContent = "👥 " + VRPoll.suggestionOwnershipText(detOwners, detTotal);
+                det.appendChild(detOwn);
+              }
+              if (g.blurb) {
+                var dbp = document.createElement("p");
+                dbp.textContent = g.blurb;
+                det.appendChild(dbp);
+              }
+              if (sugg && sugg.separateVersions) {
+                var dsep = document.createElement("p");
+                dsep.className = "game-cross";
+                dsep.textContent = "⚠️ Separate versions — Pavlov VR (Steam/PC) and Pavlov Shack (Quest) are different games and don't play together.";
+                det.appendChild(dsep);
+              } else if (sugg && sugg.crossNote) {
+                var dcn = document.createElement("p");
+                dcn.className = "game-cross";
+                dcn.textContent = "⚠️ " + sugg.crossNote;
+                det.appendChild(dcn);
+              }
+              wrap.appendChild(det);
+            }
             list1.appendChild(wrap);
           });
           list2.innerHTML = "";
@@ -682,6 +742,8 @@
           // The name list comes from the shared state (never hard-coded);
           // a vote already cast keeps the name it was cast with.
           voterNames = Array.isArray(s.voterNames) ? s.voterNames.slice() : [];
+          // Owned games, for the expandable details (Ben, 2 Dec 2026).
+          ownedGames = s.ownedGames || {};
           buildNameField();
           setNameField(myVote ? myVote.name || "" : "");
           document.getElementById("vote-loading").hidden = true;
