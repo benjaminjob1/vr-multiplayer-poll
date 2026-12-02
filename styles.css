@@ -492,6 +492,16 @@
         background: var(--teal-soft); border: 1px solid var(--teal-deep);
         border-radius: 999px; padding: 3px 9px; text-align: center;
       }
+      /* Warning badge on a card's visible head row (Ben, 2 Dec
+         2026): a small ⚠️ pill where the cross-platform badge
+         would be — warning games show no cross-platform claim,
+         so without this the head gave no hint a warning was
+         hiding in the details. Hovering shows the warning text. */
+      .game-warn-badge {
+        flex: none; font-size: 0.85rem; line-height: 1;
+        border: 1px solid var(--line); border-radius: 999px;
+        padding: 4px 8px; text-align: center;
+      }
       /* "Pick your name first" hint under a search result (Ben, 29
          Nov 2026): the name picker lives in Games we own BELOW the
          search, so the hint is a real anchor link that jumps to it. */

@@ -579,12 +579,21 @@
             // invented. Rating and store links already show when
             // collapsed, so the panel doesn't repeat them.
             var sugg = VRPoll.findSuggestion(VRPoll.nameOf(g.line), g.links);
+            // Warning icon on the toggle (Ben, 2 Dec 2026): if this
+            // game carries a ⚠️ warning (separate versions or a
+            // cross-play/co-op note), show a small ⚠️ on the toggle
+            // itself so it's visible before expanding. Hovering
+            // shows the warning text.
+            var warnText = sugg && sugg.separateVersions
+              ? "Separate versions — Pavlov VR (Steam/PC) and Pavlov Shack (Quest) are different games and don't play together."
+              : (sugg && sugg.crossNote ? sugg.crossNote : "");
             var detToggle = document.createElement("button");
             detToggle.type = "button";
             detToggle.className = "vote-details-toggle";
             var detOpen = !!expandedDetails[g.line];
             detToggle.setAttribute("aria-expanded", detOpen ? "true" : "false");
-            detToggle.textContent = detOpen ? "▴ Hide details" : "▾ Details";
+            detToggle.textContent = (detOpen ? "▴ Hide details" : "▾ Details") + (warnText ? " ⚠️" : "");
+            if (warnText) detToggle.title = "Warning: " + warnText;
             detToggle.addEventListener("click", function () {
               expandedDetails[g.line] = !expandedDetails[g.line];
               renderVoteOptions();
@@ -711,7 +720,7 @@
             copyActions.hidden = true;
             return;
           }
-          VRPoll.renderResultsBars(body, results, myVote);
+          VRPoll.renderResultsBars(body, results, myVote, { ownedGames: ownedGames, voterNames: voterNames });
           actions.hidden = !myVote;
           copyActions.hidden = false;
         }

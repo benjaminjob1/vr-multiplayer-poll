@@ -650,10 +650,20 @@
         // a link, since no URL exists for it.
         var headStores = platformNamesForGame(g);
         var cb = null;
-        // No cross-platform badge when the game carries a ⚠️ warning
-        // (Ben, 2 Dec 2026): a warning replaces the cross-platform
-        // claim, same as on the suggested cards.
-        if (headStores.length > 1 && !g.separateVersions && !g.crossNote) {
+        // Warning badge on the head (Ben, 2 Dec 2026): a game
+        // with a ⚠️ warning shows a small ⚠️ here so the warning
+        // is visible before expanding — the cross-platform badge
+        // is suppressed for warning games, so without this the
+        // head showed nothing at all. A warning replaces the
+        // cross-platform claim, same as on the suggested cards.
+        if (g.separateVersions || g.crossNote) {
+          cb = document.createElement("span");
+          cb.className = "game-warn-badge";
+          cb.textContent = "⚠️";
+          cb.title = "Warning: " + (g.separateVersions
+            ? "Separate versions — Pavlov VR (Steam/PC) and Pavlov Shack (Quest) are different games and don't play together."
+            : g.crossNote);
+        } else if (headStores.length > 1) {
           cb = document.createElement("span");
           cb.className = "game-cross-badge";
           cb.textContent = "🌐 Cross-platform — " + headStores.join(" · ");
@@ -751,7 +761,11 @@
   }
 
   /* ---------- Shared results bars ---------- */
-  function renderResultsBars(container, results, myVote) {
+  // Which shared-result games have their details expanded (Ben,
+  // 2 Dec 2026): keyed by game line, so the open state survives
+  // the re-render that toggling triggers.
+  var expandedResultDetails = {};
+  function renderResultsBars(container, results, myVote, opts) {
     if (!container) return;
     container.innerHTML = "";
     if (!results) return;
@@ -796,6 +810,68 @@
         nm.className = "result-names";
         nm.textContent = text;
         row.appendChild(nm);
+      }
+      // Expandable details (Ben, 2 Dec 2026): the same ▾ Details
+      // as the vote options — tag with player count, ownership,
+      // blurb and ⚠️ warning. Only game rows with a suggestion
+      // get one (attendance rows never do, and "Other" has no
+      // suggestion to show). The toggle carries a small ⚠️ when
+      // the game has a warning, visible before expanding; rating
+      // already shows on the row, so the panel doesn't repeat it.
+      if (withRating) {
+        var rsugg = findSuggestion(nameOf(label), null);
+        if (rsugg) {
+          var rwarn = rsugg.separateVersions
+            ? "Separate versions — Pavlov VR (Steam/PC) and Pavlov Shack (Quest) are different games and don't play together."
+            : (rsugg.crossNote || "");
+          var rToggle = document.createElement("button");
+          rToggle.type = "button";
+          rToggle.className = "vote-details-toggle";
+          var rOpen = !!expandedResultDetails[label];
+          rToggle.setAttribute("aria-expanded", rOpen ? "true" : "false");
+          rToggle.textContent = (rOpen ? "▴ Hide details" : "▾ Details") + (rwarn ? " ⚠️" : "");
+          if (rwarn) rToggle.title = "Warning: " + rwarn;
+          rToggle.addEventListener("click", function () {
+            expandedResultDetails[label] = !expandedResultDetails[label];
+            renderResultsBars(container, results, myVote, opts);
+          });
+          row.appendChild(rToggle);
+          if (rOpen) {
+            var rdet = document.createElement("div");
+            rdet.className = "vote-details";
+            if (rsugg.tag) {
+              var rtg = document.createElement("span");
+              rtg.className = "game-tag";
+              rtg.textContent = rsugg.tag;
+              rdet.appendChild(rtg);
+            }
+            var rTotal = (opts && opts.voterNames ? opts.voterNames.length : 0);
+            if (rTotal > 0) {
+              var rOwners = suggestionOwners(rsugg, opts.ownedGames);
+              var rOwn = document.createElement("p");
+              rOwn.className = "game-cross";
+              rOwn.textContent = "👥 " + suggestionOwnershipText(rOwners, rTotal);
+              rdet.appendChild(rOwn);
+            }
+            if (rsugg.blurb) {
+              var rbp = document.createElement("p");
+              rbp.textContent = rsugg.blurb;
+              rdet.appendChild(rbp);
+            }
+            if (rsugg.separateVersions) {
+              var rsep = document.createElement("p");
+              rsep.className = "game-cross";
+              rsep.textContent = "⚠️ Separate versions — Pavlov VR (Steam/PC) and Pavlov Shack (Quest) are different games and don't play together.";
+              rdet.appendChild(rsep);
+            } else if (rsugg.crossNote) {
+              var rcn = document.createElement("p");
+              rcn.className = "game-cross";
+              rcn.textContent = "⚠️ " + rsugg.crossNote;
+              rdet.appendChild(rcn);
+            }
+            row.appendChild(rdet);
+          }
+        }
       }
       return row;
     }

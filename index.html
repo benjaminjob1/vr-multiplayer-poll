@@ -402,6 +402,32 @@
             ? VRPoll.cloneGames(s.nextWeekDraft)
             : null;
           var preview = draft || VRPoll.cloneGames(games);
+          // Enrich the preview with the same suggestion details
+          // as the games page top cards (Ben, 2 Dec 2026): the
+          // suggestion tag carries the player count, plus the ⚠️
+          // warning, ownership badge and line. Without this the
+          // preview shows the state's bare tag and no warning at
+          // all — the player count and warnings Ben noticed
+          // missing. renderCards only shows these fields when the
+          // caller attaches them.
+          var previewTotal = voterNames.length;
+          preview.forEach(function (g) {
+            var ps = VRPoll.findSuggestion(VRPoll.nameOf(g.line), g.links);
+            if (!ps) return;
+            g.suggTag = ps.tag || "";
+            // Requested games carry no blurb in the poll state,
+            // so the suggestion's fills it (Ben, 2 Dec 2026) —
+            // otherwise the expanded details show an empty line.
+            if (!g.blurb) g.blurb = ps.blurb || "";
+            g.crossNote = ps.crossNote || "";
+            g.separateVersions = !!ps.separateVersions;
+            if (previewTotal > 0) {
+              var powners = VRPoll.suggestionOwners(ps, ownedGames);
+              g.ownHead = powners.length ? "👥 Owned by " + powners.length + " of " + previewTotal : "🆕 None of us own this yet";
+              g.ownNone = powners.length === 0;
+              g.ownLine = VRPoll.suggestionOwnershipText(powners, previewTotal);
+            }
+          });
           if (draft) {
             note.textContent = "What next Sunday's vote will look like, before the reset — this is the draft (approved requests included). Votes reset at midnight UK on Sunday night.";
           } else {
@@ -598,12 +624,21 @@
             // invented. Rating and store links already show when
             // collapsed, so the panel doesn't repeat them.
             var sugg = VRPoll.findSuggestion(VRPoll.nameOf(g.line), g.links);
+            // Warning icon on the toggle (Ben, 2 Dec 2026): if this
+            // game carries a ⚠️ warning (separate versions or a
+            // cross-play/co-op note), show a small ⚠️ on the toggle
+            // itself so it's visible before expanding. Hovering
+            // shows the warning text.
+            var warnText = sugg && sugg.separateVersions
+              ? "Separate versions — Pavlov VR (Steam/PC) and Pavlov Shack (Quest) are different games and don't play together."
+              : (sugg && sugg.crossNote ? sugg.crossNote : "");
             var detToggle = document.createElement("button");
             detToggle.type = "button";
             detToggle.className = "vote-details-toggle";
             var detOpen = !!expandedDetails[g.line];
             detToggle.setAttribute("aria-expanded", detOpen ? "true" : "false");
-            detToggle.textContent = detOpen ? "▴ Hide details" : "▾ Details";
+            detToggle.textContent = (detOpen ? "▴ Hide details" : "▾ Details") + (warnText ? " ⚠️" : "");
+            if (warnText) detToggle.title = "Warning: " + warnText;
             detToggle.addEventListener("click", function () {
               expandedDetails[g.line] = !expandedDetails[g.line];
               renderVoteOptions();
@@ -724,7 +759,7 @@
             copyActions.hidden = true;
             return;
           }
-          VRPoll.renderResultsBars(body, results, myVote);
+          VRPoll.renderResultsBars(body, results, myVote, { ownedGames: ownedGames, voterNames: voterNames });
           actions.hidden = !myVote;
           copyActions.hidden = false;
         }

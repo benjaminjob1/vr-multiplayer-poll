@@ -421,6 +421,9 @@
             var s = suggestionForGame(g);
             if (!s) return g;
             g.suggTag = s.tag || "";
+            // Requested games carry no blurb in the poll state,
+            // so the suggestion's fills it (Ben, 2 Dec 2026).
+            if (!g.blurb) g.blurb = s.blurb || "";
             g.crossNote = s.crossNote || "";
             g.separateVersions = !!s.separateVersions;
             var total = totalVoters();
@@ -760,7 +763,10 @@
           // button — tapping it never opens a store link or the Edit
           // form. Expanded shows the blurb (suggested games only)
           // and who owns the game; collapsed shows the row as before
-          // (name, links, rating, tag + note).
+          // (name, links, rating, tag + note). The toggle carries
+          // NO warning icon here: the warning note already shows
+          // inline on the row above it, so an icon on the toggle
+          // would be redundant (Ben, 2 Dec 2026).
           var detKey = JSON.stringify([voter, g.name]);
           var detToggle = document.createElement("button");
           detToggle.type = "button";
@@ -2382,12 +2388,26 @@
             rt.textContent = rtText;
             nm.appendChild(rt);
           }
+          // Warning badge on the head (Ben, 2 Dec 2026): same as
+          // the top cards — a game with a ⚠️ warning shows a small
+          // ⚠️ here so it's visible before expanding. Hovering
+          // shows the warning text.
+          var wb = null;
+          if (s.separateVersions || s.crossNote) {
+            wb = document.createElement("span");
+            wb.className = "game-warn-badge";
+            wb.textContent = "⚠️";
+            wb.title = "Warning: " + (s.separateVersions
+              ? "Separate versions — Pavlov VR (Steam/PC) and Pavlov Shack (Quest) are different games and don't play together."
+              : s.crossNote);
+          }
           var ch = document.createElement("span");
           ch.className = "game-chevron";
           ch.textContent = "▾";
           ch.setAttribute("aria-hidden", "true");
           head.appendChild(em);
           head.appendChild(nm);
+          if (wb) head.appendChild(wb);
           head.appendChild(ch);
           head.addEventListener("click", function () {
             suggestedOpen = suggestedOpen === i ? -1 : i;
