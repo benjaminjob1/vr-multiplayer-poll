@@ -1,6 +1,9 @@
 /* POST /api/vote { deviceId, games: [lines], attendance, name?, token?,
      otherSuggestion?, requestOther?, week? }
-   One vote per device, changeable any time before Sunday 12:00 UK.
+   One vote per device, changeable any time before Sunday 12:00 UK —
+   and one vote per name when a name is given (Ben, 5 Dec 2026): a
+   named vote from a new device adopts and replaces any earlier vote
+   under that same name, so the same person can never count twice.
    `week` is the Sunday key the vote belongs to: the current week by
    default, or next week's key for early voting from the separate
    next-week page (Ben, 29 Nov 2026). Any other week is rejected.
@@ -98,19 +101,42 @@ module.exports = async function handler(req, res) {
       : "";
     const requestOther = body.requestOther === true && !!otherSuggestion;
     const prevVote = state.state.votes[deviceId] || null;
+    // Named votes are one per name (Ben, 5 Dec 2026): a vote cast with
+    // a name adopts any earlier vote under that same name from another
+    // device, so voting as "Benjamin Job" from a second browser updates
+    // the one named vote instead of counting twice. Anonymous votes stay
+    // one per device. The match is case-insensitive on the trimmed name.
+    const nameKey = name ? name.trim().toLowerCase() : "";
+    const namedPrevVote = nameKey
+      ? Object.entries(state.state.votes || {}).find(
+          ([id, v]) => id !== deviceId && (v.name || "").trim().toLowerCase() === nameKey
+        )
+      : null;
+    const adoptedPrev = namedPrevVote ? namedPrevVote[1] : null;
+    const effectivePrev = prevVote || adoptedPrev;
     const sameGames =
-      prevVote &&
-      prevVote.games.length === picked.length &&
-      picked.every((l) => prevVote.games.includes(l));
+      effectivePrev &&
+      effectivePrev.games.length === picked.length &&
+      picked.every((l) => effectivePrev.games.includes(l));
     const isChanged =
-      !!prevVote &&
-      !(sameGames && prevVote.attendance === body.attendance && (prevVote.name || "") === name &&
-        S.cleanOtherSuggestion(prevVote.otherSuggestion) === otherSuggestion);
+      !!effectivePrev &&
+      !(sameGames && effectivePrev.attendance === body.attendance && (effectivePrev.name || "") === name &&
+        S.cleanOtherSuggestion(effectivePrev.otherSuggestion) === otherSuggestion);
     const wasAllNotified = state.state.allVotesNotified === true;
     const wasInVoterNames = (state.state.voterNames || []).some(
       (n) => String(n).trim().toLowerCase() === name.toLowerCase()
     );
     const updated = await S.updateState(week, (s) => {
+      // One named vote per name: drop any earlier vote under this name
+      // from another device, in the same write (computed from the fresh
+      // state inside the callback, so a retried write still sweeps).
+      if (nameKey) {
+        for (const id of Object.keys(s.votes || {})) {
+          if (id !== deviceId && (s.votes[id].name || "").trim().toLowerCase() === nameKey) {
+            delete s.votes[id];
+          }
+        }
+      }
       s.votes[deviceId] = { games: picked, attendance: body.attendance, name, otherSuggestion, updatedAt: new Date().toISOString() };
       // A first-time custom name joins the voter list in the same
       // write as the vote (Ben, 29 Nov 2026): the voter is then a
@@ -134,7 +160,7 @@ module.exports = async function handler(req, res) {
       if (recipients.length) {
         const results = S.computeResults(updated);
         const myVote = { games: picked, attendance: body.attendance, name, otherSuggestion };
-        if (!prevVote && S.notificationEnabled(updated, "newVote")) {
+        if (!effectivePrev && S.notificationEnabled(updated, "newVote")) {
           const note = Notify.newVoteEmail(myVote, results, week);
           await Notify.sendEmail(recipients, note.subject, note.text);
         } else if (isChanged && S.notificationEnabled(updated, "voteChanged")) {
