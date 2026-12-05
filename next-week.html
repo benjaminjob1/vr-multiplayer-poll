@@ -118,6 +118,33 @@
             </div>
           </div>
 
+          <!-- Anonymous voter ID (Ben, 5 Dec 2026): pull back a vote
+               cast anonymously on another browser, and the code for
+               an anonymous vote cast here. The code is just a random
+               key — no name is ever attached to it. -->
+          <div class="req-form" id="anon-retrieve" hidden>
+            <div>
+              <label for="anon-id-input">Already voted anonymously on another browser?</label>
+              <input id="anon-id-input" type="text" placeholder="e.g. VR-AB12-CD34-EF56" autocomplete="off" autocapitalize="characters" spellcheck="false" />
+              <p class="vote-note" style="margin-top:6px;">Enter your anonymous voter ID to pull your vote back here and change it.</p>
+              <div class="vote-actions" style="margin-top:10px;">
+                <button class="btn-ghost" id="btn-anon-retrieve" type="button">Retrieve my vote</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="req-form" id="anon-id-panel" hidden>
+            <div>
+              <label>Your anonymous voter ID</label>
+              <p class="anon-id-code" id="anon-id-code"></p>
+              <p class="vote-note" style="margin-top:6px;">Save this — it is the only way to change your vote from another browser. Anyone with this code can change this vote.</p>
+              <div class="vote-actions" style="margin-top:10px;">
+                <button class="btn-ghost" id="btn-anon-copy" type="button">Copy voter ID</button>
+                <button class="btn-ghost" id="btn-anon-download" type="button">Download as file</button>
+              </div>
+            </div>
+          </div>
+
           <div class="vote-actions">
             <button class="btn-vote" id="btn-vote" type="button">Vote</button>
             <button class="btn-ghost" id="btn-change-vote" type="button" hidden>Change my vote</button>
@@ -126,7 +153,7 @@
             <strong>Vote recorded ✓</strong>
             <span id="vote-summary"></span>
           </div>
-          <p class="vote-note" id="vote-note">One vote per device — or one per name if you add yours — you can change it any time before Sunday 12:00 UK.</p>
+          <p class="vote-note" id="vote-note">One vote per device — or one per name, or one anonymous voter ID — you can change it any time before Sunday 12:00 UK.</p>
         </div>
       </section>
 
@@ -374,9 +401,11 @@
             input.value = "";
             selectedName = this.value || "";
           }
+          updateAnonUI();
         });
         document.getElementById("voter-name-custom").addEventListener("input", function () {
           selectedName = this.value.trim();
+          updateAnonUI();
         });
 
         /* "Other" suggestion: the poll line for the "Other" option
@@ -715,8 +744,26 @@
               ? "Voting is admin-only right now — only the admin can vote."
               : offline
                 ? "Voting is paused while the shared poll can't be reached."
-                : "One vote per device — or one per name if you add yours — you can change it any time before " + closeLabel + ".";
+                : "One vote per device — or one per name, or one anonymous voter ID — you can change it any time before " + closeLabel + ".";
+          updateAnonUI();
           applyMediaToOptions();
+        }
+
+        /* Anonymous voter ID (Ben, 5 Dec 2026): the retrieve box
+           shows only while Anonymous is picked and this browser
+           holds no vote; the code panel shows once an anonymous vote
+           is in and this browser holds its code (saved at vote time,
+           or typed into the retrieve box). */
+        function updateAnonUI() {
+          var retrieve = document.getElementById("anon-retrieve");
+          var panel = document.getElementById("anon-id-panel");
+          var codeEl = document.getElementById("anon-id-code");
+          var code = VRPoll.getAnonToken();
+          var isAnon = !currentName();
+          if (retrieve) retrieve.hidden = !(isAnon && !myVote && votingOpen && canVote && !offline);
+          var showPanel = !!(hasVoted && myVote && !myVote.name && code);
+          if (panel) panel.hidden = !showPanel;
+          if (codeEl && showPanel) codeEl.textContent = code;
         }
 
         function renderResults(results, hidden) {
@@ -815,6 +862,53 @@
         changeVoteBtn.addEventListener("click", function () {
           hasVoted = false;
           renderVoteOptions();
+        });
+        /* Anonymous voter ID (Ben, 5 Dec 2026): retrieve a vote cast
+           anonymously on another browser, and copy / download the
+           code for an anonymous vote cast here. */
+        document.getElementById("btn-anon-retrieve").addEventListener("click", function () {
+          var input = document.getElementById("anon-id-input");
+          var code = input ? input.value.trim() : "";
+          if (!code) { VRPoll.toast("Enter your voter ID first"); return; }
+          var btn = document.getElementById("btn-anon-retrieve");
+          btn.disabled = true;
+          VRPoll.fetchState(null, nextWeek, code).then(function (s) {
+            btn.disabled = false;
+            if (!s.myVote) {
+              VRPoll.toast("No vote found for that ID");
+              return;
+            }
+            // The code worked: keep it in this browser so the vote
+            // follows from here, then load the vote into the form.
+            VRPoll.setAnonToken(code);
+            if (input) input.value = "";
+            applyState(s, false);
+            VRPoll.toast("Vote retrieved ✓ — change it and vote again");
+          }).catch(function () {
+            btn.disabled = false;
+            VRPoll.toast("Couldn't check that ID — try again");
+          });
+        });
+        document.getElementById("btn-anon-copy").addEventListener("click", function () {
+          var code = VRPoll.getAnonToken();
+          if (!code) { VRPoll.toast("No voter ID saved in this browser"); return; }
+          VRPoll.copyText(code, document.getElementById("btn-anon-copy"));
+        });
+        document.getElementById("btn-anon-download").addEventListener("click", function () {
+          var code = VRPoll.getAnonToken();
+          if (!code) { VRPoll.toast("No voter ID saved in this browser"); return; }
+          var dateStr = (state && state.dateStr) || VRPoll.nextSundayInfo().dateStr;
+          var text = "Sunday VR — anonymous voter ID\n\n" + code + "\n\nSunday: " + dateStr +
+            "\n\nKeep this code safe. On the Sunday VR poll site, vote anonymously and choose “Already voted anonymously on another browser?” to pull your vote back and change it from any browser. Anyone with this code can change this vote.";
+          var blob = new Blob([text], { type: "text/plain" });
+          var a = document.createElement("a");
+          a.href = URL.createObjectURL(blob);
+          a.download = "sunday-vr-anonymous-voter-id.txt";
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+          VRPoll.toast("Voter ID downloaded ✓");
         });
         document.getElementById("btn-share-vote").addEventListener("click", function () {
           var picked = games.filter(function (g) { return selectedGames[g.line]; }).map(function (g) { return g.line; });

@@ -1,9 +1,15 @@
 /* POST /api/vote { deviceId, games: [lines], attendance, name?, token?,
-     otherSuggestion?, requestOther?, week? }
+     otherSuggestion?, requestOther?, week?, anonToken? }
    One vote per device, changeable any time before Sunday 12:00 UK —
    and one vote per name when a name is given (Ben, 5 Dec 2026): a
    named vote from a new device adopts and replaces any earlier vote
    under that same name, so the same person can never count twice.
+   Anonymous votes get the same treatment through a voter ID (Ben,
+   5 Dec 2026): a vote cast anonymously with `anonToken` adopts the
+   vote whose stored hash matches, and a first anonymous vote is
+   issued a fresh `anonToken` in the reply (only its SHA-256 hash is
+   stored — see lib/state.js). The token keeps working across
+   browsers; a wrong token adopts nothing and the vote is a new one.
    `week` is the Sunday key the vote belongs to: the current week by
    default, or next week's key for early voting from the separate
    next-week page (Ben, 29 Nov 2026). Any other week is rejected.
@@ -95,6 +101,10 @@ module.exports = async function handler(req, res) {
       return json(res, 400, { error: "other-disabled" });
     }
     const name = S.cleanVoterName(body.name) || "";
+    // Anonymous voter ID (Ben, 5 Dec 2026): a code the voter saved
+    // from an earlier anonymous vote. Only its hash is ever compared
+    // or stored — the raw code never reaches the state blob.
+    const anonHash = S.hashAnonToken(typeof body.anonToken === "string" ? body.anonToken : "");
     // The suggestion only counts when Other is actually picked.
     const otherSuggestion = picked.some((l) => S.isOtherLine(l))
       ? S.cleanOtherSuggestion(body.otherSuggestion)
@@ -113,7 +123,28 @@ module.exports = async function handler(req, res) {
         )
       : null;
     const adoptedPrev = namedPrevVote ? namedPrevVote[1] : null;
-    const effectivePrev = prevVote || adoptedPrev;
+    // Anonymous adoption, same pattern as named adoption (Ben,
+    // 5 Dec 2026): a vote sent with a saved voter ID takes over the
+    // anonymous vote carrying that ID's hash, from any device. A
+    // token also lets an anonymous vote become a named one — the
+    // adopted vote is replaced by the named vote and its hash is
+    // dropped with it (named votes are identified by name instead).
+    // A wrong token matches nothing and adopts nothing.
+    const anonPrevVote = anonHash
+      ? Object.entries(state.state.votes || {}).find(
+          ([id, v]) => id !== deviceId && (v.anonHash || "") === anonHash
+        )
+      : null;
+    const anonAdoptedPrev = anonPrevVote ? anonPrevVote[1] : null;
+    const effectivePrev = prevVote || adoptedPrev || anonAdoptedPrev;
+    // The hash this vote will carry: named votes carry none; an
+    // anonymous vote keeps the hash of the vote it replaces (so a
+    // saved code keeps working), and a first anonymous vote — or one
+    // replacing a vote that never had a code — is issued a fresh
+    // code, returned once in the reply below.
+    const keptAnonHash = !name && effectivePrev ? S.cleanAnonHash(effectivePrev.anonHash) : "";
+    const newAnonToken = !name && !keptAnonHash ? S.makeAnonToken() : null;
+    const storedAnonHash = name ? "" : keptAnonHash || (newAnonToken ? S.hashAnonToken(newAnonToken) : "");
     const sameGames =
       effectivePrev &&
       effectivePrev.games.length === picked.length &&
@@ -137,7 +168,16 @@ module.exports = async function handler(req, res) {
           }
         }
       }
-      s.votes[deviceId] = { games: picked, attendance: body.attendance, name, otherSuggestion, updatedAt: new Date().toISOString() };
+      // One anonymous vote per voter ID, same sweep: drop any earlier
+      // vote carrying this code's hash from another device.
+      if (anonHash) {
+        for (const id of Object.keys(s.votes || {})) {
+          if (id !== deviceId && (s.votes[id].anonHash || "") === anonHash) {
+            delete s.votes[id];
+          }
+        }
+      }
+      s.votes[deviceId] = { games: picked, attendance: body.attendance, name, otherSuggestion, anonHash: storedAnonHash, updatedAt: new Date().toISOString() };
       // A first-time custom name joins the voter list in the same
       // write as the vote (Ben, 29 Nov 2026): the voter is then a
       // listed voter next time — and pickable as a Required voter.
@@ -266,6 +306,11 @@ module.exports = async function handler(req, res) {
       results: resultsVisible ? S.computeResults(updated) : null,
       resultsHidden: !resultsVisible,
       myVote: { games: picked, attendance: body.attendance, name, otherSuggestion },
+      // A freshly issued anonymous voter ID, when this vote got one
+      // (first anonymous vote, or replacing one that never had a
+      // code). The client shows it once and stores it locally; the
+      // server never returns it again, and never returns the hash.
+      anonToken: newAnonToken || null,
       requestCreated,
       requestDuplicate,
       requestError,

@@ -8,6 +8,11 @@
 
   var DEVICE_KEY = "vrpoll.device.v1";
   var STATE_CACHE_KEY = "vrpoll.state.cache.v1";
+  // Anonymous voter ID (Ben, 5 Dec 2026): the raw code of the most
+  // recent anonymous vote cast in this browser. One slot only — a
+  // voter with codes for two different weeks keeps the other in the
+  // file they downloaded, and can type it into the retrieve box.
+  var ANON_KEY = "vrpoll.anon.v1";
 
   var DEFAULT_GAMES = [
     {
@@ -83,6 +88,17 @@
     lsSet(DEVICE_KEY, out);
     return out;
   }
+  // Anonymous voter ID (Ben, 5 Dec 2026): the raw code is kept only
+  // in this browser — the server stores just its hash, so losing the
+  // code here means the vote can only be changed from this browser
+  // (via the device id) or with the saved file.
+  function getAnonToken() { return lsGet(ANON_KEY) || ""; }
+  function setAnonToken(token) {
+    if (token) lsSet(ANON_KEY, token);
+  }
+  function clearAnonToken() {
+    try { localStorage.removeItem(ANON_KEY); } catch (e) { delete memStore[ANON_KEY]; }
+  }
   function cloneGames(list) {
     return (list || []).map(function (g) {
       return {
@@ -113,9 +129,16 @@
   function cacheState(state) {
     try { lsSet(STATE_CACHE_KEY, JSON.stringify(state)); } catch (e) {}
   }
-  function fetchState(token, week) {
+  function fetchState(token, week, anonToken) {
     var url = "/api/state?deviceId=" + encodeURIComponent(getDeviceId());
     if (week) url += "&week=" + encodeURIComponent(week);
+    // Anonymous voter ID (Ben, 5 Dec 2026): an explicit code (the
+    // retrieve box) wins, otherwise the code saved in this browser
+    // — sending it lets the server return that anonymous vote as
+    // myVote even when this browser's device id has never voted. A
+    // code for another week simply matches nothing; it is harmless.
+    var at = anonToken || getAnonToken();
+    if (at) url += "&anonToken=" + encodeURIComponent(at);
     var headers = { Accept: "application/json" };
     var t = token || manageToken();
     if (t) headers.Authorization = "Bearer " + t;
@@ -150,6 +173,14 @@
   function submitVote(games, attendance, name, opts) {
     var body = { deviceId: getDeviceId(), games: games, attendance: attendance };
     if (typeof name === "string") body.name = name;
+    // Anonymous voter ID (Ben, 5 Dec 2026): send the saved code with
+    // the vote, so it adopts the anonymous vote that code belongs to
+    // instead of starting a second one — including when the voter now
+    // adds a name to a vote they cast anonymously (the adopted vote
+    // becomes the named vote, and the code is spent). A vote with no
+    // saved code is adopted by name instead, as before.
+    var savedAnon = getAnonToken();
+    if (savedAnon) body.anonToken = savedAnon;
     // The "Other" suggestion typed on the vote page (Ben, 29 Nov 2026),
     // plus whether to also file it as a game request for next week.
     if (opts && typeof opts.otherSuggestion === "string") body.otherSuggestion = opts.otherSuggestion;
@@ -160,7 +191,14 @@
     if (opts && typeof opts.week === "string" && opts.week) body.week = opts.week;
     var t = manageToken();
     if (t) body.token = t;
-    return postJson("/api/vote", body);
+    return postJson("/api/vote", body).then(function (data) {
+      // A freshly issued anonymous voter ID (Ben, 5 Dec 2026): keep
+      // the raw code in this browser so the vote can be changed from
+      // here, and so the code panel can show it. The server returns
+      // it only this once.
+      if (!name && data && data.anonToken) setAnonToken(data.anonToken);
+      return data;
+    });
   }
   function submitRequest(req) {
     return postJson("/api/request", req);
@@ -935,6 +973,9 @@
     poll2Question: poll2Question,
     cloneGames: cloneGames,
     getDeviceId: getDeviceId,
+    getAnonToken: getAnonToken,
+    setAnonToken: setAnonToken,
+    clearAnonToken: clearAnonToken,
     cachedState: cachedState,
     fetchState: fetchState,
     submitVote: submitVote,

@@ -1,6 +1,9 @@
 /* GET /api/state — current week's games, live shared results, requests,
    next-week draft, permissions, and whether the Manage passcode is set.
    Query: ?deviceId=<id> includes that device's own vote as `myVote`.
+   ?anonToken=<code> does the same for an anonymous vote retrieved
+   with its voter ID (Ben, 5 Dec 2026) — the code is hashed and
+   matched against stored hashes; the hash itself is never exposed.
    ?week=<YYYY-MM-DD> serves next week's state instead (current week
    by default) — that is how the early-voting page reads next week's
    draft games and early votes; any other week is rejected with
@@ -55,7 +58,19 @@ module.exports = async function handler(req, res) {
     const myVote =
       deviceId && state.votes[deviceId]
         ? { games: state.votes[deviceId].games, attendance: state.votes[deviceId].attendance, name: state.votes[deviceId].name || "", otherSuggestion: state.votes[deviceId].otherSuggestion || "" }
-        : null;
+        : (() => {
+            // Anonymous voter ID (Ben, 5 Dec 2026): a code typed on a
+            // browser with no vote of its own pulls that vote back.
+            // Only the hash is compared; a vote's hash is never sent
+            // to the client, and a retrieved vote is still anonymous
+            // in the results (no name attached).
+            const anonHash = S.hashAnonToken(url.searchParams.get("anonToken") || "");
+            if (!anonHash) return null;
+            const found = Object.values(state.votes || {}).find((v) => (v.anonHash || "") === anonHash);
+            return found
+              ? { games: found.games, attendance: found.attendance, name: found.name || "", otherSuggestion: found.otherSuggestion || "" }
+              : null;
+          })();
     return json(res, 200, {
       week,
       currentWeek,
