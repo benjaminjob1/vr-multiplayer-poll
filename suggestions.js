@@ -1,5 +1,5 @@
 /* Sunday VR Poll — suggested multiplayer VR games (shared data).
-   The 28 suggested games: tag (with player count), blurb, Steam review
+   The 30 suggested games: tag (with player count), blurb, Steam review
    score/count, release date, max players, cross-play notes, store links.
    Single source of truth, loaded by games.html, index.html and
    next-week.html before games.js. The midweek data check and the Sunday
@@ -334,6 +334,29 @@
             links: [
               { label: "Steam", url: "https://store.steampowered.com/app/2307350/Into_the_Radius_2/" },
               { label: "Meta Quest", url: "https://www.meta.com/experiences/into-the-radius-2/6605328856182465/" }
+            ]
+          },
+          {
+            name: "PAYDAY: Aces High", emoji: "💰",
+            tag: "Co-op heist shooter · up to 4 players",
+            blurb: "Plan the job, case the joint, grab the loot — the PAYDAY heist formula built for VR, with bots filling any empty crew slots. Full cross-play: Quest and Steam.",
+            pollKeys: ["payday", "aces high"], pollExclude: [],
+            steamScore: 68, steamReviews: 219, released: "2026-11-05", maxPlayers: 4,
+            links: [
+              { label: "Steam", url: "https://store.steampowered.com/app/3456660/PAYDAY_Aces_High/" },
+              { label: "Meta Quest", url: "https://www.meta.com/experiences/payday-aces-high/9059428207447106/" }
+            ]
+          },
+          {
+            name: "Legendary Tales", emoji: "🐉",
+            tag: "Co-op fantasy RPG · up to 4 players",
+            blurb: "Physics-based dark-fantasy dungeon crawling — swords, magic, loot and crafting, Diablo-style. Quest players are in their own pool for now.",
+            pollKeys: ["legendary tales"], pollExclude: [],
+            steamScore: 75, steamReviews: 2131, released: "2024-02-08", maxPlayers: 4,
+            crossNote: "Cross-play is split for now — Steam and PS VR2 play together, Quest players are in a separate pool; the unified build is targeted before the end of 2026.",
+            links: [
+              { label: "Steam", url: "https://store.steampowered.com/app/1465070/Legendary_Tales/" },
+              { label: "Meta Quest", url: "https://www.meta.com/experiences/7355622301195522/" }
             ]
           }
         ];
