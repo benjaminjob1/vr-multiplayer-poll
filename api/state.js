@@ -4,6 +4,15 @@
    ?anonToken=<code> does the same for an anonymous vote retrieved
    with its voter ID (Ben, 5 Dec 2026) — the code is hashed and
    matched against stored hashes; the hash itself is never exposed.
+   ?name=<name> returns that name's current vote as `namedVote`
+   (Ben, 6 Dec 2026) — selecting a name that already voted pulls
+   its vote back, even when it was cast from another browser, so
+   the picker can show it instead of voting blind. The match is
+   case-insensitive on the trimmed name, exactly like the
+   one-vote-per-name rule in /api/vote, and it follows the same
+   visibility rule as results: when results are admin-only and the
+   caller is not the admin, `namedVote` is null, so the lookup can
+   never leak what the results page itself hides.
    ?week=<YYYY-MM-DD> serves next week's state instead (current week
    by default) — that is how the early-voting page reads next week's
    draft games and early votes; any other week is rejected with
@@ -71,6 +80,24 @@ module.exports = async function handler(req, res) {
               ? { games: found.games, attendance: found.attendance, name: found.name || "", otherSuggestion: found.otherSuggestion || "" }
               : null;
           })();
+    // Name-vote retrieval (Ben, 6 Dec 2026): a name picked in the
+    // picker pulls that name's vote back, even when it was cast from
+    // another browser. Same shape as myVote. Gated on resultsVisible
+    // — when results are admin-only and the caller is not the admin,
+    // nothing is returned, so the lookup exposes nothing the results
+    // page does not already show. (When results are public, the
+    // name-to-games mapping is already visible in the results
+    // themselves, so this adds no new exposure.)
+    const nameQuery = S.cleanVoterName(url.searchParams.get("name") || "");
+    const namedVote = (() => {
+      if (!nameQuery || !resultsVisible) return null;
+      const found = Object.values(state.votes || {}).find(
+        (v) => (v.name || "").trim().toLowerCase() === nameQuery.toLowerCase()
+      );
+      return found
+        ? { games: found.games, attendance: found.attendance, name: found.name || "", otherSuggestion: found.otherSuggestion || "" }
+        : null;
+    })();
     return json(res, 200, {
       week,
       currentWeek,
@@ -90,6 +117,7 @@ module.exports = async function handler(req, res) {
       results: resultsVisible ? S.computeResults(state) : null,
       resultsHidden: !resultsVisible,
       myVote,
+      namedVote,
       requests: state.requests.map((r) => ({
         id: r.id,
         name: r.name,

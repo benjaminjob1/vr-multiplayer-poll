@@ -129,7 +129,7 @@
   function cacheState(state) {
     try { lsSet(STATE_CACHE_KEY, JSON.stringify(state)); } catch (e) {}
   }
-  function fetchState(token, week, anonToken) {
+  function fetchState(token, week, anonToken, name) {
     var url = "/api/state?deviceId=" + encodeURIComponent(getDeviceId());
     if (week) url += "&week=" + encodeURIComponent(week);
     // Anonymous voter ID (Ben, 5 Dec 2026): an explicit code (the
@@ -139,6 +139,10 @@
     // code for another week simply matches nothing; it is harmless.
     var at = anonToken || getAnonToken();
     if (at) url += "&anonToken=" + encodeURIComponent(at);
+    // Name-vote retrieval (Ben, 6 Dec 2026): asking for a name lets
+    // the server return that name's vote as namedVote, even when it
+    // was cast from another browser.
+    if (name) url += "&name=" + encodeURIComponent(name);
     var headers = { Accept: "application/json" };
     var t = token || manageToken();
     if (t) headers.Authorization = "Bearer " + t;
@@ -148,8 +152,10 @@
     }).then(function (state) {
       // Only the current week's state is cached: a next-week state
       // cached under the same key would be served as this week's
-      // poll by the offline fallback on the main vote page.
-      if (!week) cacheState(state);
+      // poll by the offline fallback on the main vote page. A named
+      // lookup is never cached either — it carries that name's vote,
+      // which must not be served as this browser's state.
+      if (!week && !name) cacheState(state);
       return state;
     });
   }

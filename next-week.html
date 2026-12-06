@@ -115,6 +115,7 @@
               <select id="voter-name"></select>
               <input id="voter-name-custom" type="text" maxlength="80" placeholder="Type your name" hidden />
               <p class="vote-note" style="margin-top:6px;">Stay anonymous, pick a name, or type your own. Your name shows in the results only if you choose one — voting never requires it.</p>
+              <p class="vote-note" id="named-vote-note" style="margin-top:6px;" hidden></p>
             </div>
           </div>
 
@@ -226,6 +227,8 @@
         var selectedName = "";
         var otherSuggestion = "";
         var requestOther = false;
+        var namedVote = null;
+        var namedLookupSeq = 0;
 
         /* ---------- Weekly reset countdown (UK time) ----------
            Votes reset every Sunday at midnight UK time (Monday 00:00
@@ -402,11 +405,72 @@
             selectedName = this.value || "";
           }
           updateAnonUI();
+          lookupNamedVote(selectedName);
         });
         document.getElementById("voter-name-custom").addEventListener("input", function () {
           selectedName = this.value.trim();
           updateAnonUI();
+          // The name being typed no longer matches any retrieved
+          // vote — drop the note (the picked games stay as a draft).
+          clearNamedVote();
         });
+        document.getElementById("voter-name-custom").addEventListener("change", function () {
+          lookupNamedVote(this.value.trim());
+        });
+
+        /* Name-vote retrieval (Ben, 6 Dec 2026): picking a name that
+           already voted pulls that vote back, even when it was cast
+           from another browser — the form pre-fills with it, so it
+           can be seen and changed by voting again (which adopts the
+           named vote to this browser, as /api/vote already does). A
+           name with no vote yet leaves a blank form. */
+        function clearNamedVote() {
+          namedVote = null;
+          var note = document.getElementById("named-vote-note");
+          if (note) note.hidden = true;
+        }
+        function applyNamedVote(vote) {
+          namedVote = vote || null;
+          var note = document.getElementById("named-vote-note");
+          if (!vote) {
+            if (note) note.hidden = true;
+            return;
+          }
+          selectedGames = {};
+          vote.games.forEach(function (g) { selectedGames[g] = true; });
+          selectedAttendance = vote.attendance || "";
+          otherSuggestion = vote.otherSuggestion || "";
+          requestOther = false;
+          if (note) {
+            var picked = games.filter(function (g) { return selectedGames[g.line]; }).map(function (g) { return g.line; });
+            note.textContent = (vote.name || "This name") + " already voted: " + picked.join(", ") + " · Playing: " + (vote.attendance || "—") +
+              (vote.otherSuggestion ? " · Other: “" + vote.otherSuggestion + "”" : "") +
+              " — change it below and vote again to update it.";
+            note.hidden = false;
+          }
+          renderVoteOptions();
+        }
+        function lookupNamedVote(name) {
+          clearNamedVote();
+          // A new name means a fresh form: the previous name's vote
+          // must not linger as this name's draft.
+          selectedGames = {};
+          selectedAttendance = "";
+          otherSuggestion = "";
+          requestOther = false;
+          renderVoteOptions();
+          if (!name || hasVoted || offline || !votingOpen || !canVote) return;
+          var seq = ++namedLookupSeq;
+          VRPoll.fetchState(null, nextWeek, null, name).then(function (s) {
+            // A later pick wins: a slow reply for a name no longer
+            // selected must not overwrite the current form.
+            if (seq !== namedLookupSeq || currentName() !== name) return;
+            applyNamedVote(s.namedVote || null);
+          }).catch(function () {
+            if (seq !== namedLookupSeq || currentName() !== name) return;
+            VRPoll.toast("Couldn't check that name — try again");
+          });
+        }
 
         /* "Other" suggestion: the poll line for the "Other" option
            (matched by name, so the pre-rename line still counts), the
