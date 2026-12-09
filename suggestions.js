@@ -11,7 +11,7 @@
             tag: "Co-op dungeon crawler · up to 4 players",
             blurb: "Procedurally generated dungeons, swords, bows and magic — the classic Sunday run, best with a full party of four.",
             pollKeys: ["dungeons of eternity"], pollExclude: [],
-            steamScore: 90, steamReviews: 989, released: "2025-09-11", maxPlayers: 4,
+            steamScore: 90, steamReviews: 1000, released: "2025-09-11", maxPlayers: 4,
             links: [
               { label: "Steam", url: "https://store.steampowered.com/app/3189340/Dungeons_of_Eternity/" },
               { label: "Meta Quest", url: "https://www.meta.com/experiences/6341779295861881/" }
@@ -22,7 +22,7 @@
             tag: "Co-op tactical RPG · up to 4 players",
             blurb: "Tabletop tactics with a D&D flavour — move heroes round the board, plan the turn, roll the dice.",
             pollKeys: ["battlemarked"], pollExclude: [],
-            steamScore: 82, steamReviews: 1386, released: "2025-11-20", maxPlayers: 4,
+            steamScore: 82, steamReviews: 1397, released: "2025-11-20", maxPlayers: 4,
             links: [
               { label: "Steam", url: "https://store.steampowered.com/app/3124340/Demeo_x_Dungeons_Dragons_Battlemarked/" },
               { label: "Meta Quest", url: "https://www.meta.com/en-gb/experiences/demeo-x-dungeons-dragons-battlemarked/7239148276178939/" },
@@ -34,7 +34,7 @@
             tag: "Mini golf · up to 8 players",
             blurb: "Beautiful mini-golf courses with realistic physics — easy to pick up, and a full group of eight can play a round together.",
             pollKeys: ["walkabout"], pollExclude: [],
-            steamScore: 97, steamReviews: 2774, released: "2021-07-15", maxPlayers: 8,
+            steamScore: 97, steamReviews: 2777, released: "2021-07-15", maxPlayers: 8,
             links: [
               { label: "Steam", url: "https://store.steampowered.com/app/1408230/Walkabout_Mini_Golf_VR/" },
               { label: "Meta Quest", url: "https://www.meta.com/en-gb/experiences/walkabout-mini-golf/2462678267173943/" }
@@ -45,7 +45,7 @@
             tag: "Social deduction · 4–10 players",
             blurb: "The party game in VR — fix the ship while an Impostor picks off the crew. Formerly Among Us VR.",
             pollKeys: ["among us"], pollExclude: [],
-            steamScore: 75, steamReviews: 1878, released: "2022-11-10", maxPlayers: 10,
+            steamScore: 75, steamReviews: 1879, released: "2022-11-10", maxPlayers: 10,
             demoted: true,
             links: [
               { label: "Steam", url: "https://store.steampowered.com/app/1849900/Among_Us_3D_VR/" },
@@ -68,7 +68,7 @@
             tag: "Co-op zombie shooter · up to 4 players",
             blurb: "Frozen post-apocalyptic LA, hordes of Snowbreed, and a full squad of four — intense co-op shooting.",
             pollKeys: ["after the fall"], pollExclude: [],
-            steamScore: 76, steamReviews: 1553, released: "2021-12-09", maxPlayers: 4,
+            steamScore: 76, steamReviews: 1557, released: "2021-12-09", maxPlayers: 4,
             links: [
               { label: "Steam", url: "https://store.steampowered.com/app/751630/After_the_Fall/" },
               { label: "Meta Quest", url: "https://www.meta.com/experiences/after-the-fall/2160364850746031/" }
@@ -79,7 +79,7 @@
             tag: "Social tag · public lobbies & private rooms",
             blurb: "Arm-swinging tag with no controllers at all — pure physical chaos, free on Quest, and always full of players.",
             pollKeys: ["gorilla tag"], pollExclude: [],
-            steamScore: 93, steamReviews: 48690, released: "2023-01-01", maxPlayers: 20,
+            steamScore: 93, steamReviews: 48773, released: "2023-01-01", maxPlayers: 20,
             links: [
               { label: "Steam", url: "https://store.steampowered.com/app/1533390/Gorilla_Tag/" },
               { label: "Meta Quest", url: "https://www.meta.com/experiences/gorilla-tag/4979055762136823/" }
@@ -90,7 +90,7 @@
             tag: "Social worlds · massively multiplayer",
             blurb: "Thousands of player-made worlds, avatars and events — the big social hangout, free on both stores.",
             pollKeys: ["vrchat"], pollExclude: [],
-            steamScore: 68, steamReviews: 183537, released: "2017-02-01",
+            steamScore: 68, steamReviews: 183718, released: "2017-02-01",
             links: [
               { label: "Steam", url: "https://store.steampowered.com/app/438100/VRChat/" },
               { label: "Meta Quest", url: "https://www.meta.com/experiences/vrchat/1856672347794301/" }
@@ -101,7 +101,7 @@
             tag: "Tactical shooter · 5v5",
             blurb: "Counter-Strike-style VR shooting with realistic gun handling, community maps and mods. On Quest it's the trimmed-down Pavlov Shack — a separate game with its own lobbies, so Steam/PC and Quest players can't play together.",
             pollKeys: ["pavlov", "shack"], pollExclude: [],
-            steamScore: 88, steamReviews: 30971, released: "2024-12-04", maxPlayers: 10,
+            steamScore: 88, steamReviews: 30975, released: "2024-12-04", maxPlayers: 10,
             // Pavlov VR (Steam/PC) and Pavlov Shack (Quest) are
             // separate games that never match together — Quest has
             // separate lobbies, and Steam/PC plays with the Meta PC
@@ -130,7 +130,7 @@
             tag: "5v5 tactical shooter",
             blurb: "Rainbow Six-style breaching — rappel in, plant the bomb, defend it. Ranked, cross-platform, and very tense.",
             pollKeys: ["breachers"], pollExclude: [],
-            steamScore: 83, steamReviews: 1382, released: "2023-04-13", maxPlayers: 10,
+            steamScore: 83, steamReviews: 1385, released: "2023-04-13", maxPlayers: 10,
             links: [
               { label: "Steam", url: "https://store.steampowered.com/app/1922010/Breachers/" },
               { label: "Meta Quest", url: "https://www.meta.com/experiences/breachers/5740397619319389/" }
@@ -141,7 +141,7 @@
             tag: "Table tennis · 1v1 online",
             blurb: "The most realistic table tennis sim in VR — spin, bounce and rallies that feel eerily real, with ranked online play.",
             pollKeys: ["eleven"], pollExclude: [],
-            steamScore: 95, steamReviews: 2053, released: "2016-09-22", maxPlayers: 4,
+            steamScore: 95, steamReviews: 2054, released: "2016-09-22", maxPlayers: 4,
             links: [
               { label: "Steam", url: "https://store.steampowered.com/app/488310/Eleven_Table_Tennis/" },
               { label: "Meta Quest", url: "https://www.meta.com/experiences/eleven-table-tennis/1995434190525828/" }
@@ -152,7 +152,7 @@
             tag: "Party puzzle · 2+ players",
             blurb: "One player in the headset defuses a bomb, everyone else reads the manual and shouts instructions. Only one copy needed — the rest just need the free manual.",
             pollKeys: ["keep talking"], pollExclude: [],
-            steamScore: 97, steamReviews: 8162, released: "2015-10-08",
+            steamScore: 98, steamReviews: 8165, released: "2015-10-08",
             links: [
               { label: "Steam", url: "https://store.steampowered.com/app/341800/Keep_Talking_and_Nobody_Explodes/" },
               { label: "Meta Quest", url: "https://www.meta.com/experiences/2010043642376517/" }
@@ -163,7 +163,7 @@
             tag: "Tactical shooter · up to 4-player co-op",
             blurb: "Fast-paced tactical multiplayer shooter with hardcore gun handling, custom loadouts, community mods and 4-player co-op missions — Call of Duty-style firefights in VR. Quest and Steam play together in the same lobbies.",
             pollKeys: ["contractors"], pollExclude: ["showdown"],
-            steamScore: 82, steamReviews: 3019, released: "2018-12-14", maxPlayers: 4,
+            steamScore: 82, steamReviews: 3018, released: "2018-12-14", maxPlayers: 4,
             links: [
               { label: "Steam", url: "https://store.steampowered.com/app/963930/Contractors/" },
               { label: "Meta Quest", url: "https://www.meta.com/experiences/contractors/2436897736439055/" }
@@ -174,7 +174,7 @@
             tag: "Social worlds · massively multiplayer",
             blurb: "A social VR platform like VRChat — player-made worlds, avatars and creations, built and shared in-game. Free on Steam.",
             pollKeys: ["resonite"], pollExclude: [],
-            steamScore: 79, steamReviews: 1683, released: "2023-10-06",
+            steamScore: 79, steamReviews: 1689, released: "2023-10-06",
             // Steam / PC VR only (Ben, 29 Nov 2026): there is no
             // native Meta Quest store version, so no Meta link is
             // shown and none is invented — honestly Steam-only.
@@ -190,7 +190,7 @@
             tag: "Co-op dungeon crawler · up to 4 players",
             blurb: "The closest thing to a second Dungeons of Eternity — blocky roguelite dungeons, physics combat, and five years of free updates. Quest and Steam play together.",
             pollKeys: ["ancient dungeon"], pollExclude: [],
-            steamScore: 95, steamReviews: 1650, released: "2021-11-03", maxPlayers: 4,
+            steamScore: 95, steamReviews: 1656, released: "2021-11-03", maxPlayers: 4,
             links: [
               { label: "Steam", url: "https://store.steampowered.com/app/1125240/Ancient_Dungeon/" },
               { label: "Meta Quest", url: "https://www.meta.com/experiences/ancient-dungeon/5138511912885491/" }
@@ -201,7 +201,7 @@
             tag: "Co-op fantasy roguelike · up to 4 players",
             blurb: "Swords, bows and gesture spellcasting in 4-player co-op — Quest and Steam play together, and it's free on Quest.",
             pollKeys: ["ironstrike"], pollExclude: [],
-            steamScore: 90, steamReviews: 43, released: "2024-10-11", maxPlayers: 4,
+            steamScore: 90, steamReviews: 44, released: "2024-10-11", maxPlayers: 4,
             links: [
               { label: "Steam", url: "https://store.steampowered.com/app/3233230/IRONSTRIKE/" },
               { label: "Meta Quest", url: "https://www.meta.com/experiences/ironstrike/6376559029122173/" }
@@ -212,7 +212,7 @@
             tag: "Co-op zombie shooter · 2-player campaign, 4-player Horde",
             blurb: "The classic VR zombie co-op with a proper campaign — but the campaign is 2-player only, so the full group plays Horde together (up to 4). Full cross-play: Quest, Steam and PS VR2.",
             pollKeys: ["arizona sunshine"], pollExclude: [],
-            steamScore: 85, steamReviews: 1511, released: "2023-12-07", maxPlayers: 4,
+            steamScore: 84, steamReviews: 1518, released: "2023-12-07", maxPlayers: 4,
             links: [
               { label: "Steam", url: "https://store.steampowered.com/app/1540210/Arizona_Sunshine_VR_2/" },
               { label: "Meta Quest", url: "https://www.meta.com/experiences/arizona-sunshine-2/5245041552210029/" }
@@ -223,7 +223,7 @@
             tag: "Extraction shooter · squads up to 3",
             blurb: "The Tarkov-style VR shooter — raid, loot and extract, with a co-op PvE mode too. Hardcore: you lose your gear when you die. Full cross-play: Quest, Steam, PS VR2 and Pico.",
             pollKeys: ["ghosts of tabor", "tabor"], pollExclude: [],
-            steamScore: 70, steamReviews: 7549, released: "2023-03-20", maxPlayers: 3,
+            steamScore: 70, steamReviews: 7551, released: "2023-03-20", maxPlayers: 3,
             links: [
               { label: "Steam", url: "https://store.steampowered.com/app/1957780/Ghosts_of_Tabor/" },
               { label: "Meta Quest", url: "https://www.meta.com/experiences/ghosts-of-tabor/7614022262006379/" }
@@ -267,7 +267,7 @@
             tag: "Military FPS · 4-player co-op campaign",
             blurb: "A proper 4-player co-op campaign (8+ hours) and PvP up to 10 — but the Steam Remastered edition and the Quest version are separate games, so the whole group needs to buy on the same store.",
             pollKeys: ["zero caliber"], pollExclude: [],
-            steamScore: 78, steamReviews: 469, released: "2025-10-30", maxPlayers: 4,
+            steamScore: 78, steamReviews: 472, released: "2025-10-30", maxPlayers: 4,
             // No cross-play between Steam and Quest — the developer
             // confirmed it isn't feasible (Ben, 29 Nov 2026). Like
             // Pavlov, this must NOT claim cross-platform.
@@ -282,7 +282,7 @@
             tag: "Co-op tower-defence archery · up to 4 players",
             blurb: "Cheap, simple and physical — defend the elven town with a bow while orcs hurl axes at your head. Great for a mixed-skill group.",
             pollKeys: ["elven assassin"], pollExclude: [],
-            steamScore: 84, steamReviews: 633, released: "2022-09-14", maxPlayers: 4,
+            steamScore: 83, steamReviews: 633, released: "2022-09-14", maxPlayers: 4,
             crossNote: "Cross-play unconfirmed — Quest and Steam both have 4-player co-op, but it's not confirmed they play together.",
             links: [
               { label: "Steam", url: "https://store.steampowered.com/app/503770/Elven_Assassin/" },
@@ -294,7 +294,7 @@
             tag: "Survival co-op · up to 4 players",
             blurb: "The deepest survival game in VR — crafting, base-building and a 10–15 hour jungle story, a totally different genre for the list.",
             pollKeys: ["green hell"], pollExclude: [],
-            steamScore: 57, steamReviews: 1145, released: "2022-06-09", maxPlayers: 4,
+            steamScore: 58, steamReviews: 1146, released: "2022-06-09", maxPlayers: 4,
             crossNote: "Co-op is on Quest for now — 4-player co-op comes to Steam on 10 Dec 2026.",
             links: [
               { label: "Steam", url: "https://store.steampowered.com/app/1782330/Green_Hell_VR/" },
@@ -306,7 +306,7 @@
             tag: "Cosy 3D jigsaws · 2-player co-op only",
             blurb: "The chill wind-down option — build photoreal dioramas together in VR or mixed reality. Only 2 players per session, so it's a pairs game, never the whole group at once.",
             pollKeys: ["puzzling places"], pollExclude: [],
-            steamScore: 96, steamReviews: 240, released: "2026-04-09", maxPlayers: 2,
+            steamScore: 96, steamReviews: 241, released: "2026-04-09", maxPlayers: 2,
             crossNote: "Steam cross-play probable, not certain — Quest, Pico and PS VR2 confirmed.",
             links: [
               { label: "Steam", url: "https://store.steampowered.com/app/3530820/Puzzling_Places_3D_Jigsaw_Sim/" },
@@ -318,7 +318,7 @@
             tag: "Rhythm · up to 5 players, parallel play",
             blurb: "Parallel play, not co-op — everyone plays the same song side by side and compares scores, not together in a shared world. Great for a scoreboard showdown; don't expect a co-op session.",
             pollKeys: ["beat saber"], pollExclude: [],
-            steamScore: 95, steamReviews: 53180, released: "2019-05-21", maxPlayers: 5,
+            steamScore: 95, steamReviews: 53183, released: "2019-05-21", maxPlayers: 5,
             links: [
               { label: "Steam", url: "https://store.steampowered.com/app/620980/Beat_Saber/" },
               { label: "Meta Quest", url: "https://www.meta.com/experiences/beat-saber/2448060205267927/" }
@@ -329,7 +329,7 @@
             tag: "Survival shooter · co-op up to 4 on Steam, 2 on Quest",
             blurb: "Survive the Pechorsk anomaly — scavenge, clean and assemble your weapons, and explore with a friend. Each platform has its own lobbies, so the group needs to be on the same store.",
             pollKeys: ["into the radius"], pollExclude: [],
-            steamScore: 79, steamReviews: 4164, released: "2026-04-23", maxPlayers: 2,
+            steamScore: 79, steamReviews: 4177, released: "2026-04-23", maxPlayers: 2,
             crossNote: "No cross-play — Steam, Meta Quest and PS VR2 each have their own lobbies (Steam co-op up to 4 players, Quest 2 players).",
             links: [
               { label: "Steam", url: "https://store.steampowered.com/app/2307350/Into_the_Radius_2/" },
@@ -341,7 +341,7 @@
             tag: "Co-op heist shooter · up to 4 players",
             blurb: "Plan the job, case the joint, grab the loot — the PAYDAY heist formula built for VR, with bots filling any empty crew slots. Full cross-play: Quest and Steam.",
             pollKeys: ["payday", "aces high"], pollExclude: [],
-            steamScore: 68, steamReviews: 219, released: "2026-11-05", maxPlayers: 4,
+            steamScore: 67, steamReviews: 220, released: "2026-11-05", maxPlayers: 4,
             links: [
               { label: "Steam", url: "https://store.steampowered.com/app/3456660/PAYDAY_Aces_High/" },
               { label: "Meta Quest", url: "https://www.meta.com/experiences/payday-aces-high/9059428207447106/" }
