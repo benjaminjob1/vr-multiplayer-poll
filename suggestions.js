@@ -295,7 +295,7 @@
             blurb: "The deepest survival game in VR — crafting, base-building and a 10–15 hour jungle story, a totally different genre for the list.",
             pollKeys: ["green hell"], pollExclude: [],
             steamScore: 58, steamReviews: 1146, released: "2022-06-09", maxPlayers: 4,
-            crossNote: "Co-op is on Quest for now — 4-player co-op comes to Steam on 10 Dec 2026.",
+            crossNote: "4-player co-op is now live on Steam too (new Extended Edition — pick it at launch; the original Legacy edition stays single-player). Cross-play with Quest still unconfirmed.",
             links: [
               { label: "Steam", url: "https://store.steampowered.com/app/1782330/Green_Hell_VR/" },
               { label: "Meta Quest", url: "https://www.meta.com/experiences/green-hell-vr/3815577785147028/" }
