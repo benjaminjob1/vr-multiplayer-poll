@@ -4,7 +4,9 @@
    page, like the remembered voter name) and translates the page in place
    using i18n/<code>.json dictionaries keyed by the English string.
    Translations were produced with AI help and may not be perfectly
-   accurate — a notice says so whenever a non-English language is active.
+   accurate — a notice under the selector always says so: a warning in the
+   active language when it isn't English, and in English that this session
+   is in English only when English is selected.
    No cookies; localStorage only. Voting/API behaviour is untouched. */
 (function () {
   "use strict";
@@ -17,6 +19,7 @@
     ["sv", "Svenska"]
   ];
   var DISCLAIMER_EN = "Translations were produced with AI help and may not be perfectly accurate. English is the reference version.";
+  var ENGLISH_ONLY_NOTE = "This session is in English only. Other languages are AI-assisted translations and may not be perfectly accurate.";
   var DISCLAIMERS = {
     fr: "Les traductions ont été réalisées avec l'aide d'une IA et peuvent ne pas être parfaitement exactes. La version anglaise fait foi.",
     es: "Las traducciones se han realizado con ayuda de IA y pueden no ser perfectamente exactas. La versión en inglés es la de referencia.",
@@ -310,9 +313,9 @@
   function updateNote() {
     var note = document.getElementById("lang-note");
     if (!note) return;
-    note.textContent = lang === "en" ? "" :
+    note.textContent = lang === "en" ? ENGLISH_ONLY_NOTE :
       (DISCLAIMERS[lang] || "") + " " + DISCLAIMER_EN;
-    note.style.display = lang === "en" ? "none" : "";
+    note.style.display = "";
     var rs = REQUEST_STRINGS[lang] || REQUEST_STRINGS.en;
     var t = document.getElementById("lang-request-toggle");
     if (t) t.textContent = rs[0];
