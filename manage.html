@@ -1275,7 +1275,7 @@
           var ul = document.createElement("ul");
           reqs.forEach(function (r) {
             var li = document.createElement("li");
-            li.textContent = r.language +
+            li.textContent = (r.type === "feedback" ? "Feedback: " : "Request: ") + r.language +
               (r.note ? " — " + r.note : "") +
               (r.contact ? " (" + r.contact + ")" : "") +
               (r.createdAt ? " · " + r.createdAt.slice(0, 10) : "");

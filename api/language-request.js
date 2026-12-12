@@ -31,13 +31,16 @@ module.exports = async function handler(req, res) {
     return json(res, 400, { error: "bad-json" });
   }
   if (body.website) return json(res, 200, { ok: true }); // honeypot: silently drop
+  const type = body.type === "feedback" ? "feedback" : "request";
   const language = String(body.language || "").trim().slice(0, 60);
-  const note = String(body.note || "").trim().slice(0, 500);
+  const note = String(body.note || "").trim().slice(0, 1000);
   const contact = String(body.contact || "").trim().slice(0, 120);
+  const page = String(body.page || "").trim().slice(0, 120);
   if (!language) return json(res, 400, { error: "language-required" });
+  if (type === "feedback" && !note) return json(res, 400, { error: "feedback-required" });
   const ip = String(req.headers["x-forwarded-for"] || "").split(",")[0].trim() || "unknown";
   if (rateLimited(ip)) return json(res, 429, { error: "too-many-requests" });
-  const entry = { language, note, contact, createdAt: new Date().toISOString() };
+  const entry = { type, language, note, contact, page, createdAt: new Date().toISOString() };
   try {
     const week = S.nextSundayKey();
     const { state } = await S.readState(week);
@@ -48,20 +51,30 @@ module.exports = async function handler(req, res) {
     try {
       const recipients = (state.notifications && state.notifications.emails) || [];
       if (recipients.length && Notify.isEmailConfigured()) {
+        const isFeedback = type === "feedback";
+        const prompt = isFeedback
+          ? "Fix this translation issue on the VR poll site (vr-multiplayer-poll): " + language + " — " + note + ". Update the translation dictionary, keep other languages consistent, ship live and verify."
+          : "Add " + language + " to the VR poll site translations (vr-multiplayer-poll), same as the existing languages, keep the AI-translation accuracy disclaimer, ship live and verify.";
         const text = [
-          "Someone requested a new language for the Sunday VR poll site.",
+          isFeedback
+            ? "Someone reported a translation issue on the Sunday VR poll site."
+            : "Someone requested a new language for the Sunday VR poll site.",
           "",
           "Language: " + language,
-          note ? "Note: " + note : null,
+          note ? (isFeedback ? "Feedback: " : "Note: ") + note : null,
           contact ? "Contact: " + contact : null,
+          page ? "Sent from page: " + page : null,
           "",
           "Ready-to-paste prompt for Muse:",
           "",
-          "Add " + language + " to the VR poll site translations (vr-multiplayer-poll), same as the existing languages, keep the AI-translation accuracy disclaimer, ship live and verify.",
+          prompt,
           "",
-          "The request is also stored in Manage state (languageRequests).",
+          "Also stored in Manage state (languageRequests).",
         ].filter((x) => x !== null).join("\n");
-        const r = await Notify.sendEmail(recipients, "Sunday VR: language request — " + language, text);
+        const subject = isFeedback
+          ? "Sunday VR: translation feedback — " + language
+          : "Sunday VR: language request — " + language;
+        const r = await Notify.sendEmail(recipients, subject, text);
         emailed = !!r.ok;
       }
     } catch (e) {

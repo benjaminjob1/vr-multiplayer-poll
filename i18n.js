@@ -55,6 +55,26 @@
     ko: ["원하는 언어가 없나요? 요청하세요", "언어 이름", "메모 / 연락처 (선택)", "요청 보내기", "감사합니다 — 요청이 전송되었습니다!", "전송 실패 — 다시 시도하세요."],
     sv: ["Saknas ditt språk? Be om det", "Språkets namn", "Anteckning / kontakt (valfritt)", "Skicka förfrågan", "Tack — förfrågan skickad!", "Kunde inte skicka — försök igen."]
   };
+
+  var FEEDBACK_STRINGS = {
+    en: ["Translation issue? Tell us", "Which text is wrong or unclear? Suggested fix?", "Send feedback", "Thanks — feedback sent!"],
+    fr: ["Un problème de traduction ? Dites-le-nous", "Quel texte est incorrect ou peu clair ? Correction suggérée ?", "Envoyer", "Merci — retour envoyé !"],
+    es: ["¿Problema de traducción? Cuéntanos", "¿Qué texto está mal o no se entiende? ¿Corrección sugerida?", "Enviar", "¡Gracias! Comentario enviado."],
+    de: ["Übersetzungsfehler? Sag uns Bescheid", "Welcher Text ist falsch oder unklar? Korrekturvorschlag?", "Senden", "Danke — Feedback gesendet!"],
+    it: ["Problema di traduzione? Diccelo", "Quale testo è sbagliato o poco chiaro? Correzione suggerita?", "Invia", "Grazie — segnalazione inviata!"],
+    pt: ["Problema de tradução? Conta-nos", "Que texto está errado ou pouco claro? Correção sugerida?", "Enviar", "Obrigado — comentário enviado!"],
+    nl: ["Vertaalfout? Laat het ons weten", "Welke tekst klopt niet of is onduidelijk? Suggestie?", "Versturen", "Bedankt — feedback verstuurd!"],
+    pl: ["Problem z tłumaczeniem? Daj znać", "Który tekst jest błędny lub niejasny? Proponowana poprawka?", "Wyślij", "Dziękujemy — uwaga wysłana!"],
+    uk: ["Проблема з перекладом? Повідомте нам", "Який текст неправильний або незрозумілий? Запропоноване виправлення?", "Надіслати", "Дякуємо — відгук надіслано!"],
+    ru: ["Проблема с переводом? Сообщите нам", "Какой текст неверен или непонятен? Предложенное исправление?", "Отправить", "Спасибо — отзыв отправлен!"],
+    ar: ["مشكلة في الترجمة؟ أخبرنا", "ما النص الخاطئ أو غير الواضح؟ ما التصحيح المقترح؟", "إرسال", "شكرًا — تم إرسال الملاحظة!"],
+    hi: ["अनुवाद में समस्या? हमें बताएं", "कौन-सा पाठ गलत या अस्पष्ट है? सुझाया सुधार?", "भेजें", "धन्यवाद — प्रतिक्रिया भेजी गई!"],
+    tr: ["Çeviri sorunu mu var? Bize söyleyin", "Hangi metin yanlış veya belirsiz? Önerilen düzeltme?", "Gönder", "Teşekkürler — geri bildirim gönderildi!"],
+    zh: ["翻译有问题？告诉我们", "哪段文字有误或不清楚？建议如何修改？", "发送反馈", "谢谢——反馈已发送！"],
+    ja: ["翻訳の問題？お知らせください", "どのテキストが間違い／分かりにくいですか？修正案は？", "送信", "ありがとうございます — 送信しました！"],
+    ko: ["번역 문제? 알려주세요", "어떤 텍스트가 틀렸거나 불명확한가요? 제안하는 수정은?", "보내기", "감사합니다 — 피드백이 전송되었습니다!"],
+    sv: ["Översättningsfel? Berätta för oss", "Vilken text är fel eller otydlig? Förslag på rättelse?", "Skicka", "Tack — feedback skickad!"]
+  };
   var lang = "en";
   try {
     var saved = localStorage.getItem(LANG_KEY);
@@ -235,6 +255,54 @@
         .finally(function () { send.disabled = false; });
     });
     wrap.appendChild(toggle); wrap.appendChild(form);
+    var fs = FEEDBACK_STRINGS[lang] || FEEDBACK_STRINGS.en;
+    var fbToggle = document.createElement("button");
+    fbToggle.type = "button"; fbToggle.id = "lang-feedback-toggle";
+    fbToggle.textContent = fs[0]; fbToggle.style.cssText = toggle.style.cssText;
+    var fbForm = document.createElement("form");
+    fbForm.id = "lang-feedback-form"; fbForm.style.cssText = form.style.cssText;
+    var fbLang = document.createElement("input");
+    fbLang.required = true; fbLang.maxLength = 60; fbLang.style.cssText = langInput.style.cssText;
+    fbLang.value = (LANGUAGES.filter(function (l) { return l[0] === lang; })[0] || [])[1] || lang;
+    var fbText = document.createElement("input");
+    fbText.required = true; fbText.maxLength = 1000; fbText.placeholder = fs[1];
+    fbText.style.cssText = langInput.style.cssText; fbText.style.flex = "1 1 260px";
+    var fbContact = document.createElement("input");
+    fbContact.maxLength = 120; fbContact.placeholder = rs[2];
+    fbContact.style.cssText = langInput.style.cssText;
+    var fbHoney = document.createElement("input");
+    fbHoney.type = "text"; fbHoney.name = "website"; fbHoney.tabIndex = -1;
+    fbHoney.autocomplete = "off"; fbHoney.style.display = "none";
+    var fbSend = document.createElement("button");
+    fbSend.type = "submit"; fbSend.textContent = fs[2]; fbSend.style.cssText = send.style.cssText;
+    var fbStatus = document.createElement("span");
+    fbStatus.setAttribute("role", "status");
+    fbForm.appendChild(fbLang); fbForm.appendChild(fbText); fbForm.appendChild(fbContact);
+    fbForm.appendChild(fbHoney); fbForm.appendChild(fbSend); fbForm.appendChild(fbStatus);
+    fbToggle.addEventListener("click", function () {
+      fbForm.style.display = fbForm.style.display === "none" ? "flex" : "none";
+      if (fbForm.style.display === "flex") {
+        fbLang.value = (LANGUAGES.filter(function (l) { return l[0] === lang; })[0] || [])[1] || lang;
+        fbText.focus();
+      }
+    });
+    fbForm.addEventListener("submit", function (ev) {
+      ev.preventDefault();
+      var curF = FEEDBACK_STRINGS[lang] || FEEDBACK_STRINGS.en;
+      var curR = REQUEST_STRINGS[lang] || REQUEST_STRINGS.en;
+      fbSend.disabled = true;
+      fetch("/api/language-request", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ type: "feedback", language: fbLang.value, note: fbText.value,
+          contact: fbContact.value, page: location.pathname, website: fbHoney.value })
+      }).then(function (r) {
+        fbStatus.textContent = r.ok ? curF[3] : curR[5];
+        if (r.ok) fbText.value = "";
+      }).catch(function () { fbStatus.textContent = curR[5]; })
+        .finally(function () { fbSend.disabled = false; });
+    });
+    wrap.appendChild(fbToggle); wrap.appendChild(fbForm);
+
 
     updateNote();
   }
@@ -255,6 +323,17 @@
       if (inputs[1]) inputs[1].placeholder = rs[2];
       var btn = f.querySelector("button[type=submit]");
       if (btn) btn.textContent = rs[3];
+    }
+    var fs2 = FEEDBACK_STRINGS[lang] || FEEDBACK_STRINGS.en;
+    var ft = document.getElementById("lang-feedback-toggle");
+    if (ft) ft.textContent = fs2[0];
+    var ff = document.getElementById("lang-feedback-form");
+    if (ff) {
+      var fi = ff.querySelectorAll("input");
+      if (fi[1]) fi[1].placeholder = fs2[1];
+      if (fi[2]) fi[2].placeholder = rs[2];
+      var fb2 = ff.querySelector("button[type=submit]");
+      if (fb2) fb2.textContent = fs2[2];
     }
   }
 
