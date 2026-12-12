@@ -5,8 +5,9 @@
    using i18n/<code>.json dictionaries keyed by the English string.
    Translations were produced with AI help and may not be perfectly
    accurate — a notice under the selector always says so: a warning in the
-   active language when it isn't English, and in English that this session
-   is in English only when English is selected.
+   active language when it isn't English, and in English when English is
+   selected. The notice also says the VR session itself (voice chat in
+   party/game) is in English only, whatever site language is chosen.
    No cookies; localStorage only. Voting/API behaviour is untouched. */
 (function () {
   "use strict";
@@ -19,7 +20,26 @@
     ["sv", "Svenska"]
   ];
   var DISCLAIMER_EN = "Translations were produced with AI help and may not be perfectly accurate. English is the reference version.";
-  var ENGLISH_ONLY_NOTE = "This session is in English only. Other languages are AI-assisted translations and may not be perfectly accurate.";
+  var SESSION_EN = "The VR session itself is in English only.";
+  var ENGLISH_ONLY_NOTE = SESSION_EN + " Other site languages are AI-assisted translations and may not be perfectly accurate.";
+  var SESSION_NOTES = {
+    fr: "La session VR elle-même se déroule uniquement en anglais.",
+    es: "La sesión de VR en sí es solo en inglés.",
+    de: "Die VR-Session selbst findet nur auf Englisch statt.",
+    it: "La sessione VR stessa si svolge solo in inglese.",
+    pt: "A sessão de VR em si é apenas em inglês.",
+    nl: "De VR-sessie zelf is alleen in het Engels.",
+    pl: "Sama sesja VR odbywa się wyłącznie po angielsku.",
+    uk: "Сама VR-сесія проводиться лише англійською мовою.",
+    ru: "Сама VR-сессия проходит только на английском языке.",
+    ar: "جلسة الواقع الافتراضي نفسها باللغة الإنجليزية فقط.",
+    hi: "VR सत्र स्वयं केवल अंग्रेज़ी में होता है।",
+    tr: "VR oturumunun kendisi yalnızca İngilizce yapılır.",
+    zh: "VR 活动本身仅使用英语。",
+    ja: "VRセッション自体は英語のみで行われます。",
+    ko: "VR 세션 자체는 영어로만 진행됩니다.",
+    sv: "Själva VR-sessionen är endast på engelska."
+  };
   var DISCLAIMERS = {
     fr: "Les traductions ont été réalisées avec l'aide d'une IA et peuvent ne pas être parfaitement exactes. La version anglaise fait foi.",
     es: "Las traducciones se han realizado con ayuda de IA y pueden no ser perfectamente exactas. La versión en inglés es la de referencia.",
@@ -314,7 +334,8 @@
     var note = document.getElementById("lang-note");
     if (!note) return;
     note.textContent = lang === "en" ? ENGLISH_ONLY_NOTE :
-      (DISCLAIMERS[lang] || "") + " " + DISCLAIMER_EN;
+      (DISCLAIMERS[lang] || "") + " " + (SESSION_NOTES[lang] || SESSION_EN) +
+      " " + DISCLAIMER_EN + " " + SESSION_EN;
     note.style.display = "";
     var rs = REQUEST_STRINGS[lang] || REQUEST_STRINGS.en;
     var t = document.getElementById("lang-request-toggle");
