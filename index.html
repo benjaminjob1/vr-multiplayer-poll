@@ -111,6 +111,7 @@
               <input id="voter-name-custom" type="text" maxlength="80" placeholder="Type your name" hidden />
               <p class="vote-note" style="margin-top:6px;">Stay anonymous, pick a name, or type your own. Your name shows in the results only if you choose one — voting never requires it.</p>
               <p class="vote-note" id="named-vote-note" style="margin-top:6px;" hidden></p>
+              <p class="vote-note" id="remembered-name-note" style="margin-top:6px;" hidden></p>
             </div>
           </div>
 
@@ -137,6 +138,22 @@
               <div class="vote-actions" style="margin-top:10px;">
                 <button class="btn-ghost" id="btn-anon-copy" type="button">Copy voter ID</button>
                 <button class="btn-ghost" id="btn-anon-download" type="button">Download as file</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Anonymous-vote warning (Ben, 12 Dec 2026): anonymous is
+               the default, so warn before casting one and offer adding
+               a name instead. If a name is remembered on this device
+               but the field is empty, ask which identity to use. -->
+          <div class="req-form" id="anon-warning" hidden>
+            <div>
+              <label>⚠️ Vote anonymously?</label>
+              <p class="vote-note" id="anon-warning-text" style="margin-top:6px;"></p>
+              <div class="vote-actions" style="margin-top:10px;">
+                <button class="btn-vote" id="btn-anon-use-name" type="button" hidden></button>
+                <button class="btn-ghost" id="btn-anon-add-name" type="button">Add / select a name</button>
+                <button class="btn-ghost" id="btn-anon-vote-anyway" type="button">Vote anonymously anyway</button>
               </div>
             </div>
           </div>
@@ -923,7 +940,9 @@
           // Owned games, for the expandable details (Ben, 2 Dec 2026).
           ownedGames = s.ownedGames || {};
           buildNameField();
-          setNameField(myVote ? myVote.name || "" : "");
+          setNameField(myVote ? myVote.name || "" : VRPoll.getRememberedName());
+          updateRememberedNote();
+          if (!myVote && VRPoll.getRememberedName()) lookupNamedVote(VRPoll.getRememberedName());
           document.getElementById("vote-loading").hidden = true;
           document.getElementById("vote-offline").hidden = !offline;
           document.getElementById("vote-body").hidden = false;
@@ -939,7 +958,59 @@
           fetchAllMedia();
         }
 
-        voteBtn.addEventListener("click", function () {
+        /* Remembered name + anonymous warning (Ben, 12 Dec 2026). */
+        function updateRememberedNote() {
+          var note = document.getElementById("remembered-name-note");
+          if (!note) return;
+          var remembered = VRPoll.getRememberedName();
+          note.textContent = "";
+          note.hidden = !remembered;
+          if (!remembered) return;
+          note.appendChild(document.createTextNode("Remembered on this device: " + remembered + " — prefilled so you don't vote anonymously by default. "));
+          var forget = document.createElement("button");
+          forget.type = "button";
+          forget.className = "btn-ghost";
+          forget.textContent = "Forget my name";
+          forget.addEventListener("click", function () {
+            VRPoll.clearRememberedName();
+            updateRememberedNote();
+            VRPoll.toast("Remembered name forgotten");
+          });
+          note.appendChild(forget);
+        }
+        function hideAnonWarning() { document.getElementById("anon-warning").hidden = true; }
+        function showAnonWarning() {
+          var remembered = VRPoll.getRememberedName();
+          var text = document.getElementById("anon-warning-text");
+          var useBtn = document.getElementById("btn-anon-use-name");
+          if (remembered) {
+            text.textContent = "You usually vote as " + remembered + " on this device, but no name is selected, so this vote would be anonymous and won't show your name. Vote as " + remembered + ", or stay anonymous? Anyone with your anonymous voter ID code can change an anonymous vote, and a lost code can't be recovered.";
+            useBtn.textContent = "Vote as " + remembered;
+            useBtn.hidden = false;
+          } else {
+            text.textContent = "No name is selected, so this vote will be anonymous and won't show your name in the results. Anyone with your anonymous voter ID code can change it, and a lost code can't be recovered. Add or select a name, or leave it anonymous?";
+            useBtn.hidden = true;
+          }
+          var panel = document.getElementById("anon-warning");
+          panel.hidden = false;
+          panel.scrollIntoView({ behavior: "smooth", block: "center" });
+        }
+        document.getElementById("btn-anon-use-name").addEventListener("click", function () {
+          setNameField(VRPoll.getRememberedName());
+          hideAnonWarning();
+          castVote();
+        });
+        document.getElementById("btn-anon-add-name").addEventListener("click", function () {
+          hideAnonWarning();
+          var sel = document.getElementById("voter-name");
+          sel.scrollIntoView({ behavior: "smooth", block: "center" });
+          sel.focus();
+        });
+        document.getElementById("btn-anon-vote-anyway").addEventListener("click", function () {
+          hideAnonWarning();
+          castVote();
+        });
+        function castVote() {
           var picked = games.filter(function (g) { return selectedGames[g.line]; }).map(function (g) { return g.line; });
           if (!picked.length) { VRPoll.toast("Pick at least one game first"); return; }
           if (!selectedAttendance) { VRPoll.toast("Say if you're playing first"); return; }
@@ -951,6 +1022,7 @@
           VRPoll.submitVote(picked, selectedAttendance, currentName(), { otherSuggestion: suggestion, requestOther: requestOther && otherPicked }).then(function (data) {
             myVote = { games: picked, attendance: selectedAttendance, name: (data.myVote && data.myVote.name) || currentName(), otherSuggestion: suggestion };
             selectedName = myVote.name;
+            if (myVote.name) { VRPoll.setRememberedName(myVote.name); updateRememberedNote(); }
             hasVoted = true;
             voteBtn.disabled = false;
             renderVoteOptions();
@@ -963,6 +1035,14 @@
             voteBtn.disabled = false;
             VRPoll.toast(err && err.message === "voting-closed" ? "Voting is closed for this week" : err && err.message === "unauthorised" ? "Voting is admin-only right now" : "Vote didn't save — try again");
           });
+        }
+        voteBtn.addEventListener("click", function () {
+          var picked = games.filter(function (g) { return selectedGames[g.line]; });
+          if (!picked.length) { VRPoll.toast("Pick at least one game first"); return; }
+          if (!selectedAttendance) { VRPoll.toast("Say if you're playing first"); return; }
+          if (!currentName()) { showAnonWarning(); return; }
+          hideAnonWarning();
+          castVote();
         });
         changeVoteBtn.addEventListener("click", function () {
           hasVoted = false;

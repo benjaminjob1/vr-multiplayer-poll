@@ -13,6 +13,9 @@
   // voter with codes for two different weeks keeps the other in the
   // file they downloaded, and can type it into the retrieve box.
   var ANON_KEY = "vrpoll.anon.v1";
+  // Remembered voter name (Ben, 12 Dec 2026): prefilled next time so
+  // voting anonymously is a choice, not just the default.
+  var NAME_KEY = "vrpoll.name.v1";
 
   var DEFAULT_GAMES = [
     {
@@ -98,6 +101,14 @@
   }
   function clearAnonToken() {
     try { localStorage.removeItem(ANON_KEY); } catch (e) { delete memStore[ANON_KEY]; }
+  }
+  function getRememberedName() { return (lsGet(NAME_KEY) || "").trim(); }
+  function setRememberedName(name) {
+    name = (name || "").trim();
+    if (name) lsSet(NAME_KEY, name);
+  }
+  function clearRememberedName() {
+    try { localStorage.removeItem(NAME_KEY); } catch (e) { delete memStore[NAME_KEY]; }
   }
   function cloneGames(list) {
     return (list || []).map(function (g) {
@@ -982,6 +993,9 @@
     getAnonToken: getAnonToken,
     setAnonToken: setAnonToken,
     clearAnonToken: clearAnonToken,
+    getRememberedName: getRememberedName,
+    setRememberedName: setRememberedName,
+    clearRememberedName: clearRememberedName,
     cachedState: cachedState,
     fetchState: fetchState,
     submitVote: submitVote,
