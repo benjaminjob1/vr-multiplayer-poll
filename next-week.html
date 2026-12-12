@@ -166,13 +166,13 @@
           <!-- Delete my vote (Ben, 12 Dec 2026): confirmation first,
                nothing is removed until "Delete my vote" is pressed
                in this panel. -->
-          <div class="req-form" id="delete-vote-panel" hidden>
+          <div class="req-form delete-vote-panel" id="delete-vote-panel" hidden>
             <div>
-              <label>🗑️ Delete my vote?</label>
+              <label>⚠️ Are you sure? This deletes your vote</label>
               <p class="vote-note" id="delete-vote-text" style="margin-top:6px;"></p>
               <div class="vote-actions" style="margin-top:10px;">
-                <button class="btn-remove" id="btn-delete-vote-confirm" type="button">Delete my vote</button>
-                <button class="btn-ghost" id="btn-delete-vote-keep" type="button">Keep my vote</button>
+                <button class="btn-keep-vote" id="btn-delete-vote-keep" type="button">No, keep my vote</button>
+                <button class="btn-danger" id="btn-delete-vote-confirm" type="button">Yes, delete my vote</button>
               </div>
             </div>
           </div>
@@ -181,7 +181,7 @@
             <button class="btn-vote" id="btn-vote" type="button">Vote</button>
             <button class="btn-ghost" id="btn-change-vote" type="button" hidden>Change my vote</button>
             <button class="btn-ghost" id="btn-cancel-change" type="button" hidden>Cancel — discard changes</button>
-            <button class="btn-remove" id="btn-delete-vote" type="button" hidden>Delete my vote</button>
+            <button class="btn-danger-outline" id="btn-delete-vote" type="button" hidden>🗑️ Delete my vote…</button>
           </div>
           <div class="vote-status" id="vote-status" role="status" aria-live="polite">
             <strong>Vote recorded ✓</strong>
@@ -1080,11 +1080,12 @@
           var saved = savedVote();
           if (!saved) return;
           var text = document.getElementById("delete-vote-text");
-          text.textContent = "This removes your vote" + (saved.name ? " as " + saved.name : " (anonymous)") +
-            " from next week's poll completely. You can vote again afterwards, but the deleted vote can't be brought back.";
+          text.textContent = "This permanently deletes your vote" + (saved.name ? " as " + saved.name : " (anonymous)") +
+            " from next week's poll. It can't be undone, but you can vote again afterwards while voting is open. Nothing is deleted until you press the red button below.";
           var panel = document.getElementById("delete-vote-panel");
           panel.hidden = false;
           panel.scrollIntoView({ behavior: "smooth", block: "center" });
+          document.getElementById("btn-delete-vote-keep").focus();
         });
         document.getElementById("btn-delete-vote-keep").addEventListener("click", function () {
           document.getElementById("delete-vote-panel").hidden = true;
