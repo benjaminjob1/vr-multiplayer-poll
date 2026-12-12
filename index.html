@@ -115,6 +115,24 @@
             </div>
           </div>
 
+          <!-- Email notifications (Ben, 13 Dec 2026): optional email
+               + what to be emailed about. Only the confirmation of
+               your own vote is on by default; everything else is
+               explicit opt-in. -->
+          <div class="req-form" id="email-notifications">
+            <div>
+              <label for="voter-email">Email notifications (optional)</label>
+              <input id="voter-email" type="email" maxlength="254" placeholder="you@example.com" autocomplete="email" />
+              <input id="voter-email-website" type="text" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0;" />
+              <p class="vote-note" style="margin-top:6px;">Only used for the notifications you choose below. Stored with your vote preferences, never shown publicly, and removed if you delete your vote.</p>
+              <label class="email-pref-check"><input type="checkbox" id="email-pref-confirm" checked /> Email me a confirmation of my vote and any changes</label>
+              <label class="email-pref-check"><input type="checkbox" id="email-pref-new-votes" /> Email me when new votes are received</label>
+              <label class="email-pref-check"><input type="checkbox" id="email-pref-next-week" /> Email me when next week's vote opens</label>
+              <label class="email-pref-check"><input type="checkbox" id="email-pref-all-required" /> Email me when all required voters have submitted</label>
+              <p class="vote-note" style="margin-top:6px;">Only the confirmation is on by default. Untick anything you don't want.</p>
+            </div>
+          </div>
+
           <!-- Anonymous voter ID (Ben, 5 Dec 2026): pull back a vote
                cast anonymously on another browser, and the code for
                an anonymous vote cast here. The code is just a random
@@ -687,6 +705,57 @@
            vote this form is editing is this browser's own vote, or
            a named vote pulled back by picking the name. */
         function savedVote() { return myVote || namedVote; }
+        /* Email notifications (Ben, 13 Dec 2026): optional email +
+           preferences. Only confirmation (cast + change) defaults
+           on; the rest are explicit opt-ins, disabled until an
+           email address is entered. */
+        var savedEmailNotifications = VRPoll.getRememberedEmailNotifications();
+        function emailPrefEls() {
+          return {
+            confirm: document.getElementById("email-pref-confirm"),
+            newVotes: document.getElementById("email-pref-new-votes"),
+            nextWeekOpen: document.getElementById("email-pref-next-week"),
+            allRequired: document.getElementById("email-pref-all-required")
+          };
+        }
+        function currentEmailNotifications() {
+          var input = document.getElementById("voter-email");
+          var honey = document.getElementById("voter-email-website");
+          var els = emailPrefEls();
+          return {
+            email: input ? input.value.trim() : "",
+            website: honey ? honey.value : "",
+            prefs: {
+              confirm: !!(els.confirm && els.confirm.checked),
+              newVotes: !!(els.newVotes && els.newVotes.checked),
+              nextWeekOpen: !!(els.nextWeekOpen && els.nextWeekOpen.checked),
+              allRequired: !!(els.allRequired && els.allRequired.checked)
+            }
+          };
+        }
+        function setEmailNotifications(value) {
+          var input = document.getElementById("voter-email");
+          var els = emailPrefEls();
+          var prefs = (value && value.prefs) || {};
+          if (input && document.activeElement !== input) input.value = (value && value.email) || "";
+          if (els.confirm) els.confirm.checked = prefs.confirm === undefined ? true : !!prefs.confirm;
+          if (els.newVotes) els.newVotes.checked = !!prefs.newVotes;
+          if (els.nextWeekOpen) els.nextWeekOpen.checked = !!prefs.nextWeekOpen;
+          if (els.allRequired) els.allRequired.checked = !!prefs.allRequired;
+          updateEmailPrefStates();
+        }
+        function updateEmailPrefStates() {
+          var input = document.getElementById("voter-email");
+          var hasEmail = !!(input && input.value.trim());
+          var locked = hasVoted || !votingOpen || offline || !canVote;
+          if (input) input.disabled = locked;
+          var els = emailPrefEls();
+          Object.keys(els).forEach(function (k) {
+            if (els[k]) els[k].disabled = locked || !hasEmail;
+          });
+        }
+        document.getElementById("voter-email").addEventListener("input", updateEmailPrefStates);
+
         function formDiffersFromSaved() {
           var saved = savedVote();
           if (!saved) return false;
@@ -696,6 +765,7 @@
           if ((selectedAttendance || "") !== (saved.attendance || "")) return true;
           if (currentName() !== (saved.name || "")) return true;
           if ((otherSuggestion || "") !== (saved.otherSuggestion || "")) return true;
+          if (JSON.stringify(currentEmailNotifications()) !== JSON.stringify(savedEmailNotifications || { email: "", website: "", prefs: { confirm: true, newVotes: false, nextWeekOpen: false, allRequired: false } })) return true;
           return false;
         }
         function restoreSavedVote() {
@@ -707,6 +777,7 @@
           otherSuggestion = saved.otherSuggestion || "";
           requestOther = false;
           setNameField(saved.name || "");
+          setEmailNotifications(savedEmailNotifications);
         }
 
         function renderVoteOptions() {
@@ -878,6 +949,7 @@
           var nameInput = document.getElementById("voter-name-custom");
           if (nameSel) nameSel.disabled = nameLocked;
           if (nameInput) nameInput.disabled = nameLocked;
+          updateEmailPrefStates();
           // "Other" suggestion box (Ben, 29 Nov 2026): the box is
           // always visible, but greyed out until "Other" is picked
           // — the input is disabled then, and the request checkbox
@@ -980,6 +1052,8 @@
           myVote = s.myVote || null;
           hasVoted = !!myVote;
           editingVote = false;
+          if (s.myEmailNotifications) savedEmailNotifications = s.myEmailNotifications;
+          setEmailNotifications(savedEmailNotifications);
           document.getElementById("delete-vote-panel").hidden = true;
           selectedGames = {};
           selectedAttendance = "";
@@ -1074,13 +1148,21 @@
           var otherPicked = oLine && !!selectedGames[oLine];
           var suggestion = otherPicked ? otherSuggestion : "";
           if (requestOther && otherPicked && !suggestion) { VRPoll.toast("Type your suggestion first if you want to request it for next week"); return; }
+          var emailNotifications = currentEmailNotifications();
+          if (emailNotifications.email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(emailNotifications.email)) {
+            VRPoll.toast("That email address doesn't look right — check it or leave it blank");
+            document.getElementById("voter-email").focus();
+            return;
+          }
           voteBtn.disabled = true;
-          VRPoll.submitVote(picked, selectedAttendance, currentName(), { otherSuggestion: suggestion, requestOther: requestOther && otherPicked }).then(function (data) {
+          VRPoll.submitVote(picked, selectedAttendance, currentName(), { otherSuggestion: suggestion, requestOther: requestOther && otherPicked, emailNotifications: emailNotifications }).then(function (data) {
             myVote = { games: picked, attendance: selectedAttendance, name: (data.myVote && data.myVote.name) || currentName(), otherSuggestion: suggestion };
             selectedName = myVote.name;
             if (myVote.name) { VRPoll.setRememberedName(myVote.name); updateRememberedNote(); }
             hasVoted = true;
             editingVote = false;
+            savedEmailNotifications = emailNotifications.email ? emailNotifications : null;
+            VRPoll.setRememberedEmailNotifications(savedEmailNotifications);
             clearNamedVote();
             voteBtn.disabled = false;
             renderVoteOptions();
@@ -1091,7 +1173,7 @@
             else VRPoll.toast("Vote recorded ✓");
           }).catch(function (err) {
             voteBtn.disabled = false;
-            VRPoll.toast(err && err.message === "voting-closed" ? "Voting is closed for this week" : err && err.message === "unauthorised" ? "Voting is admin-only right now" : "Vote didn't save — try again");
+            VRPoll.toast(err && err.message === "voting-closed" ? "Voting is closed for this week" : err && err.message === "bad-email" ? "That email address doesn't look right — check it or leave it blank" : err.message === "unauthorised" ? "Voting is admin-only right now" : "Vote didn't save — try again");
           });
         }
         voteBtn.addEventListener("click", function () {
@@ -1151,6 +1233,9 @@
             // The anonymous code belonged to the deleted vote; a
             // remembered name stays remembered unless forgotten.
             if (wasAnonymous) VRPoll.clearAnonToken();
+            savedEmailNotifications = null;
+            VRPoll.setRememberedEmailNotifications(null);
+            setEmailNotifications(null);
             setNameField(VRPoll.getRememberedName());
             updateRememberedNote();
             document.getElementById("delete-vote-panel").hidden = true;

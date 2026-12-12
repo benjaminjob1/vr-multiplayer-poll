@@ -633,6 +633,10 @@
       .req-form label:has(> input[type="checkbox"]) input {
         width: auto; min-height: 0; margin-top: 3px; flex: none;
       }
+      /* Email notification preferences (Ben, 13 Dec 2026): full-width
+         stacked rows on mobile, dimmed until an email is entered. */
+      .email-pref-check { width: 100%; box-sizing: border-box; }
+      .email-pref-check:has(> input:disabled) { opacity: 0.55; }
       .req-item.name-row { display: flex; gap: 10px; align-items: center; }
       .req-item.name-row input {
         flex: 1; min-width: 0; font: inherit; font-size: 1rem; color: var(--ink);

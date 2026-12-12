@@ -332,16 +332,25 @@ module.exports = async function handler(req, res) {
     // Works after voting closes; the deadline only binds voters.
     if (body.action === "list-votes" || body.action === "edit-vote" || body.action === "delete-vote") {
       if (!authed(state, req, body)) return json(res, 401, { error: "unauthorised" });
-      const publicVote = (id, v) => ({
-        id,
-        name: v.name || "",
-        games: v.games || [],
-        attendance: v.attendance || "",
-        otherSuggestion: v.otherSuggestion || "",
-        anonymous: !(v.name || ""),
-        hasAnonCode: !!S.cleanAnonHash(v.anonHash),
-        updatedAt: v.updatedAt || "",
-      });
+      const publicVote = (id, v, subs) => {
+        // Admin sees only that notifications are on, never the
+        // voter's email address.
+        const identity = S.emailIdentity(v.name, v.anonHash, id);
+        const sub = (subs || []).find((x) => x.identity === identity || x.identity === "device:" + id);
+        return {
+          id,
+          name: v.name || "",
+          games: v.games || [],
+          attendance: v.attendance || "",
+          otherSuggestion: v.otherSuggestion || "",
+          anonymous: !(v.name || ""),
+          hasAnonCode: !!S.cleanAnonHash(v.anonHash),
+          emailNotifications: sub
+            ? Object.keys(sub.prefs).filter((k) => sub.prefs[k])
+            : [],
+          updatedAt: v.updatedAt || "",
+        };
+      };
       if (body.action === "list-votes") {
         const weeksOut = [];
         for (const wk of [week, S.nextWeekKey()]) {
@@ -353,7 +362,7 @@ module.exports = async function handler(req, res) {
             votingOpen: S.isVotingOpen(wk),
             games: (ws.games || []).map((g) => g.line),
             votes: Object.entries(ws.votes || {})
-              .map(([id, v]) => publicVote(id, v))
+              .map(([id, v]) => publicVote(id, v, S.cleanEmailSubscriptions(ws.emailSubscriptions)))
               .sort((a, b) => (a.name || "￿").localeCompare(b.name || "￿")),
           });
         }
@@ -366,10 +375,15 @@ module.exports = async function handler(req, res) {
       const existing = (targetState.votes || {})[body.id];
       if (!existing) return json(res, 404, { error: "vote-not-found" });
       if (body.action === "delete-vote") {
-        await S.updateState(targetWeek, (s2) => {
+        const removed = await S.updateState(targetWeek, (s2) => {
+          const gone = s2.votes[body.id] || {};
           delete s2.votes[body.id];
           s2.allVotesNotified = S.allVotesComplete(s2);
+          s2.emailSubscriptions = S.removeEmailSubscription(
+            s2.emailSubscriptions, S.emailIdentity(gone.name, gone.anonHash, body.id), "");
+          s2.emailSubscriptions = S.removeEmailSubscription(s2.emailSubscriptions, "device:" + body.id, "");
         });
+        await S.syncEmailSubscriptionsToOtherWeek(targetWeek, removed.emailSubscriptions);
         return json(res, 200, { ok: true, deleted: true, week: targetWeek });
       }
       // edit-vote: same field validation as casting a vote.
@@ -414,7 +428,7 @@ module.exports = async function handler(req, res) {
       });
       const saved = (updated.votes || {})[body.id];
       if (!saved) return json(res, 404, { error: "vote-not-found" });
-      return json(res, 200, { ok: true, week: targetWeek, vote: publicVote(body.id, saved) });
+      return json(res, 200, { ok: true, week: targetWeek, vote: publicVote(body.id, saved, S.cleanEmailSubscriptions(updated.emailSubscriptions)) });
     }
 
     // Edit actions: free for anyone in "open" mode, admin token required

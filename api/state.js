@@ -30,6 +30,7 @@
 
 const { json, bearerToken } = require("../lib/http");
 const S = require("../lib/state");
+const EmailSubs = require("../lib/email-subs");
 
 module.exports = async function handler(req, res) {
   if (req.method !== "GET") return json(res, 405, { error: "method-not-allowed" });
@@ -43,6 +44,10 @@ module.exports = async function handler(req, res) {
     const week = S.resolveTargetWeek(url.searchParams.get("week"));
     if (!week) return json(res, 400, { error: "bad-week" });
     const currentWeek = S.nextSundayKey();
+    // Opportunistic "next week's vote opens" emails (no server
+    // cron): first current-week read after the rollover sends them,
+    // once per week per subscriber. Never blocks the state read.
+    if (week === currentWeek) await EmailSubs.processNextWeekOpen(week);
     const { state } = await S.readState(week);
     const deviceId = url.searchParams.get("deviceId");
     const token = bearerToken(req) || url.searchParams.get("token") || null;
@@ -98,6 +103,19 @@ module.exports = async function handler(req, res) {
         ? { games: found.games, attendance: found.attendance, name: found.name || "", otherSuggestion: found.otherSuggestion || "" }
         : null;
     })();
+    // The caller's own email preferences, only when this device or
+    // anonymous code owns the vote/subscription — a name lookup must
+    // never reveal anyone's email address.
+    const myEmailNotifications = (() => {
+      const anonHash = S.hashAnonToken(url.searchParams.get("anonToken") || "");
+      const identities = new Set();
+      if (deviceId) identities.add("device:" + deviceId);
+      if (anonHash) identities.add("anon:" + anonHash);
+      const mine = myVote && deviceId && state.votes[deviceId] ? state.votes[deviceId] : null;
+      if (mine) identities.add(S.emailIdentity(mine.name, mine.anonHash, deviceId));
+      const sub = S.cleanEmailSubscriptions(state.emailSubscriptions).find((x) => identities.has(x.identity));
+      return sub ? { email: sub.email, prefs: sub.prefs } : null;
+    })();
     return json(res, 200, {
       week,
       currentWeek,
@@ -118,6 +136,7 @@ module.exports = async function handler(req, res) {
       resultsHidden: !resultsVisible,
       myVote,
       namedVote,
+      myEmailNotifications,
       requests: state.requests.map((r) => ({
         id: r.id,
         name: r.name,

@@ -16,6 +16,10 @@
   // Remembered voter name (Ben, 12 Dec 2026): prefilled next time so
   // voting anonymously is a choice, not just the default.
   var NAME_KEY = "vrpoll.name.v1";
+  // Remembered email notification preferences (Ben, 13 Dec 2026):
+  // this device only, to prefill the optional email field. The
+  // server copy is what actually sends; deleting the vote clears both.
+  var EMAIL_KEY = "vrpoll.email-notifications.v1";
 
   var DEFAULT_GAMES = [
     {
@@ -110,6 +114,19 @@
   function clearRememberedName() {
     try { localStorage.removeItem(NAME_KEY); } catch (e) { delete memStore[NAME_KEY]; }
   }
+  function getRememberedEmailNotifications() {
+    try {
+      var parsed = JSON.parse(lsGet(EMAIL_KEY) || "null");
+      if (parsed && typeof parsed.email === "string") return parsed;
+    } catch (e) {}
+    return null;
+  }
+  function setRememberedEmailNotifications(value) {
+    if (value && value.email) lsSet(EMAIL_KEY, JSON.stringify(value));
+    else {
+      try { localStorage.removeItem(EMAIL_KEY); } catch (e) { delete memStore[EMAIL_KEY]; }
+    }
+  }
   function cloneGames(list) {
     return (list || []).map(function (g) {
       return {
@@ -202,6 +219,7 @@
     // plus whether to also file it as a game request for next week.
     if (opts && typeof opts.otherSuggestion === "string") body.otherSuggestion = opts.otherSuggestion;
     if (opts && opts.requestOther === true) body.requestOther = true;
+    if (opts && opts.emailNotifications) body.emailNotifications = opts.emailNotifications;
     // Early voting (Ben, 29 Nov 2026): the Sunday key the vote
     // belongs to — the current week by default, next week's key from
     // the separate next-week page. The server only accepts those two.
@@ -1043,6 +1061,8 @@
     getRememberedName: getRememberedName,
     setRememberedName: setRememberedName,
     clearRememberedName: clearRememberedName,
+    getRememberedEmailNotifications: getRememberedEmailNotifications,
+    setRememberedEmailNotifications: setRememberedEmailNotifications,
     cachedState: cachedState,
     fetchState: fetchState,
     submitVote: submitVote,

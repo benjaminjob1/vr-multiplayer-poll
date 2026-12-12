@@ -1314,7 +1314,8 @@
               li.appendChild(strong);
               var p = document.createElement("p");
               p.textContent = "Playing: " + (v.attendance || "—") + " · Games: " + (v.games.join(", ") || "—") +
-                (v.otherSuggestion ? " · Other: “" + v.otherSuggestion + "”" : "");
+                (v.otherSuggestion ? " · Other: “" + v.otherSuggestion + "”" : "") +
+                (v.emailNotifications && v.emailNotifications.length ? " · 📧 Email notifications on (" + v.emailNotifications.join(", ") + ")" : "");
               li.appendChild(p);
               var key = wk.week + "|" + v.id;
               if (editingVoteKey === key) {
