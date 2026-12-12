@@ -288,6 +288,13 @@ module.exports = async function handler(req, res) {
       if (emailSection && !honeypot) {
         S.ensureManageSecret(s);
         if (voterEmail) {
+          // One shared record for admin + voter, keyed by email:
+          // if this vote's email is (or replaces) the admin's
+          // subscription, Manage follows the same record.
+          if (s.adminNotificationEmail && (s.adminNotificationEmail === voterEmail ||
+              (prevSub && prevSub.email === s.adminNotificationEmail))) {
+            s.adminNotificationEmail = voterEmail;
+          }
           const nowIso = new Date().toISOString();
           s.emailSubscriptions = S.upsertEmailSubscription(s.emailSubscriptions, {
             id: crypto.randomBytes(8).toString("hex"),

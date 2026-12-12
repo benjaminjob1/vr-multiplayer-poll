@@ -77,6 +77,7 @@
 const { json, readJsonBody, bearerToken } = require("../lib/http");
 const S = require("../lib/state");
 const Notify = require("../lib/notify");
+const crypto = require("node:crypto");
 
 function authed(state, req, body) {
   const token = (body && body.token) || bearerToken(req);
@@ -325,6 +326,65 @@ module.exports = async function handler(req, res) {
       );
       if (!result.ok) return json(res, 502, { error: result.error || "send-failed" });
       return json(res, 200, { ok: true });
+    }
+
+
+    // Admin's own per-voter email preferences (Ben, 13 Dec 2026):
+    // the same option set as the vote form, one shared record keyed
+    // by email — saving here updates the record the vote form uses
+    // and vice versa. Admin token always required; other voters'
+    // emails/preferences are never exposed here.
+    if (body.action === "get-email-prefs" || body.action === "set-email-prefs") {
+      const { state } = await S.readState(week);
+      if (!authed(state, req, body)) return json(res, 401, { error: "unauthorised" });
+      const subs = S.cleanEmailSubscriptions(state.emailSubscriptions);
+      const adminEmail = state.adminNotificationEmail || "";
+      const mine = adminEmail ? subs.find((x) => x.email === adminEmail) : null;
+      if (body.action === "get-email-prefs") {
+        return json(res, 200, {
+          ok: true,
+          email: mine ? mine.email : adminEmail || ((state.notifications.emails || [])[0] || ""),
+          // Nothing saved yet: confirmation shown on, the rest off
+          // (same defaults as the vote form), saved only on Save.
+          prefs: mine ? mine.prefs : S.cleanEmailPrefs({}),
+          saved: !!mine,
+        });
+      }
+      const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+      if (email && !S.isValidEmail(email)) return json(res, 400, { error: "bad-email" });
+      const prefs = S.cleanEmailPrefs(body.prefs);
+      const updated = await S.updateState(week, (s2) => {
+        S.ensureManageSecret(s2);
+        if (!email) {
+          if (s2.adminNotificationEmail) {
+            s2.emailSubscriptions = S.removeEmailSubscription(s2.emailSubscriptions, "", s2.adminNotificationEmail);
+          }
+          s2.adminNotificationEmail = "";
+          return;
+        }
+        const existing = S.cleanEmailSubscriptions(s2.emailSubscriptions).find((x) => x.email === email);
+        const nowIso = new Date().toISOString();
+        s2.emailSubscriptions = S.upsertEmailSubscription(s2.emailSubscriptions, {
+          id: crypto.randomBytes(8).toString("hex"),
+          // Keep the vote identity when this email already has a
+          // subscription, so the vote form keeps editing this record.
+          identity: existing ? existing.identity : "admin:" + email,
+          email,
+          prefs,
+          subscribedWeek: week,
+          createdAt: nowIso,
+          updatedAt: nowIso,
+        }).subscriptions;
+        s2.adminNotificationEmail = email;
+      });
+      await S.syncEmailSubscriptionsToOtherWeek(week, updated.emailSubscriptions);
+      // Keep the admin-email pointer in step in the other week too.
+      try {
+        const other = S.nextWeekKey();
+        await S.updateState(other, (s2) => { s2.adminNotificationEmail = updated.adminNotificationEmail; });
+      } catch (e) { console.error("admin email sync failed", e); }
+      const savedSub = S.cleanEmailSubscriptions(updated.emailSubscriptions).find((x) => x.email === email);
+      return json(res, 200, { ok: true, email, prefs: savedSub ? savedSub.prefs : prefs, saved: !!savedSub });
     }
 
     // Vote management (Ben, 12 Dec 2026): admin only, always needs a

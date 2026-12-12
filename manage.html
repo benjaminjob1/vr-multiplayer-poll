@@ -179,6 +179,22 @@
             <button class="btn-ghost" type="button" id="notify-test">Send test email</button>
           </div>
         </form>
+        <h3 style="margin-top:18px;">My email notifications</h3>
+        <p class="card-sub">The same options as the vote form, for your own email address. This is one shared record: changing it here updates what the vote form uses, and changing it when you vote updates this. Only the confirmation is on by default; everything else is opt-in. You won't get duplicate emails for the same event.</p>
+        <form class="req-form" id="my-email-form">
+          <div>
+            <label for="my-email-input">Your email address</label>
+            <input id="my-email-input" type="email" maxlength="254" placeholder="you@example.com" autocomplete="email" />
+            <label class="email-pref-check"><input type="checkbox" id="my-email-confirm" checked /> Email me a confirmation of my vote and any changes</label>
+            <label class="email-pref-check"><input type="checkbox" id="my-email-new-votes" /> Email me when new votes are received</label>
+            <label class="email-pref-check"><input type="checkbox" id="my-email-next-week" /> Email me when next week's vote opens</label>
+            <label class="email-pref-check"><input type="checkbox" id="my-email-all-required" /> Email me when all required voters have submitted</label>
+            <p class="manage-note">Leave the email blank and save to remove your address and preferences. Other voters' addresses are never shown here.</p>
+          </div>
+          <div class="vote-actions">
+            <button class="btn-vote" type="submit" id="my-email-save">Save my email notifications</button>
+          </div>
+        </form>
         <h3 style="margin-top:18px;">Required voters</h3>
         <p class="card-sub">The list that defines "All votes made": that email goes out once, when every name on this list has voted. Anonymous votes never count. Pick names from the Voter names list below — only names that already exist there can be required. Add or remove names, then save — editing the list changes what "All votes made" means from then on.</p>
         <form class="req-form" id="required-form">
@@ -617,6 +633,46 @@
           }).catch(function (err) {
             btn.disabled = false;
             VRPoll.toast(err && err.message === "unauthorised" ? "Unlock as admin first" : err && err.message === "email-not-configured" ? "Email isn't set up yet — add a RESEND_API_KEY in Vercel first" : err && err.message === "no-recipients" ? "Save at least one email address first" : "Test email didn't send — try again");
+          });
+        });
+
+
+        /* Admin's own email preferences: same record as the vote
+           form, keyed by email. Loaded/saved with the admin token. */
+        function loadMyEmailPrefs() {
+          if (!token) return;
+          VRPoll.manageCall("get-email-prefs", {}, token).then(function (data) {
+            document.getElementById("my-email-input").value = data.email || "";
+            var prefs = data.prefs || {};
+            document.getElementById("my-email-confirm").checked = prefs.confirm !== false;
+            document.getElementById("my-email-new-votes").checked = !!prefs.newVotes;
+            document.getElementById("my-email-next-week").checked = !!prefs.nextWeekOpen;
+            document.getElementById("my-email-all-required").checked = !!prefs.allRequired;
+          }).catch(function () {});
+        }
+        document.getElementById("my-email-form").addEventListener("submit", function (e) {
+          e.preventDefault();
+          var email = document.getElementById("my-email-input").value.trim().toLowerCase();
+          if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+            VRPoll.toast("That email address doesn't look right — check it or leave it blank");
+            return;
+          }
+          var btn = document.getElementById("my-email-save");
+          btn.disabled = true;
+          VRPoll.manageCall("set-email-prefs", {
+            email: email,
+            prefs: {
+              confirm: document.getElementById("my-email-confirm").checked,
+              newVotes: document.getElementById("my-email-new-votes").checked,
+              nextWeekOpen: document.getElementById("my-email-next-week").checked,
+              allRequired: document.getElementById("my-email-all-required").checked
+            }
+          }, token).then(function () {
+            btn.disabled = false;
+            VRPoll.toast(email ? "Your email notifications saved ✓" : "Your email notifications removed ✓");
+          }).catch(function (err) {
+            btn.disabled = false;
+            VRPoll.toast(err && err.message === "unauthorised" ? "Unlock as admin first" : "That didn't save — try again");
           });
         });
 
@@ -1512,6 +1568,7 @@
           renderPassForm();
           updateEditAccess();
           loadNotifySettings();
+          loadMyEmailPrefs();
           loadVotes();
           loadPastWeeks();
         }
