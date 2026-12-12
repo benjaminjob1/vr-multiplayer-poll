@@ -235,6 +235,7 @@
         <p class="card-sub">Every vote for this week and next week. Edit a vote's name, games or playing answer, or delete it. Admin only — unlock Manage above first. This still works after voting closes.</p>
         <div id="votes-locked" class="locked-note">🔒 Unlock Manage above to see and manage votes.</div>
         <div id="votes-body"></div>
+        <div id="language-requests"></div>
       </section>
 
       <!-- Edit this week's games -->
@@ -303,6 +304,7 @@
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
     <script src="games.js"></script>
+    <script src="i18n.js"></script>
     <script src="ratings.js"></script>
     <script>
       (function () {
@@ -1244,6 +1246,7 @@
             votesWeeks = data.weeks || [];
             if (locked) locked.hidden = true;
             renderVotes();
+            renderLanguageRequests(data.languageRequests || []);
           }).catch(function (err) {
             votesWeeks = null;
             if (locked) {
@@ -1254,6 +1257,31 @@
             }
             if (body) body.innerHTML = "";
           });
+        }
+        function renderLanguageRequests(reqs) {
+          var box = document.getElementById("language-requests");
+          if (!box) return;
+          box.innerHTML = "";
+          var h = document.createElement("h3");
+          h.textContent = "Language requests (" + reqs.length + ")";
+          box.appendChild(h);
+          if (!reqs.length) {
+            var p = document.createElement("p");
+            p.className = "result-empty";
+            p.textContent = "No language requests yet.";
+            box.appendChild(p);
+            return;
+          }
+          var ul = document.createElement("ul");
+          reqs.forEach(function (r) {
+            var li = document.createElement("li");
+            li.textContent = r.language +
+              (r.note ? " — " + r.note : "") +
+              (r.contact ? " (" + r.contact + ")" : "") +
+              (r.createdAt ? " · " + r.createdAt.slice(0, 10) : "");
+            ul.appendChild(li);
+          });
+          box.appendChild(ul);
         }
         function voteLabel(v) {
           return v.name ? v.name : "Anonymous";

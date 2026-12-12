@@ -357,7 +357,7 @@ module.exports = async function handler(req, res) {
               .sort((a, b) => (a.name || "￿").localeCompare(b.name || "￿")),
           });
         }
-        return json(res, 200, { ok: true, weeks: weeksOut });
+        return json(res, 200, { ok: true, weeks: weeksOut, languageRequests: state.languageRequests || [] });
       }
       const targetWeek = S.resolveTargetWeek(body.week);
       if (!targetWeek) return json(res, 400, { error: "bad-week" });

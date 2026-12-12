@@ -177,6 +177,10 @@ The Manage page has a Permissions section with four settings, stored as `permiss
 3. Delete the whole `passcode` field from the JSON (leave the rest untouched) and save. The next Manage visit will offer first-run setup again.
 4. Note: deleting the passcode does **not** delete votes, games or requests — only the passcode field. (Deleting the entire blob would wipe that week's votes.)
 
+## Languages
+
+Every page has a language selector (🌐 Language, under the nav). English is the default and the reference version; choosing another language remembers it in localStorage (`vrpoll.lang.v1`, shared across pages, no cookies) and translates the page in place via `i18n.js` + dictionaries in `i18n/<code>.json` keyed by the English string. Languages: French, Spanish, German, Italian, Portuguese, Dutch, Polish, Ukrainian, Russian, Arabic (RTL), Hindi, Turkish, Simplified Chinese, Japanese, Korean, Swedish. Translations were produced with AI help and may not be perfectly accurate — a notice in the chosen language (plus English) says so whenever a non-English language is active. Game titles and people's names stay as they are; anything untranslated falls back to English. To add or fix a translation, edit the JSON dictionary — no code change needed. A "Your language missing? Request it" form sits by the selector: submissions (honeypot + rate limit + length caps) are stored in state (`languageRequests`, shown in Manage under Manage votes, never in the public state response) and emailed to the notification recipients via Resend with a ready-to-paste prompt for adding the language.
+
 ## Deploy notes
 
 - Vercel project `vr-multiplayer-poll`, team `benjamin-jobs-projects`. The Blob store `vr-poll-state` is already connected (env vars `BLOB_STORE_ID`, `BLOB_WEBHOOK_PUBLIC_KEY` on Production/Preview/Development). The repo is public; the Blob store stays private.
