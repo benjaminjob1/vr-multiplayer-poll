@@ -224,6 +224,19 @@
         <div id="results-body"></div>
       </section>
 
+      <!-- Manage votes (Ben, 12 Dec 2026): admin only. Lists every
+           vote in the current and next week; edit or delete any of
+           them. Works after voting closes. -->
+      <section class="card" aria-labelledby="votes-title">
+        <span class="kicker">Admin</span>
+        <div class="card-head" style="margin-top:4px;">
+          <h2 id="votes-title">Manage votes</h2>
+        </div>
+        <p class="card-sub">Every vote for this week and next week. Edit a vote's name, games or playing answer, or delete it. Admin only — unlock Manage above first. This still works after voting closes.</p>
+        <div id="votes-locked" class="locked-note">🔒 Unlock Manage above to see and manage votes.</div>
+        <div id="votes-body"></div>
+      </section>
+
       <!-- Edit this week's games -->
       <section class="card" aria-labelledby="edit-title">
         <span class="kicker">Next week</span>
@@ -300,6 +313,8 @@
         var draft = null;
         var otherEnabled = true;
         var requests = [];
+        var votesWeeks = null;
+        var editingVoteKey = null;
         var reqPlatformChoices = {};
         var unlocked = false;
         var passcodeSet = false;
@@ -1214,6 +1229,195 @@
           });
         }
 
+        /* ---------- Manage votes (admin only, Ben 12 Dec 2026) ---------- */
+        function loadVotes() {
+          var locked = document.getElementById("votes-locked");
+          var body = document.getElementById("votes-body");
+          if (!unlocked || !token) {
+            votesWeeks = null;
+            editingVoteKey = null;
+            if (locked) locked.hidden = false;
+            if (body) body.innerHTML = "";
+            return;
+          }
+          VRPoll.manageCall("list-votes", {}, token).then(function (data) {
+            votesWeeks = data.weeks || [];
+            if (locked) locked.hidden = true;
+            renderVotes();
+          }).catch(function (err) {
+            votesWeeks = null;
+            if (locked) {
+              locked.hidden = false;
+              locked.textContent = err && err.message === "unauthorised"
+                ? "🔒 Unlock Manage above to see and manage votes."
+                : "Couldn't load votes — try reloading.";
+            }
+            if (body) body.innerHTML = "";
+          });
+        }
+        function voteLabel(v) {
+          return v.name ? v.name : "Anonymous";
+        }
+        function renderVotes() {
+          var body = document.getElementById("votes-body");
+          if (!body) return;
+          body.innerHTML = "";
+          if (!votesWeeks) return;
+          votesWeeks.forEach(function (wk) {
+            var h = document.createElement("h3");
+            h.textContent = (wk.isNextWeek ? "Next week" : "This week") + " — Sunday " + wk.dateStr +
+              " (" + wk.votes.length + (wk.votes.length === 1 ? " vote" : " votes") + ")" +
+              (wk.votingOpen ? "" : " · voting closed");
+            body.appendChild(h);
+            if (!wk.votes.length) {
+              var empty = document.createElement("p");
+              empty.className = "result-empty";
+              empty.textContent = "No votes yet.";
+              body.appendChild(empty);
+              return;
+            }
+            var list = document.createElement("ul");
+            list.className = "req-list";
+            wk.votes.forEach(function (v) {
+              var li = document.createElement("li");
+              li.className = "req-item";
+              var strong = document.createElement("strong");
+              strong.textContent = voteLabel(v);
+              li.appendChild(strong);
+              var p = document.createElement("p");
+              p.textContent = "Playing: " + (v.attendance || "—") + " · Games: " + (v.games.join(", ") || "—") +
+                (v.otherSuggestion ? " · Other: “" + v.otherSuggestion + "”" : "");
+              li.appendChild(p);
+              var key = wk.week + "|" + v.id;
+              if (editingVoteKey === key) {
+                li.appendChild(buildVoteEditForm(wk, v));
+              } else {
+                var actions = document.createElement("div");
+                actions.className = "req-actions";
+                var editBtn = document.createElement("button");
+                editBtn.type = "button";
+                editBtn.className = "btn-copy";
+                editBtn.textContent = "Edit vote";
+                editBtn.addEventListener("click", function () {
+                  editingVoteKey = key;
+                  renderVotes();
+                });
+                var delBtn = document.createElement("button");
+                delBtn.type = "button";
+                delBtn.className = "btn-remove";
+                delBtn.textContent = "Delete vote";
+                delBtn.addEventListener("click", function () {
+                  if (!window.confirm("Delete " + voteLabel(v) + "'s vote for Sunday " + wk.dateStr + "? This can't be undone.")) return;
+                  delBtn.disabled = true;
+                  VRPoll.manageCall("delete-vote", { week: wk.week, id: v.id }, token).then(function () {
+                    VRPoll.toast("Vote deleted");
+                    editingVoteKey = null;
+                    loadVotes();
+                    refreshState();
+                  }).catch(function (err) {
+                    delBtn.disabled = false;
+                    VRPoll.toast(err && err.message === "unauthorised" ? "Delete needs the admin passcode — unlock Manage first" : "That didn't work — try again");
+                  });
+                });
+                actions.appendChild(editBtn);
+                actions.appendChild(delBtn);
+                li.appendChild(actions);
+              }
+              list.appendChild(li);
+            });
+            body.appendChild(list);
+          });
+        }
+        function buildVoteEditForm(wk, v) {
+          var wrap = document.createElement("div");
+          wrap.className = "req-form";
+          var nameLab = document.createElement("label");
+          nameLab.textContent = "Name (blank = anonymous)";
+          var nameInput = document.createElement("input");
+          nameInput.type = "text";
+          nameInput.maxLength = 80;
+          nameInput.value = v.name || "";
+          nameInput.placeholder = "Anonymous";
+          wrap.appendChild(nameLab);
+          wrap.appendChild(nameInput);
+          var attLab = document.createElement("label");
+          attLab.textContent = "Playing?";
+          var attSel = document.createElement("select");
+          VRPoll.ATTENDANCE.forEach(function (a) {
+            var o = document.createElement("option");
+            o.value = a;
+            o.textContent = a;
+            if (a === v.attendance) o.selected = true;
+            attSel.appendChild(o);
+          });
+          wrap.appendChild(attLab);
+          wrap.appendChild(attSel);
+          var gamesLab = document.createElement("label");
+          gamesLab.textContent = "Games";
+          wrap.appendChild(gamesLab);
+          var checks = {};
+          wk.games.forEach(function (line) {
+            var lab = document.createElement("label");
+            lab.className = "other-request-check";
+            var cb = document.createElement("input");
+            cb.type = "checkbox";
+            cb.checked = v.games.indexOf(line) !== -1;
+            checks[line] = cb;
+            lab.appendChild(cb);
+            lab.appendChild(document.createTextNode(" " + line));
+            wrap.appendChild(lab);
+          });
+          var otherLab = document.createElement("label");
+          otherLab.textContent = "Other suggestion";
+          var otherInput = document.createElement("input");
+          otherInput.type = "text";
+          otherInput.maxLength = 120;
+          otherInput.value = v.otherSuggestion || "";
+          wrap.appendChild(otherLab);
+          wrap.appendChild(otherInput);
+          var actions = document.createElement("div");
+          actions.className = "req-actions";
+          var saveBtn = document.createElement("button");
+          saveBtn.type = "button";
+          saveBtn.className = "btn-vote";
+          saveBtn.textContent = "Save vote";
+          saveBtn.addEventListener("click", function () {
+            var picked = wk.games.filter(function (line) { return checks[line].checked; });
+            if (!picked.length) { VRPoll.toast("Pick at least one game"); return; }
+            saveBtn.disabled = true;
+            VRPoll.manageCall("edit-vote", {
+              week: wk.week,
+              id: v.id,
+              games: picked,
+              attendance: attSel.value,
+              name: nameInput.value.trim(),
+              otherSuggestion: otherInput.value.trim()
+            }, token).then(function () {
+              VRPoll.toast("Vote saved ✓");
+              editingVoteKey = null;
+              loadVotes();
+              refreshState();
+            }).catch(function (err) {
+              saveBtn.disabled = false;
+              VRPoll.toast(err && err.message === "name-in-use" ? "That name already has a vote this week — delete that one first, or use a different name"
+                : err && err.message === "unauthorised" ? "Edit needs the admin passcode — unlock Manage first"
+                : "That didn't save — try again");
+            });
+          });
+          var cancelBtn = document.createElement("button");
+          cancelBtn.type = "button";
+          cancelBtn.className = "btn-ghost";
+          cancelBtn.textContent = "Cancel — discard changes";
+          cancelBtn.addEventListener("click", function () {
+            editingVoteKey = null;
+            renderVotes();
+          });
+          actions.appendChild(saveBtn);
+          actions.appendChild(cancelBtn);
+          wrap.appendChild(actions);
+          return wrap;
+        }
+
         /* ---------- Past weeks (public results — no passcode needed) ---------- */
         function loadPastWeeks() {
           VRPoll.getManageWeeks(token || null).then(function (data) {
@@ -1279,6 +1483,7 @@
           renderPassForm();
           updateEditAccess();
           loadNotifySettings();
+          loadVotes();
           loadPastWeeks();
         }
 

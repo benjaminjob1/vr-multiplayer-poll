@@ -43,6 +43,20 @@
                                              appears in the poll at all
      send-test-notification { token }        admin only; send a test email
                                              to the notification recipients
+     list-votes      { token }               admin only; every vote in
+                                             the current and next week
+                                             (device ids included as the
+                                             vote key; anon hashes never)
+     edit-vote       { token, week, id, games, attendance, name?,
+                       otherSuggestion? }    admin only; replace one
+                                             vote's fields in that week
+     delete-vote     { token, week, id }     admin only; remove one vote
+                                             from that week
+   Vote management (Ben, 12 Dec 2026) always needs a valid admin
+   token, even in "open" manage mode — like delete-request. It works
+   after voting closes for a week; that is the point of admin. The
+   token is checked against the current week's secret (the one
+   verify issues from), whichever week the vote belongs to.
    Permissions (state.permissions, defaults: results "everyone",
    vote "everyone", manage "admin-only", requests "allowed"):
      manage "open"       — anyone can use the edit actions above, no token needed.
@@ -311,6 +325,96 @@ module.exports = async function handler(req, res) {
       );
       if (!result.ok) return json(res, 502, { error: result.error || "send-failed" });
       return json(res, 200, { ok: true });
+    }
+
+    // Vote management (Ben, 12 Dec 2026): admin only, always needs a
+    // valid token — even in "open" manage mode, like delete-request.
+    // Works after voting closes; the deadline only binds voters.
+    if (body.action === "list-votes" || body.action === "edit-vote" || body.action === "delete-vote") {
+      if (!authed(state, req, body)) return json(res, 401, { error: "unauthorised" });
+      const publicVote = (id, v) => ({
+        id,
+        name: v.name || "",
+        games: v.games || [],
+        attendance: v.attendance || "",
+        otherSuggestion: v.otherSuggestion || "",
+        anonymous: !(v.name || ""),
+        hasAnonCode: !!S.cleanAnonHash(v.anonHash),
+        updatedAt: v.updatedAt || "",
+      });
+      if (body.action === "list-votes") {
+        const weeksOut = [];
+        for (const wk of [week, S.nextWeekKey()]) {
+          const { state: ws } = await S.readState(wk);
+          weeksOut.push({
+            week: wk,
+            dateStr: S.sundayDateStr(wk),
+            isNextWeek: wk !== week,
+            votingOpen: S.isVotingOpen(wk),
+            games: (ws.games || []).map((g) => g.line),
+            votes: Object.entries(ws.votes || {})
+              .map(([id, v]) => publicVote(id, v))
+              .sort((a, b) => (a.name || "￿").localeCompare(b.name || "￿")),
+          });
+        }
+        return json(res, 200, { ok: true, weeks: weeksOut });
+      }
+      const targetWeek = S.resolveTargetWeek(body.week);
+      if (!targetWeek) return json(res, 400, { error: "bad-week" });
+      if (typeof body.id !== "string" || !body.id) return json(res, 400, { error: "bad-id" });
+      const { state: targetState } = await S.readState(targetWeek);
+      const existing = (targetState.votes || {})[body.id];
+      if (!existing) return json(res, 404, { error: "vote-not-found" });
+      if (body.action === "delete-vote") {
+        await S.updateState(targetWeek, (s2) => {
+          delete s2.votes[body.id];
+          s2.allVotesNotified = S.allVotesComplete(s2);
+        });
+        return json(res, 200, { ok: true, deleted: true, week: targetWeek });
+      }
+      // edit-vote: same field validation as casting a vote.
+      if (!Array.isArray(body.games) || body.games.length < 1) {
+        return json(res, 400, { error: "pick-a-game" });
+      }
+      if (!S.ATTENDANCE.includes(body.attendance)) {
+        return json(res, 400, { error: "bad-attendance" });
+      }
+      const validLines = new Set(targetState.games.map((g) => g.line));
+      const picked = [...new Set(body.games)]
+        .filter((l) => typeof l === "string")
+        .map((l) => S.normaliseOtherLine(l))
+        .filter((l) => validLines.has(l));
+      if (!picked.length) return json(res, 400, { error: "pick-a-game" });
+      const name = S.cleanVoterName(body.name) || "";
+      // One named vote per name: renaming onto a name that already
+      // has a different vote is refused, never silently merged.
+      if (name) {
+        const clash = Object.entries(targetState.votes || {}).some(
+          ([id, v]) => id !== body.id && (v.name || "").trim().toLowerCase() === name.toLowerCase()
+        );
+        if (clash) return json(res, 409, { error: "name-in-use" });
+      }
+      const otherSuggestion = picked.some((l) => S.isOtherLine(l))
+        ? S.cleanOtherSuggestion(body.otherSuggestion)
+        : "";
+      const updated = await S.updateState(targetWeek, (s2) => {
+        const v = s2.votes[body.id];
+        if (!v) return;
+        v.games = picked;
+        v.attendance = body.attendance;
+        v.name = name;
+        v.otherSuggestion = otherSuggestion;
+        // Named votes carry no anonymous code; an anonymous vote
+        // keeps the code hash it already had (a vote renamed to
+        // anonymous has none — its device can still change it).
+        if (name) v.anonHash = "";
+        v.updatedAt = new Date().toISOString();
+        if (name) s2.voterNames = S.addVoterNameIfNew(s2.voterNames, name);
+        s2.allVotesNotified = S.allVotesComplete(s2);
+      });
+      const saved = (updated.votes || {})[body.id];
+      if (!saved) return json(res, 404, { error: "vote-not-found" });
+      return json(res, 200, { ok: true, week: targetWeek, vote: publicVote(body.id, saved) });
     }
 
     // Edit actions: free for anyone in "open" mode, admin token required

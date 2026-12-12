@@ -4,7 +4,7 @@ Weekly Sunday VR poll hub for the VR Multiplayer WhatsApp group.
 
 - Live site: https://vr-multiplayer-poll.vercel.app
 - Repo: https://github.com/benjaminjob1/vr-multiplayer-poll (public since 3 Dec 2026)
-- Sunday VR starts **10:00 UK time**. Vote for both questions, change your vote any time before **Sunday 12:00 UK**, when voting closes. Votes reset at the end of Sunday, UK time.
+- Sunday VR starts **10:00 UK time**. Vote for both questions, change your vote any time before **Sunday 12:00 UK**, when voting closes. Changing a vote can be cancelled (discard changes, saved vote untouched), and a voter can delete their own vote (with confirmation) on both vote pages. Votes reset at the end of Sunday, UK time.
 - One poll, both questions:
   - 🎮 What VR game? Multiple answers — this week's games, plus Other 💬
   - 🎯 Sunday VR - playing today? Single answer: Yes ✅, Maybe 🤷, No ❌
@@ -17,7 +17,7 @@ This week's games change week to week: a new week carries over last week's games
 - `next-week.html` — **Vote early for next week**: a separate page for next Sunday's poll, before it shows up on the main vote page. It shows next week's draft games and lets anyone vote on them + attendance early. Early votes are stored in next week's own state blob (see below), so when the Sunday-night reset rolls over they are already there as that week's votes, changeable until that Sunday 12:00 UK like any vote. The "Other" suggestion box works there too, and its "request" checkbox files the suggestion for the *following* week's poll. The page counts down to the rollover and then hands over to the main vote page. Linked from the nav on every page and from the preview section on `index.html`.
 - `games.html` — Game details + request a game, for everyone. Expandable game cards with blurbs and store links (Steam / Meta Quest / PlayStation), and a form to request a game for a future Sunday. Requests show a status: Pending / Approved for next week ✓ / Not picked this time. Below the search box, a **Suggested multiplayer VR games** section (see below) and a **Games we own** section with each voter's Steam-imported VR library (see Steam account linking below).
 - `fallback.html` — WhatsApp fallback, for everyone. Reads the shared games, so its copy lines always match the current poll. Step-by-step copy run-through (one line at a time) plus the full Poll 1 and Poll 2 line lists with per-line Copy buttons, for posting native WhatsApp polls.
-- `manage.html` — Management. Edit this week's games for everyone, approve/reject game requests into next week's draft, set next week's games, and view past weeks' results. Who can *change* things depends on the Manage mode (see below); viewing results and requests is public to everyone in both modes.
+- `manage.html` — Management. Edit this week's games for everyone, approve/reject game requests into next week's draft, set next week's games, view past weeks' results, and (admin only) manage votes: list every vote for the current and next week, edit a vote's name/games/playing answer, or delete it — including after voting closes. Who can *change* things depends on the Manage mode (see below); viewing results and requests is public to everyone in both modes.
 
 ## Shared files
 

@@ -163,9 +163,25 @@
             </div>
           </div>
 
+          <!-- Delete my vote (Ben, 12 Dec 2026): confirmation first,
+               nothing is removed until "Delete my vote" is pressed
+               in this panel. -->
+          <div class="req-form" id="delete-vote-panel" hidden>
+            <div>
+              <label>🗑️ Delete my vote?</label>
+              <p class="vote-note" id="delete-vote-text" style="margin-top:6px;"></p>
+              <div class="vote-actions" style="margin-top:10px;">
+                <button class="btn-remove" id="btn-delete-vote-confirm" type="button">Delete my vote</button>
+                <button class="btn-ghost" id="btn-delete-vote-keep" type="button">Keep my vote</button>
+              </div>
+            </div>
+          </div>
+
           <div class="vote-actions">
             <button class="btn-vote" id="btn-vote" type="button">Vote</button>
             <button class="btn-ghost" id="btn-change-vote" type="button" hidden>Change my vote</button>
+            <button class="btn-ghost" id="btn-cancel-change" type="button" hidden>Cancel — discard changes</button>
+            <button class="btn-remove" id="btn-delete-vote" type="button" hidden>Delete my vote</button>
           </div>
           <div class="vote-status" id="vote-status" role="status" aria-live="polite">
             <strong>Vote recorded ✓</strong>
@@ -245,6 +261,7 @@
         var otherSuggestion = "";
         var requestOther = false;
         var namedVote = null;
+        var editingVote = false;
         var namedLookupSeq = 0;
 
         /* ---------- Weekly reset countdown (UK time) ----------
@@ -332,6 +349,8 @@
 
         var voteBtn = document.getElementById("btn-vote");
         var changeVoteBtn = document.getElementById("btn-change-vote");
+        var cancelChangeBtn = document.getElementById("btn-cancel-change");
+        var deleteVoteBtn = document.getElementById("btn-delete-vote");
         var voteStatus = document.getElementById("vote-status");
         var voteSummary = document.getElementById("vote-summary");
         var voteNote = document.getElementById("vote-note");
@@ -618,6 +637,32 @@
           });
         }
 
+        /* Cancel / delete my vote (Ben, 12 Dec 2026). The saved
+           vote this form is editing is this browser's own vote, or
+           a named vote pulled back by picking the name. */
+        function savedVote() { return myVote || namedVote; }
+        function formDiffersFromSaved() {
+          var saved = savedVote();
+          if (!saved) return false;
+          var picked = games.filter(function (g) { return selectedGames[g.line]; }).map(function (g) { return g.line; });
+          var savedGames = (saved.games || []).slice().sort();
+          if (picked.slice().sort().join("\n") !== savedGames.join("\n")) return true;
+          if ((selectedAttendance || "") !== (saved.attendance || "")) return true;
+          if (currentName() !== (saved.name || "")) return true;
+          if ((otherSuggestion || "") !== (saved.otherSuggestion || "")) return true;
+          return false;
+        }
+        function restoreSavedVote() {
+          var saved = savedVote();
+          if (!saved) return;
+          selectedGames = {};
+          (saved.games || []).forEach(function (g) { selectedGames[g] = true; });
+          selectedAttendance = saved.attendance || "";
+          otherSuggestion = saved.otherSuggestion || "";
+          requestOther = false;
+          setNameField(saved.name || "");
+        }
+
         function renderVoteOptions() {
           var list1 = document.getElementById("vote-options-1");
           var list2 = document.getElementById("vote-options-2");
@@ -773,6 +818,14 @@
           });
           voteBtn.hidden = hasVoted || !votingOpen || !canVote;
           changeVoteBtn.hidden = !hasVoted || !votingOpen || !canVote;
+          // Cancel shows while changing a saved vote (straight after
+          // "Change my vote", and whenever the form differs from a
+          // pulled-back named vote); Delete shows whenever a saved
+          // vote is this voter's to remove. Both follow the same
+          // closed/offline/admin-only rules as voting itself.
+          var voteEditable = votingOpen && canVote && !offline;
+          cancelChangeBtn.hidden = !(voteEditable && savedVote() && (editingVote || formDiffersFromSaved()));
+          deleteVoteBtn.hidden = !(voteEditable && savedVote());
           // The name field locks once a vote is in, like the vote buttons.
           var nameLocked = hasVoted || !votingOpen || offline || !canVote;
           var nameSel = document.getElementById("voter-name");
@@ -883,6 +936,8 @@
           resultsHidden = !!s.resultsHidden;
           myVote = s.myVote || null;
           hasVoted = !!myVote;
+          editingVote = false;
+          document.getElementById("delete-vote-panel").hidden = true;
           selectedGames = {};
           selectedAttendance = "";
           otherSuggestion = "";
@@ -983,6 +1038,8 @@
             selectedName = myVote.name;
             if (myVote.name) { VRPoll.setRememberedName(myVote.name); updateRememberedNote(); }
             hasVoted = true;
+            editingVote = false;
+            clearNamedVote();
             voteBtn.disabled = false;
             renderVoteOptions();
             renderResults(data.results, data.resultsHidden);
@@ -1005,7 +1062,63 @@
         });
         changeVoteBtn.addEventListener("click", function () {
           hasVoted = false;
+          editingVote = true;
           renderVoteOptions();
+        });
+        cancelChangeBtn.addEventListener("click", function () {
+          // Discard the edits: the form goes back to the saved vote
+          // exactly as it was, and nothing is submitted.
+          restoreSavedVote();
+          editingVote = false;
+          if (myVote) hasVoted = true;
+          hideAnonWarning();
+          document.getElementById("delete-vote-panel").hidden = true;
+          renderVoteOptions();
+          VRPoll.toast("Changes discarded — your saved vote is unchanged");
+        });
+        deleteVoteBtn.addEventListener("click", function () {
+          var saved = savedVote();
+          if (!saved) return;
+          var text = document.getElementById("delete-vote-text");
+          text.textContent = "This removes your vote" + (saved.name ? " as " + saved.name : " (anonymous)") +
+            " from next week's poll completely. You can vote again afterwards, but the deleted vote can't be brought back.";
+          var panel = document.getElementById("delete-vote-panel");
+          panel.hidden = false;
+          panel.scrollIntoView({ behavior: "smooth", block: "center" });
+        });
+        document.getElementById("btn-delete-vote-keep").addEventListener("click", function () {
+          document.getElementById("delete-vote-panel").hidden = true;
+        });
+        document.getElementById("btn-delete-vote-confirm").addEventListener("click", function () {
+          var saved = savedVote();
+          if (!saved) return;
+          var btn = document.getElementById("btn-delete-vote-confirm");
+          btn.disabled = true;
+          VRPoll.deleteVote(saved.name || "", { anonymous: !saved.name, week: nextWeek }).then(function (data) {
+            btn.disabled = false;
+            var wasAnonymous = !saved.name;
+            myVote = null;
+            clearNamedVote();
+            hasVoted = false;
+            editingVote = false;
+            selectedGames = {};
+            selectedAttendance = "";
+            otherSuggestion = "";
+            requestOther = false;
+            // The anonymous code belonged to the deleted vote; a
+            // remembered name stays remembered unless forgotten.
+            if (wasAnonymous) VRPoll.clearAnonToken();
+            setNameField(VRPoll.getRememberedName());
+            updateRememberedNote();
+            document.getElementById("delete-vote-panel").hidden = true;
+            hideAnonWarning();
+            renderVoteOptions();
+            renderResults(data.results, data.resultsHidden);
+            VRPoll.toast("Your vote has been deleted");
+          }).catch(function (err) {
+            btn.disabled = false;
+            VRPoll.toast(err && err.message === "voting-closed" ? "Voting is closed for this week" : err && err.message === "vote-not-found" ? "No vote found to delete — reload the page" : "Delete didn't work — try again");
+          });
         });
         /* Anonymous voter ID (Ben, 5 Dec 2026): retrieve a vote cast
            anonymously on another browser, and copy / download the

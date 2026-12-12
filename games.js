@@ -217,6 +217,23 @@
       return data;
     });
   }
+  // Delete my own vote (Ben, 12 Dec 2026). Ownership is the same
+  // credential the vote flow uses: device id, the name on a named
+  // vote, or the anonymous voter ID code. The code is only sent for
+  // an anonymous vote — a stale code from another vote must never
+  // identify (and delete) that other vote instead.
+  function deleteVote(name, opts) {
+    var body = { action: "delete", deviceId: getDeviceId() };
+    if (typeof name === "string" && name) body.name = name;
+    if (opts && opts.anonymous) {
+      var savedAnon = getAnonToken();
+      if (savedAnon) body.anonToken = savedAnon;
+    }
+    if (opts && typeof opts.week === "string" && opts.week) body.week = opts.week;
+    var t = manageToken();
+    if (t) body.token = t;
+    return postJson("/api/vote", body);
+  }
   function submitRequest(req) {
     return postJson("/api/request", req);
   }
@@ -999,6 +1016,7 @@
     cachedState: cachedState,
     fetchState: fetchState,
     submitVote: submitVote,
+    deleteVote: deleteVote,
     submitRequest: submitRequest,
     submitOwnedGame: submitOwnedGame,
     editOwnedGame: editOwnedGame,

@@ -32,6 +32,13 @@
    same flow as /api/request (same name handling, same email) — but
    only when no pending/approved request for that game already exists
    and it isn't already one of this week's poll games.
+   POST /api/vote { action: "delete", deviceId, name?, anonToken?, week? }
+   deletes the caller's own vote (Ben, 12 Dec 2026). Ownership is the
+   same credential the vote flow itself uses: the device id that cast
+   it, the anonymous voter ID code, or the name on a named vote
+   (knowing a name already lets a voter adopt/replace that vote).
+   Only the one matching vote is removed. The same deadline and
+   admin-only-voting rules as casting apply.
    When voting is admin-only (permissions.vote === "admin"), a valid
    admin token is required — otherwise 401. The Sunday 12:00 UK deadline
    still applies in both cases. Results in the reply are hidden the same
@@ -73,6 +80,56 @@ module.exports = async function handler(req, res) {
   }
   const deviceId = S.cleanDeviceId(body.deviceId);
   if (!deviceId) return json(res, 400, { error: "bad-device" });
+  // Delete my vote (Ben, 12 Dec 2026): handled before the cast-vote
+  // field checks — a delete carries no games/attendance.
+  if (body.action === "delete") {
+    try {
+      const state = await S.readState(week);
+      const token = (body && body.token) || bearerToken(req);
+      const isAdmin = S.verifyManageToken(token, state.state.manageSecret);
+      if (state.state.permissions.vote === "admin" && !isAdmin) {
+        return json(res, 401, { error: "unauthorised" });
+      }
+      const name = S.cleanVoterName(body.name) || "";
+      const nameKey = name ? name.trim().toLowerCase() : "";
+      const anonHash = S.hashAnonToken(typeof body.anonToken === "string" ? body.anonToken : "");
+      const entries = Object.entries(state.state.votes || {});
+      // Exactly one vote is deleted: the named vote when a name is
+      // given and matches, else the anonymous vote the code belongs
+      // to, else this device's own vote. A name/code that matches
+      // nothing deletes nothing — it never falls through to a
+      // different vote than the one identified.
+      let target = null;
+      if (nameKey) target = entries.find(([, v]) => (v.name || "").trim().toLowerCase() === nameKey) || null;
+      if (!target && anonHash) target = entries.find(([, v]) => (v.anonHash || "") === anonHash) || null;
+      if (!target && !nameKey && !anonHash) {
+        target = state.state.votes[deviceId] ? [deviceId, state.state.votes[deviceId]] : null;
+      }
+      // A device vote identified by name/code must still be that
+      // vote: if the name matched a vote, that is the target even
+      // when this device also holds a different one.
+      if (!target) return json(res, 404, { error: "vote-not-found" });
+      const targetId = target[0];
+      const deletedName = target[1].name || "";
+      const updated = await S.updateState(week, (s2) => {
+        delete s2.votes[targetId];
+        s2.allVotesNotified = S.allVotesComplete(s2);
+      });
+      const resultsVisible = updated.permissions.results === "everyone" || isAdmin;
+      return json(res, 200, {
+        ok: true,
+        deleted: true,
+        week,
+        deletedName,
+        results: resultsVisible ? S.computeResults(updated) : null,
+        resultsHidden: !resultsVisible,
+        voterNames: updated.voterNames || [],
+      });
+    } catch (e) {
+      console.error("POST /api/vote delete failed", e);
+      return json(res, 500, { error: "vote-delete-failed" });
+    }
+  }
   if (!Array.isArray(body.games) || body.games.length < 1) {
     return json(res, 400, { error: "pick-a-game" });
   }
