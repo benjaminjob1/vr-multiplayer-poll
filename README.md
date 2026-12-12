@@ -84,7 +84,7 @@ localStorage is now just a cache/fallback (`vrpoll.state.cache.v1` holds the las
 
 ## "Other"
 
-The poll's "Other" option is just **Other 💬**, always pinned last (vote page, next-week page, preview). Picking it reveals a suggestion box (greyed out until ticked); the suggestion saves with the vote and shows in the results and in "Copy my vote"/"Copy results". An optional checkbox turns it into a game request for next week's poll (no duplicates). In Manage, "Other" is just an enable/disable switch — no Remove button, no store links, never deletable. It never gets a picture, trailer or store link: it is text-only, and `/api/media` refuses to resolve it by name ("Other" alone would match unrelated games like "The Other Side").
+The poll's "Other" option is just **Other 💬**, always pinned last (vote page, next-week page, preview). Picking it reveals a suggestion box (greyed out until ticked); the suggestion saves with the vote and shows in the results and in "Copy my vote"/"Copy results". In the shared results (and in "Copy results"), the leading option in each question — game and Playing Sunday — carries a 👑 badge: "Majority" for a sole leader with more than half the voters, "Tied for the lead" when leaders share the top count, otherwise "Leading"; no badge when a group has no votes. An optional checkbox turns it into a game request for next week's poll (no duplicates). In Manage, "Other" is just an enable/disable switch — no Remove button, no store links, never deletable. It never gets a picture, trailer or store link: it is text-only, and `/api/media` refuses to resolve it by name ("Other" alone would match unrelated games like "The Other Side").
 
 ## Store search & game media (Steam / Meta Horizon)
 

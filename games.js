@@ -837,18 +837,45 @@
   // 2 Dec 2026): keyed by game line, so the open state survives
   // the re-render that toggling triggers.
   var expandedResultDetails = {};
+  /* Leader label for one result group (Ben, 12 Dec 2026): the
+     option(s) with the most votes are indicated in each group.
+     Wording is accurate: "Majority" only for a sole leader with
+     more than half the voters, "Tied for the lead" when leaders
+     share the top count, otherwise "Leading". No label when the
+     top count is zero. Counts is every option's count in the
+     group; voters is the number of voters (the majority base —
+     game picks are multi-select, so counts can sum past it). */
+  function leaderLabel(count, counts, voters) {
+    var max = 0, leaders = 0;
+    (counts || []).forEach(function (c) {
+      c = c || 0;
+      if (c > max) { max = c; leaders = 1; }
+      else if (c === max && c > 0) leaders++;
+    });
+    if (!max || count !== max) return "";
+    if (leaders > 1) return "👑 Tied for the lead";
+    if (voters && count * 2 > voters) return "👑 Majority";
+    return "👑 Leading";
+  }
   function renderResultsBars(container, results, myVote, opts) {
     if (!container) return;
     container.innerHTML = "";
     if (!results) return;
     var voters = results.voters || 0;
-    function barRow(label, count, names, anonymous, withRating) {
+    function barRow(label, count, names, anonymous, withRating, badge) {
       var row = document.createElement("div");
-      row.className = "result-bar-row";
+      row.className = "result-bar-row" + (badge ? " result-bar-row--leader" : "");
       var top = document.createElement("div");
       top.className = "result-bar-top";
       var lab = document.createElement("span");
       lab.textContent = label;
+      if (badge) {
+        var b = document.createElement("span");
+        b.className = "result-leader-badge";
+        b.textContent = badge;
+        lab.appendChild(document.createTextNode(" "));
+        lab.appendChild(b);
+      }
       var cnt = document.createElement("span");
       cnt.className = "result-bar-count";
       cnt.textContent = count + (count === 1 ? " vote" : " votes");
@@ -857,7 +884,7 @@
       var track = document.createElement("div");
       track.className = "result-bar-track";
       var fill = document.createElement("div");
-      fill.className = "result-bar-fill";
+      fill.className = "result-bar-fill" + (badge ? " result-bar-fill--leader" : "");
       fill.style.width = (voters ? Math.round((count / voters) * 100) : 0) + "%";
       track.appendChild(fill);
       row.appendChild(top);
@@ -951,8 +978,9 @@
     gamesTitle.className = "result-bar-group-title";
     gamesTitle.textContent = "🎮 What VR game?";
     container.appendChild(gamesTitle);
+    var gameCounts = (results.games || []).map(function (g) { return g.count || 0; });
     (results.games || []).forEach(function (g) {
-      container.appendChild(barRow(g.line, g.count, g.names, g.anonymous, true));
+      container.appendChild(barRow(g.line, g.count, g.names, g.anonymous, true, leaderLabel(g.count || 0, gameCounts, voters)));
       // "Other" suggestions, in the shared results for everyone to see
       // (Ben, 29 Nov 2026): the suggester's name when they gave one,
       // "Anonymous" otherwise. Also shown from results.otherSuggestions
@@ -976,8 +1004,10 @@
     attTitle.className = "result-bar-group-title";
     attTitle.textContent = "🎯 Playing Sunday?";
     container.appendChild(attTitle);
+    var attCounts = ATTENDANCE.map(function (a) { return (results.attendance || {})[a] || 0; });
     ATTENDANCE.forEach(function (a) {
-      container.appendChild(barRow(a, (results.attendance || {})[a] || 0, (results.attendanceNames || {})[a], (results.attendanceAnonymous || {})[a]));
+      var ac = (results.attendance || {})[a] || 0;
+      container.appendChild(barRow(a, ac, (results.attendanceNames || {})[a], (results.attendanceAnonymous || {})[a], false, leaderLabel(ac, attCounts, voters)));
     });
     var summary = document.createElement("p");
     summary.className = "result-summary";
@@ -1057,6 +1087,7 @@
     renderNav: renderNav,
     renderCards: renderCards,
     renderResultsBars: renderResultsBars,
+    leaderLabel: leaderLabel,
     findSuggestion: findSuggestion,
     suggestionOwners: suggestionOwners,
     suggestionOwnershipText: suggestionOwnershipText

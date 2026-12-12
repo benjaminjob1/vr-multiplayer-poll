@@ -484,6 +484,7 @@
  "The": "Şu:",
  "The Steam sign-in didn’t verify — try signing in again.": "Steam oturum açma doğrulanmadı — tekrar oturum açmayı dene.",
  "The Tarkov-style VR shooter — raid, loot and extract, with a co-op PvE mode too. Hardcore: you lose your gear when you die. Full cross-play: Quest, Steam, PS VR2 and Pico.": "Tarkov tarzı VR nişancı — baskın yap, yağmala ve çık, ayrıca co-op PvE modu da var. Sert: öldüğünde ekipmanını kaybedersin. Tam çapraz oyun: Quest, Steam, PS VR2 ve Pico.",
+ "The VR session itself is in English only.": "VR oturumunun kendisi yalnızca İngilizce yapılır.",
  "The chill wind-down option — build photoreal dioramas together in VR or mixed reality. Only 2 players per session, so it's a pairs game, never the whole group at once.": "Sakin dinlenme seçeneği — VR'da veya karma gerçeklikte birlikte fotogerçekçi dioramalar inşa edin. Oturum başına yalnızca 2 oyuncu, bu yüzden çift oyunu, asla tüm grup aynı anda değil.",
  "The classic VR zombie co-op with a proper campaign — but the campaign is 2-player only, so the full group plays Horde together (up to 4). Full cross-play: Quest, Steam and PS VR2.": "Gerçek bir senaryoyla klasik VR zombi co-op — ama senaryo yalnızca 2 oyunculu, bu yüzden tam grup Horde'u birlikte oynar (4 kişiye kadar). Tam çapraz oyun: Quest, Steam ve PS VR2.",
  "The closest thing to a second Dungeons of Eternity — blocky roguelite dungeons, physics combat, and five years of free updates. Quest and Steam play together.": "İkinci bir Dungeons of Eternity'ye en yakın şey — bloklu roguelite zindanlar, fizik savaşı ve beş yıllık ücretsiz güncellemeler. Quest ve Steam birlikte oynar.",
@@ -676,6 +677,9 @@
  "🎯 Playing Sunday?": "🎯 Pazar günü oynuyor musun?",
  "🎯 Sunday VR": "🎯 Pazar VR",
  "🎯 Sunday VR - playing": "🎯 Pazar VR - oynuyor",
+ "👑 Leading": "👑 Önde",
+ "👑 Majority": "👑 Çoğunluk",
+ "👑 Tied for the lead": "👑 Liderlikte berabere",
  "👥 Owned by": "👥 Sahip olanlar:",
  "💬 WhatsApp fallback": "💬 WhatsApp yedeği",
  "🔒 Admin-only mode — unlock Manage above to change anything.": "🔒 Yalnızca yönetici modu — bir şey değiştirmek için yukarıda Yönet'in kilidini aç.",
@@ -686,6 +690,5 @@
  "🗑️ Delete my vote…": "🗑️ Oyumu sil…",
  "🗑️ Delete this vote…": "🗑️ Bu oyu sil…",
  "🗳️ This week's poll": "🗳️ Bu haftanın anketi",
- "🗳️ Vote": "🗳️ Oy ver",
- "The VR session itself is in English only.": "VR oturumunun kendisi yalnızca İngilizce yapılır."
+ "🗳️ Vote": "🗳️ Oy ver"
 }

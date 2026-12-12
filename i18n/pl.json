@@ -482,6 +482,7 @@
  "The": "Te",
  "The Steam sign-in didn’t verify — try signing in again.": "Logowanie przez Steam nie zostało zweryfikowane — spróbuj zalogować się ponownie.",
  "The Tarkov-style VR shooter — raid, loot and extract, with a co-op PvE mode too. Hardcore: you lose your gear when you die. Full cross-play: Quest, Steam, PS VR2 and Pico.": "Strzelanka VR w stylu Tarkova — rób rajdy, zbieraj łupy i ewakuuj się, z trybem kooperacyjnym PvE. Hardcore: tracisz sprzęt, gdy giniesz. Pełna gra międzyplatformowa: Quest, Steam, PS VR2 i Pico.",
+ "The VR session itself is in English only.": "Sama sesja VR odbywa się wyłącznie po angielsku.",
  "The chill wind-down option — build photoreal dioramas together in VR or mixed reality. Only 2 players per session, so it's a pairs game, never the whole group at once.": "Spokojna opcja na wyciszenie — budujcie razem fotorealistyczne dioramy w VR lub rzeczywistości mieszanej. Tylko 2 graczy na sesję, więc to gra dla par, nigdy dla całej grupy naraz.",
  "The classic VR zombie co-op with a proper campaign — but the campaign is 2-player only, so the full group plays Horde together (up to 4). Full cross-play: Quest, Steam and PS VR2.": "Klasyczna kooperacja o zombie w VR z prawdziwą kampanią — ale kampania jest tylko dla 2 graczy, więc cała grupa gra razem w Hordę (maks. 4). Pełna gra międzyplatformowa: Quest, Steam i PS VR2.",
  "The closest thing to a second Dungeons of Eternity — blocky roguelite dungeons, physics combat, and five years of free updates. Quest and Steam play together.": "Najbliższe drugiej grze Dungeons of Eternity — klockowe lochy roguelite, walka oparta na fizyce i pięć lat darmowych aktualizacji. Quest i Steam grają razem.",
@@ -673,6 +674,9 @@
  "🎮 What VR game?": "🎮 Jaka gra VR?",
  "🎯 Playing Sunday?": "🎯 Grasz w niedzielę?",
  "🎯 Sunday VR - playing": "🎯 Sunday VR - gram",
+ "👑 Leading": "👑 Prowadzi",
+ "👑 Majority": "👑 Większość",
+ "👑 Tied for the lead": "👑 Remis na prowadzeniu",
  "👥 Owned by": "👥 Mają:",
  "💬 WhatsApp fallback": "💬 Wersja zapasowa WhatsApp",
  "🔒 Admin-only mode — unlock Manage above to change anything.": "🔒 Tryb tylko dla administratora — odblokuj Zarządzanie powyżej, aby cokolwiek zmienić.",
@@ -683,6 +687,5 @@
  "🗑️ Delete my vote…": "🗑️ Usuń mój głos…",
  "🗑️ Delete this vote…": "🗑️ Usuń ten głos…",
  "🗳️ This week's poll": "🗳️ Ankieta na ten tydzień",
- "🗳️ Vote": "🗳️ Głosuj",
- "The VR session itself is in English only.": "Sama sesja VR odbywa się wyłącznie po angielsku."
+ "🗳️ Vote": "🗳️ Głosuj"
 }

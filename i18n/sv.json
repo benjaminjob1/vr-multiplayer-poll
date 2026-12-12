@@ -478,6 +478,7 @@
  "The": "Den",
  "The Steam sign-in didn’t verify — try signing in again.": "Steam-inloggningen verifierades inte — prova att logga in igen.",
  "The Tarkov-style VR shooter — raid, loot and extract, with a co-op PvE mode too. Hardcore: you lose your gear when you die. Full cross-play: Quest, Steam, PS VR2 and Pico.": "Den Tarkov-liknande VR-skjutaren — raida, loota och extrahera, med ett co-op-PvE-läge också. Hardcore: du förlorar din utrustning när du dör. Fullt cross-play: Quest, Steam, PS VR2 och Pico.",
+ "The VR session itself is in English only.": "Själva VR-sessionen är endast på engelska.",
  "The chill wind-down option — build photoreal dioramas together in VR or mixed reality. Only 2 players per session, so it's a pairs game, never the whole group at once.": "Det lugna nedvarvningsalternativet — bygg fotorealistiska dioramor tillsammans i VR eller mixed reality. Bara 2 spelare per session, så det är ett parspel, aldrig hela gruppen samtidigt.",
  "The classic VR zombie co-op with a proper campaign — but the campaign is 2-player only, so the full group plays Horde together (up to 4). Full cross-play: Quest, Steam and PS VR2.": "Den klassiska VR-zombie-co-open med en riktig kampanj — men kampanjen är bara för 2 spelare, så hela gruppen spelar Horde tillsammans (upp till 4). Fullt cross-play: Quest, Steam och PS VR2.",
  "The closest thing to a second Dungeons of Eternity — blocky roguelite dungeons, physics combat, and five years of free updates. Quest and Steam play together.": "Det närmaste en andra Dungeons of Eternity — blockiga roguelite-dungeons, fysikstrider och fem år av gratis uppdateringar. Quest och Steam spelar tillsammans.",
@@ -667,6 +668,9 @@
  "🎮 What VR game?": "🎮 Vilket VR-spel?",
  "🎯 Playing Sunday?": "🎯 Spelar på söndag?",
  "🎯 Sunday VR - playing": "🎯 Sunday VR - spelar",
+ "👑 Leading": "👑 Leder",
+ "👑 Majority": "👑 Majoritet",
+ "👑 Tied for the lead": "👑 Oavgjort i ledningen",
  "👥 Owned by": "👥 Ägs av",
  "💬 WhatsApp fallback": "💬 WhatsApp-reserv",
  "🔒 Admin-only mode — unlock Manage above to change anything.": "🔒 Endast admin-läge — lås upp Hantera ovan för att ändra något.",
@@ -677,6 +681,5 @@
  "🗑️ Delete my vote…": "🗑️ Radera min röst…",
  "🗑️ Delete this vote…": "🗑️ Radera den här rösten…",
  "🗳️ This week's poll": "🗳️ Den här veckans omröstning",
- "🗳️ Vote": "🗳️ Rösta",
- "The VR session itself is in English only.": "Själva VR-sessionen är endast på engelska."
+ "🗳️ Vote": "🗳️ Rösta"
 }

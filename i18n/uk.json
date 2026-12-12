@@ -482,6 +482,7 @@
  "The": "Ці",
  "The Steam sign-in didn’t verify — try signing in again.": "Вхід через Steam не підтверджено — спробуйте увійти ще раз.",
  "The Tarkov-style VR shooter — raid, loot and extract, with a co-op PvE mode too. Hardcore: you lose your gear when you die. Full cross-play: Quest, Steam, PS VR2 and Pico.": "VR-шутер у стилі Tarkov — рейди, здобич і евакуація, а також кооперативний режим PvE. Хардкор: ви втрачаєте спорядження, коли гинеєте. Повний кросплей: Quest, Steam, PS VR2 і Pico.",
+ "The VR session itself is in English only.": "Сама VR-сесія проводиться лише англійською мовою.",
  "The chill wind-down option — build photoreal dioramas together in VR or mixed reality. Only 2 players per session, so it's a pairs game, never the whole group at once.": "Спокійний варіант для відпочинку — будуйте разом фотореалістичні діорами у VR або змішаній реальності. Лише 2 гравці на сесію, тож це гра для пар, ніколи для всієї групи одразу.",
  "The classic VR zombie co-op with a proper campaign — but the campaign is 2-player only, so the full group plays Horde together (up to 4). Full cross-play: Quest, Steam and PS VR2.": "Класичний кооператив про зомбі у VR зі справжньою кампанією — але кампанія лише на 2 гравців, тож уся група грає разом в Орду (до 4). Повний кросплей: Quest, Steam і PS VR2.",
  "The closest thing to a second Dungeons of Eternity — blocky roguelite dungeons, physics combat, and five years of free updates. Quest and Steam play together.": "Найближче до другої Dungeons of Eternity — блокові підземелля-рогалики, фізичний бій і п’ять років безкоштовних оновлень. Quest і Steam грають разом.",
@@ -673,6 +674,9 @@
  "🎮 What VR game?": "🎮 Яка VR-гра?",
  "🎯 Playing Sunday?": "🎯 Граєте в неділю?",
  "🎯 Sunday VR - playing": "🎯 Sunday VR - граю",
+ "👑 Leading": "👑 Лідирує",
+ "👑 Majority": "👑 Більшість",
+ "👑 Tied for the lead": "👑 Нічия за лідерство",
  "👥 Owned by": "👥 Мають:",
  "💬 WhatsApp fallback": "💬 Запасний варіант для WhatsApp",
  "🔒 Admin-only mode — unlock Manage above to change anything.": "🔒 Режим лише для адміністратора — розблокуйте Керування вище, щоб щось змінити.",
@@ -683,6 +687,5 @@
  "🗑️ Delete my vote…": "🗑️ Видалити мій голос…",
  "🗑️ Delete this vote…": "🗑️ Видалити цей голос…",
  "🗳️ This week's poll": "🗳️ Опитування цього тижня",
- "🗳️ Vote": "🗳️ Голосувати",
- "The VR session itself is in English only.": "Сама VR-сесія проводиться лише англійською мовою."
+ "🗳️ Vote": "🗳️ Голосувати"
 }

@@ -481,6 +481,7 @@
  "The": "该",
  "The Steam sign-in didn’t verify — try signing in again.": "Steam 登录未通过验证 — 请重新登录。",
  "The Tarkov-style VR shooter — raid, loot and extract, with a co-op PvE mode too. Hardcore: you lose your gear when you die. Full cross-play: Quest, Steam, PS VR2 and Pico.": "Tarkov 风格 VR 射击 — 突袭、搜刮和撤离，还有合作 PvE 模式。硬核：死亡会失去装备。完全跨平台：Quest、Steam、PS VR2 和 Pico。",
+ "The VR session itself is in English only.": "VR 活动本身仅使用英语。",
  "The chill wind-down option — build photoreal dioramas together in VR or mixed reality. Only 2 players per session, so it's a pairs game, never the whole group at once.": "轻松收尾的选择 — 在 VR 或混合现实中一起建造逼真微缩场景。每场仅 2 名玩家，因此是双人游戏，永远无法全组一起。",
  "The classic VR zombie co-op with a proper campaign — but the campaign is 2-player only, so the full group plays Horde together (up to 4). Full cross-play: Quest, Steam and PS VR2.": "经典 VR 僵尸合作，有完整战役 — 但战役仅限 2 人，因此全组一起玩 Horde（最多 4 人）。完全跨平台：Quest、Steam 和 PS VR2。",
  "The closest thing to a second Dungeons of Eternity — blocky roguelite dungeons, physics combat, and five years of free updates. Quest and Steam play together.": "最接近第二款 Dungeons of Eternity 的游戏 — 方块风 Roguelite 地牢、物理战斗和五年免费更新。Quest 与 Steam 可一起玩。",
@@ -672,6 +673,9 @@
  "🎮 What VR game?": "🎮 玩什么 VR 游戏？",
  "🎯 Playing Sunday?": "🎯 周日参加吗？",
  "🎯 Sunday VR - playing": "🎯 Sunday VR - 参加情况",
+ "👑 Leading": "👑 领先",
+ "👑 Majority": "👑 多数",
+ "👑 Tied for the lead": "👑 并列领先",
  "👥 Owned by": "👥 拥有者：",
  "💬 WhatsApp fallback": "💬 WhatsApp 备用",
  "🔒 Admin-only mode — unlock Manage above to change anything.": "🔒 仅管理员模式 — 解锁上方管理以更改任何内容。",
@@ -682,6 +686,5 @@
  "🗑️ Delete my vote…": "🗑️ 删除我的投票…",
  "🗑️ Delete this vote…": "🗑️ 删除此票…",
  "🗳️ This week's poll": "🗳️ 本周投票",
- "🗳️ Vote": "🗳️ 投票",
- "The VR session itself is in English only.": "VR 活动本身仅使用英语。"
+ "🗳️ Vote": "🗳️ 投票"
 }

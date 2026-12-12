@@ -484,6 +484,7 @@
  "The": "यह",
  "The Steam sign-in didn’t verify — try signing in again.": "Steam साइन-इन सत्यापित नहीं हुआ — फिर से साइन इन करके देखें।",
  "The Tarkov-style VR shooter — raid, loot and extract, with a co-op PvE mode too. Hardcore: you lose your gear when you die. Full cross-play: Quest, Steam, PS VR2 and Pico.": "Tarkov शैली का VR शूटर — छापा मारें, लूटें और निकलें, को-ऑप PvE मोड के साथ भी। कठोर: मरने पर आप अपना सामान खो देते हैं। पूर्ण क्रॉस-प्ले: Quest, Steam, PS VR2 और Pico।",
+ "The VR session itself is in English only.": "VR सत्र स्वयं केवल अंग्रेज़ी में होता है।",
  "The chill wind-down option — build photoreal dioramas together in VR or mixed reality. Only 2 players per session, so it's a pairs game, never the whole group at once.": "शांत आराम वाला विकल्प — VR या मिश्रित वास्तविकता में साथ मिलकर फ़ोटोरियल डायोरामा बनाएँ। प्रति सत्र केवल 2 खिलाड़ी, इसलिए यह जोड़ी का गेम है, कभी पूरा समूह एक साथ नहीं।",
  "The classic VR zombie co-op with a proper campaign — but the campaign is 2-player only, so the full group plays Horde together (up to 4). Full cross-play: Quest, Steam and PS VR2.": "सही कैंपेन के साथ क्लासिक VR ज़ॉम्बी को-ऑप — लेकिन कैंपेन केवल 2-खिलाड़ी है, इसलिए पूरा समूह साथ Horde खेलता है (4 तक)। पूर्ण क्रॉस-प्ले: Quest, Steam और PS VR2।",
  "The closest thing to a second Dungeons of Eternity — blocky roguelite dungeons, physics combat, and five years of free updates. Quest and Steam play together.": "दूसरे Dungeons of Eternity के सबसे करीब — ब्लॉकी रोगलाइट डंजन, भौतिकी लड़ाई, और पाँच साल के मुफ़्त अपडेट। Quest और Steam साथ खेलते हैं।",
@@ -676,6 +677,9 @@
  "🎯 Playing Sunday?": "🎯 रविवार को खेल रहे हैं?",
  "🎯 Sunday VR": "🎯 रविवार VR",
  "🎯 Sunday VR - playing": "🎯 रविवार VR - खेल रहे हैं",
+ "👑 Leading": "👑 आगे है",
+ "👑 Majority": "👑 बहुमत",
+ "👑 Tied for the lead": "👑 बढ़त पर बराबरी",
  "👥 Owned by": "👥 इनके पास है:",
  "💬 WhatsApp fallback": "💬 WhatsApp फ़ॉलबैक",
  "🔒 Admin-only mode — unlock Manage above to change anything.": "🔒 केवल-एडमिन मोड — कुछ भी बदलने के लिए ऊपर प्रबंधन अनलॉक करें।",
@@ -686,6 +690,5 @@
  "🗑️ Delete my vote…": "🗑️ मेरा वोट हटाएँ…",
  "🗑️ Delete this vote…": "🗑️ यह वोट हटाएँ…",
  "🗳️ This week's poll": "🗳️ इस सप्ताह का पोल",
- "🗳️ Vote": "🗳️ वोट",
- "The VR session itself is in English only.": "VR सत्र स्वयं केवल अंग्रेज़ी में होता है।"
+ "🗳️ Vote": "🗳️ वोट"
 }

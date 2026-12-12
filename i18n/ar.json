@@ -484,6 +484,7 @@
  "The": "الـ",
  "The Steam sign-in didn’t verify — try signing in again.": "لم يتحقق تسجيل الدخول عبر Steam — جرّب تسجيل الدخول مجددًا.",
  "The Tarkov-style VR shooter — raid, loot and extract, with a co-op PvE mode too. Hardcore: you lose your gear when you die. Full cross-play: Quest, Steam, PS VR2 and Pico.": "لعبة إطلاق VR بأسلوب Tarkov — اغزُ وانهب واستخرج، مع وضع PvE تعاوني أيضًا. صعبة: تخسر عتادك عندما تموت. لعب مشترك كامل: Quest وSteam وPS VR2 وPico.",
+ "The VR session itself is in English only.": "جلسة الواقع الافتراضي نفسها باللغة الإنجليزية فقط.",
  "The chill wind-down option — build photoreal dioramas together in VR or mixed reality. Only 2 players per session, so it's a pairs game, never the whole group at once.": "خيار الاسترخاء الهادئ — ابنوا مجسّمات واقعية الصور معًا في VR أو الواقع المختلط. لاعبان فقط لكل جلسة، لذا هي لعبة ثنائية، أبدًا للمجموعة كلها دفعة واحدة.",
  "The classic VR zombie co-op with a proper campaign — but the campaign is 2-player only, so the full group plays Horde together (up to 4). Full cross-play: Quest, Steam and PS VR2.": "لعبة زومبي VR التعاونية الكلاسيكية بحملة حقيقية — لكن الحملة للاعبين فقط، لذا تلعب المجموعة الكاملة Horde معًا (حتى 4). لعب مشترك كامل: Quest وSteam وPS VR2.",
  "The closest thing to a second Dungeons of Eternity — blocky roguelite dungeons, physics combat, and five years of free updates. Quest and Steam play together.": "الأقرب إلى Dungeons of Eternity ثانية — زنزانات روغلايت مكعبة، قتال فيزيائي، وخمس سنوات من التحديثات المجانية. Quest وSteam يلعبان معًا.",
@@ -676,6 +677,9 @@
  "🎯 Playing Sunday?": "🎯 هل ستلعب يوم الأحد؟",
  "🎯 Sunday VR": "🎯 VR يوم الأحد",
  "🎯 Sunday VR - playing": "🎯 VR يوم الأحد - يلعب",
+ "👑 Leading": "👑 في الصدارة",
+ "👑 Majority": "👑 الأغلبية",
+ "👑 Tied for the lead": "👑 تعادل في الصدارة",
  "👥 Owned by": "👥 يملكها",
  "💬 WhatsApp fallback": "💬 بديل WhatsApp",
  "🔒 Admin-only mode — unlock Manage above to change anything.": "🔒 وضع المسؤول فقط — افتح قفل الإدارة أعلاه لتغيير أي شيء.",
@@ -686,6 +690,5 @@
  "🗑️ Delete my vote…": "🗑️ حذف تصويتي…",
  "🗑️ Delete this vote…": "🗑️ حذف هذا التصويت…",
  "🗳️ This week's poll": "🗳️ استطلاع هذا الأسبوع",
- "🗳️ Vote": "🗳️ تصويت",
- "The VR session itself is in English only.": "جلسة الواقع الافتراضي نفسها باللغة الإنجليزية فقط."
+ "🗳️ Vote": "🗳️ تصويت"
 }

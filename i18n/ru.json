@@ -482,6 +482,7 @@
  "The": "Эти",
  "The Steam sign-in didn’t verify — try signing in again.": "Вход через Steam не подтверждён — попробуйте войти ещё раз.",
  "The Tarkov-style VR shooter — raid, loot and extract, with a co-op PvE mode too. Hardcore: you lose your gear when you die. Full cross-play: Quest, Steam, PS VR2 and Pico.": "VR-шутер в стиле Tarkov — рейды, добыча и эвакуация, а также кооперативный режим PvE. Хардкор: вы теряете снаряжение, когда погибаете. Полный кроссплей: Quest, Steam, PS VR2 и Pico.",
+ "The VR session itself is in English only.": "Сама VR-сессия проходит только на английском языке.",
  "The chill wind-down option — build photoreal dioramas together in VR or mixed reality. Only 2 players per session, so it's a pairs game, never the whole group at once.": "Спокойный вариант для отдыха — стройте вместе фотореалистичные диорамы в VR или смешанной реальности. Только 2 игрока на сессию, поэтому это игра для пар, никогда для всей группы сразу.",
  "The classic VR zombie co-op with a proper campaign — but the campaign is 2-player only, so the full group plays Horde together (up to 4). Full cross-play: Quest, Steam and PS VR2.": "Классический кооператив про зомби в VR с настоящей кампанией — но кампания только на 2 игроков, поэтому вся группа играет вместе в Орду (до 4). Полный кроссплей: Quest, Steam и PS VR2.",
  "The closest thing to a second Dungeons of Eternity — blocky roguelite dungeons, physics combat, and five years of free updates. Quest and Steam play together.": "Ближе всего ко второй Dungeons of Eternity — блочные подземелья-рогалики, физический бой и пять лет бесплатных обновлений. Quest и Steam играют вместе.",
@@ -673,6 +674,9 @@
  "🎮 What VR game?": "🎮 Какая VR-игра?",
  "🎯 Playing Sunday?": "🎯 Играете в воскресенье?",
  "🎯 Sunday VR - playing": "🎯 Sunday VR - играю",
+ "👑 Leading": "👑 Лидирует",
+ "👑 Majority": "👑 Большинство",
+ "👑 Tied for the lead": "👑 Ничья за лидерство",
  "👥 Owned by": "👥 Есть у:",
  "💬 WhatsApp fallback": "💬 Запасной вариант для WhatsApp",
  "🔒 Admin-only mode — unlock Manage above to change anything.": "🔒 Режим только для администратора — разблокируйте Управление выше, чтобы что-то изменить.",
@@ -683,6 +687,5 @@
  "🗑️ Delete my vote…": "🗑️ Удалить мой голос…",
  "🗑️ Delete this vote…": "🗑️ Удалить этот голос…",
  "🗳️ This week's poll": "🗳️ Опрос этой недели",
- "🗳️ Vote": "🗳️ Голосовать",
- "The VR session itself is in English only.": "Сама VR-сессия проходит только на английском языке."
+ "🗳️ Vote": "🗳️ Голосовать"
 }

@@ -480,6 +480,7 @@
  "The": "De",
  "The Steam sign-in didn’t verify — try signing in again.": "De Steam-login is niet geverifieerd — probeer opnieuw in te loggen.",
  "The Tarkov-style VR shooter — raid, loot and extract, with a co-op PvE mode too. Hardcore: you lose your gear when you die. Full cross-play: Quest, Steam, PS VR2 and Pico.": "De VR-shooter in Tarkov-stijl — invallen, buit en extractie, ook met een co-op PvE-modus. Hardcore: je verliest je uitrusting als je sterft. Volledige cross-play: Quest, Steam, PS VR2 en Pico.",
+ "The VR session itself is in English only.": "De VR-sessie zelf is alleen in het Engels.",
  "The chill wind-down option — build photoreal dioramas together in VR or mixed reality. Only 2 players per session, so it's a pairs game, never the whole group at once.": "De relaxte afbouwoptie — bouw samen fotorealistische diorama's in VR of mixed reality. Slechts 2 spelers per sessie, dus het is een spel voor paren, nooit de hele groep tegelijk.",
  "The classic VR zombie co-op with a proper campaign — but the campaign is 2-player only, so the full group plays Horde together (up to 4). Full cross-play: Quest, Steam and PS VR2.": "De klassieke VR-zombie-co-op met een echte campagne — maar de campagne is alleen voor 2 spelers, dus de volledige groep speelt samen Horde (tot 4). Volledige cross-play: Quest, Steam en PS VR2.",
  "The closest thing to a second Dungeons of Eternity — blocky roguelite dungeons, physics combat, and five years of free updates. Quest and Steam play together.": "Het dichtst bij een tweede Dungeons of Eternity — blokkerige roguelite-dungeons, fysiek gevecht en vijf jaar gratis updates. Quest en Steam spelen samen.",
@@ -669,6 +670,9 @@
  "🎯 Playing Sunday?": "🎯 Speel je zondag mee?",
  "🎯 Sunday VR": "🎯 Zondag-VR",
  "🎯 Sunday VR - playing": "🎯 Zondag-VR - speelt mee",
+ "👑 Leading": "👑 Aan kop",
+ "👑 Majority": "👑 Meerderheid",
+ "👑 Tied for the lead": "👑 Gelijk aan kop",
  "👥 Owned by": "👥 In bezit van",
  "💬 WhatsApp fallback": "💬 WhatsApp-alternatief",
  "🔒 Admin-only mode — unlock Manage above to change anything.": "🔒 Alleen-beheerdermodus — ontgrendel Beheren hierboven om iets te wijzigen.",
@@ -679,6 +683,5 @@
  "🗑️ Delete my vote…": "🗑️ Mijn stem verwijderen…",
  "🗑️ Delete this vote…": "🗑️ Deze stem verwijderen…",
  "🗳️ This week's poll": "🗳️ Poll van deze week",
- "🗳️ Vote": "🗳️ Stemmen",
- "The VR session itself is in English only.": "De VR-sessie zelf is alleen in het Engels."
+ "🗳️ Vote": "🗳️ Stemmen"
 }

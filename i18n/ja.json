@@ -481,6 +481,7 @@
  "The": "その",
  "The Steam sign-in didn’t verify — try signing in again.": "Steam サインインが確認できませんでした — もう一度サインインしてみてください。",
  "The Tarkov-style VR shooter — raid, loot and extract, with a co-op PvE mode too. Hardcore: you lose your gear when you die. Full cross-play: Quest, Steam, PS VR2 and Pico.": "Tarkov スタイルのVRシューター — レイド、戦利品、脱出、協力PvEモードもあります。ハードコア：死ぬと装備を失います。完全クロスプレイ：Quest、Steam、PS VR2、Pico。",
+ "The VR session itself is in English only.": "VRセッション自体は英語のみで行われます。",
  "The chill wind-down option — build photoreal dioramas together in VR or mixed reality. Only 2 players per session, so it's a pairs game, never the whole group at once.": "くつろぎの締めくくり選択肢 — VRや複合現実で一緒にフォトリアルなジオラマを作ります。1セッション2人だけなので、ペア用ゲームで、グループ全員同時には決してできません。",
  "The classic VR zombie co-op with a proper campaign — but the campaign is 2-player only, so the full group plays Horde together (up to 4). Full cross-play: Quest, Steam and PS VR2.": "本格キャンペーン付きの定番VRゾンビ協力 — ただしキャンペーンは2人専用なので、グループ全員は Horde を一緒に遊びます（最大4人）。完全クロスプレイ：Quest、Steam、PS VR2。",
  "The closest thing to a second Dungeons of Eternity — blocky roguelite dungeons, physics combat, and five years of free updates. Quest and Steam play together.": "2つ目の Dungeons of Eternity に最も近いもの — ブロック調ローグライトダンジョン、物理戦闘、5年間の無料アップデート。Quest と Steam で一緒に遊べます。",
@@ -672,6 +673,9 @@
  "🎮 What VR game?": "🎮 どのVRゲーム？",
  "🎯 Playing Sunday?": "🎯 日曜日に参加？",
  "🎯 Sunday VR - playing": "🎯 Sunday VR - 参加",
+ "👑 Leading": "👑 リード中",
+ "👑 Majority": "👑 過半数",
+ "👑 Tied for the lead": "👑 同点でリード",
  "👥 Owned by": "👥 所有者：",
  "💬 WhatsApp fallback": "💬 WhatsApp 代替",
  "🔒 Admin-only mode — unlock Manage above to change anything.": "🔒 管理者のみモード — 変更するには上で管理のロックを解除してください。",
@@ -682,6 +686,5 @@
  "🗑️ Delete my vote…": "🗑️ 投票を削除…",
  "🗑️ Delete this vote…": "🗑️ この投票を削除…",
  "🗳️ This week's poll": "🗳️ 今週の投票",
- "🗳️ Vote": "🗳️ 投票",
- "The VR session itself is in English only.": "VRセッション自体は英語のみで行われます。"
+ "🗳️ Vote": "🗳️ 投票"
 }

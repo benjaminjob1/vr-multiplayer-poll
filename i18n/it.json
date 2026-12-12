@@ -482,6 +482,7 @@
  "The": "Il",
  "The Steam sign-in didn’t verify — try signing in again.": "L'accesso Steam non è stato verificato — prova ad accedere di nuovo.",
  "The Tarkov-style VR shooter — raid, loot and extract, with a co-op PvE mode too. Hardcore: you lose your gear when you die. Full cross-play: Quest, Steam, PS VR2 and Pico.": "Lo sparatutto VR in stile Tarkov — incursioni, bottino ed estrazione, anche con una modalità PvE cooperativa. Hardcore: perdi l'equipaggiamento quando muori. Cross-play completo: Quest, Steam, PS VR2 e Pico.",
+ "The VR session itself is in English only.": "La sessione VR stessa si svolge solo in inglese.",
  "The chill wind-down option — build photoreal dioramas together in VR or mixed reality. Only 2 players per session, so it's a pairs game, never the whole group at once.": "L'opzione rilassante per chiudere la serata — costruite insieme diorami fotorealistici in VR o realtà mista. Solo 2 giocatori per sessione, quindi è un gioco a coppie, mai tutto il gruppo insieme.",
  "The classic VR zombie co-op with a proper campaign — but the campaign is 2-player only, so the full group plays Horde together (up to 4). Full cross-play: Quest, Steam and PS VR2.": "Il classico cooperativo zombie VR con una vera campagna — ma la campagna è solo per 2 giocatori, quindi tutto il gruppo gioca insieme a Orda (fino a 4). Cross-play completo: Quest, Steam e PS VR2.",
  "The closest thing to a second Dungeons of Eternity — blocky roguelite dungeons, physics combat, and five years of free updates. Quest and Steam play together.": "La cosa più vicina a un secondo Dungeons of Eternity — dungeon roguelite a blocchi, combattimento fisico e cinque anni di aggiornamenti gratuiti. Quest e Steam giocano insieme.",
@@ -674,6 +675,9 @@
  "🎯 Playing Sunday?": "🎯 Giochi domenica?",
  "🎯 Sunday VR": "🎯 VR della domenica",
  "🎯 Sunday VR - playing": "🎯 VR della domenica - gioca",
+ "👑 Leading": "👑 In testa",
+ "👑 Majority": "👑 Maggioranza",
+ "👑 Tied for the lead": "👑 Pareggio in testa",
  "👥 Owned by": "👥 Posseduto da",
  "💬 WhatsApp fallback": "💬 Alternativa WhatsApp",
  "🔒 Admin-only mode — unlock Manage above to change anything.": "🔒 Modalità solo amministratore — sblocca Gestisci qui sopra per modificare qualsiasi cosa.",
@@ -684,6 +688,5 @@
  "🗑️ Delete my vote…": "🗑️ Elimina il mio voto…",
  "🗑️ Delete this vote…": "🗑️ Elimina questo voto…",
  "🗳️ This week's poll": "🗳️ Sondaggio di questa settimana",
- "🗳️ Vote": "🗳️ Vota",
- "The VR session itself is in English only.": "La sessione VR stessa si svolge solo in inglese."
+ "🗳️ Vote": "🗳️ Vota"
 }

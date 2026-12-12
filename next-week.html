@@ -1198,9 +1198,11 @@
           }
           var parts = [];
           parts.push("Sunday VR — " + dateStr + " results (" + voters + (voters === 1 ? " voter" : " voters") + "):");
+          var gameCounts = (results.games || []).map(function (g) { return g.count || 0; });
           (results.games || []).forEach(function (g) {
             var who = whoList(g.names, g.anonymous);
-            parts.push(g.line + " — " + g.count + (who.length ? " (" + who.join(", ") + ")" : ""));
+            var badge = VRPoll.leaderLabel(g.count || 0, gameCounts, voters);
+            parts.push(g.line + " — " + g.count + (badge ? " " + badge : "") + (who.length ? " (" + who.join(", ") + ")" : ""));
           });
           if (results.otherSuggestions && results.otherSuggestions.length) {
             parts.push("Other suggestions: " + results.otherSuggestions.map(function (s) {
@@ -1208,10 +1210,12 @@
             }).join("; "));
           }
           var att = [];
+          var attCounts = VRPoll.ATTENDANCE.map(function (a) { return (results.attendance || {})[a] || 0; });
           VRPoll.ATTENDANCE.forEach(function (a) {
             var count = (results.attendance || {})[a] || 0;
             var who = whoList((results.attendanceNames || {})[a], (results.attendanceAnonymous || {})[a]);
-            att.push(plainLabel(a) + " " + count + (who.length ? " (" + who.join(", ") + ")" : ""));
+            var badge = VRPoll.leaderLabel(count, attCounts, voters);
+            att.push(plainLabel(a) + " " + count + (badge ? " " + badge : "") + (who.length ? " (" + who.join(", ") + ")" : ""));
           });
           parts.push("Playing: " + att.join(", "));
           return parts.join("\n");
