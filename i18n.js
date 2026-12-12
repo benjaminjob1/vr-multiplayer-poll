@@ -57,23 +57,23 @@
   };
 
   var FEEDBACK_STRINGS = {
-    en: ["Translation issue? Tell us", "Which text is wrong or unclear? Suggested fix?", "Send feedback", "Thanks — feedback sent!"],
-    fr: ["Un problème de traduction ? Dites-le-nous", "Quel texte est incorrect ou peu clair ? Correction suggérée ?", "Envoyer", "Merci — retour envoyé !"],
-    es: ["¿Problema de traducción? Cuéntanos", "¿Qué texto está mal o no se entiende? ¿Corrección sugerida?", "Enviar", "¡Gracias! Comentario enviado."],
-    de: ["Übersetzungsfehler? Sag uns Bescheid", "Welcher Text ist falsch oder unklar? Korrekturvorschlag?", "Senden", "Danke — Feedback gesendet!"],
-    it: ["Problema di traduzione? Diccelo", "Quale testo è sbagliato o poco chiaro? Correzione suggerita?", "Invia", "Grazie — segnalazione inviata!"],
-    pt: ["Problema de tradução? Conta-nos", "Que texto está errado ou pouco claro? Correção sugerida?", "Enviar", "Obrigado — comentário enviado!"],
-    nl: ["Vertaalfout? Laat het ons weten", "Welke tekst klopt niet of is onduidelijk? Suggestie?", "Versturen", "Bedankt — feedback verstuurd!"],
-    pl: ["Problem z tłumaczeniem? Daj znać", "Który tekst jest błędny lub niejasny? Proponowana poprawka?", "Wyślij", "Dziękujemy — uwaga wysłana!"],
-    uk: ["Проблема з перекладом? Повідомте нам", "Який текст неправильний або незрозумілий? Запропоноване виправлення?", "Надіслати", "Дякуємо — відгук надіслано!"],
-    ru: ["Проблема с переводом? Сообщите нам", "Какой текст неверен или непонятен? Предложенное исправление?", "Отправить", "Спасибо — отзыв отправлен!"],
-    ar: ["مشكلة في الترجمة؟ أخبرنا", "ما النص الخاطئ أو غير الواضح؟ ما التصحيح المقترح؟", "إرسال", "شكرًا — تم إرسال الملاحظة!"],
-    hi: ["अनुवाद में समस्या? हमें बताएं", "कौन-सा पाठ गलत या अस्पष्ट है? सुझाया सुधार?", "भेजें", "धन्यवाद — प्रतिक्रिया भेजी गई!"],
-    tr: ["Çeviri sorunu mu var? Bize söyleyin", "Hangi metin yanlış veya belirsiz? Önerilen düzeltme?", "Gönder", "Teşekkürler — geri bildirim gönderildi!"],
-    zh: ["翻译有问题？告诉我们", "哪段文字有误或不清楚？建议如何修改？", "发送反馈", "谢谢——反馈已发送！"],
+    en: ["Translation issue? Tell me", "Which text is wrong or unclear? Suggested fix?", "Send feedback", "Thanks — feedback sent!"],
+    fr: ["Un problème de traduction ? Dites-le-moi", "Quel texte est incorrect ou peu clair ? Correction suggérée ?", "Envoyer", "Merci — retour envoyé !"],
+    es: ["¿Problema de traducción? Cuéntame", "¿Qué texto está mal o no se entiende? ¿Corrección sugerida?", "Enviar", "¡Gracias! Comentario enviado."],
+    de: ["Übersetzungsfehler? Sag mir Bescheid", "Welcher Text ist falsch oder unklar? Korrekturvorschlag?", "Senden", "Danke — Feedback gesendet!"],
+    it: ["Problema di traduzione? Dimmelo", "Quale testo è sbagliato o poco chiaro? Correzione suggerita?", "Invia", "Grazie — segnalazione inviata!"],
+    pt: ["Problema de tradução? Conta-me", "Que texto está errado ou pouco claro? Correção sugerida?", "Enviar", "Obrigado — comentário enviado!"],
+    nl: ["Vertaalfout? Laat het me weten", "Welke tekst klopt niet of is onduidelijk? Suggestie?", "Versturen", "Bedankt — feedback verstuurd!"],
+    pl: ["Problem z tłumaczeniem? Daj mi znać", "Który tekst jest błędny lub niejasny? Proponowana poprawka?", "Wyślij", "Dziękujemy — uwaga wysłana!"],
+    uk: ["Проблема з перекладом? Повідомте мені", "Який текст неправильний або незрозумілий? Запропоноване виправлення?", "Надіслати", "Дякуємо — відгук надіслано!"],
+    ru: ["Проблема с переводом? Сообщите мне", "Какой текст неверен или непонятен? Предложенное исправление?", "Отправить", "Спасибо — отзыв отправлен!"],
+    ar: ["مشكلة في الترجمة؟ أخبرني", "ما النص الخاطئ أو غير الواضح؟ ما التصحيح المقترح؟", "إرسال", "شكرًا — تم إرسال الملاحظة!"],
+    hi: ["अनुवाद में समस्या? मुझे बताएं", "कौन-सा पाठ गलत या अस्पष्ट है? सुझाया सुधार?", "भेजें", "धन्यवाद — प्रतिक्रिया भेजी गई!"],
+    tr: ["Çeviri sorunu mu var? Bana söyleyin", "Hangi metin yanlış veya belirsiz? Önerilen düzeltme?", "Gönder", "Teşekkürler — geri bildirim gönderildi!"],
+    zh: ["翻译有问题？告诉我", "哪段文字有误或不清楚？建议如何修改？", "发送反馈", "谢谢——反馈已发送！"],
     ja: ["翻訳の問題？お知らせください", "どのテキストが間違い／分かりにくいですか？修正案は？", "送信", "ありがとうございます — 送信しました！"],
     ko: ["번역 문제? 알려주세요", "어떤 텍스트가 틀렸거나 불명확한가요? 제안하는 수정은?", "보내기", "감사합니다 — 피드백이 전송되었습니다!"],
-    sv: ["Översättningsfel? Berätta för oss", "Vilken text är fel eller otydlig? Förslag på rättelse?", "Skicka", "Tack — feedback skickad!"]
+    sv: ["Översättningsfel? Berätta för mig", "Vilken text är fel eller otydlig? Förslag på rättelse?", "Skicka", "Tack — feedback skickad!"]
   };
   var lang = "en";
   try {
