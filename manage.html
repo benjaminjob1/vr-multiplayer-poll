@@ -173,15 +173,14 @@
             </div>
             <ul class="req-list" id="notify-list"></ul>
             <p class="result-empty" id="notify-empty">No email addresses yet — add your own above. Nothing is pre-filled.</p>
-            <label for="my-email-select">Which address is yours?</label>
-            <select id="my-email-select" style="width:100%;"></select>
-            <div class="vote-actions" style="margin-top:8px;">
-              <button class="btn-ghost" type="button" id="my-email-edit">Edit my email</button>
-            </div>
-            <div class="edit-actions" id="my-email-edit-row" hidden>
-              <input id="my-email-edit-input" type="email" style="flex:1; min-width:200px;" aria-label="New email address" />
-              <button class="btn-add" type="button" id="my-email-edit-save">Save email</button>
-              <button class="btn-remove" type="button" id="my-email-edit-cancel">Cancel</button>
+            <!-- No separate "Edit my email" (Ben, 13 Dec 2026): the
+                 address list above already has Edit email on every
+                 address, including his own, which is labelled
+                 "(yours)". The picker only shows when there is more
+                 than one address to choose from. -->
+            <div id="my-email-select-wrap" hidden>
+              <label for="my-email-select">Which address is yours?</label>
+              <select id="my-email-select" style="width:100%;"></select>
             </div>
             <p class="manage-note">Each address gets the admin alerts. Turn the master switch off to stop all admin alert emails. Anonymous votes never count toward "All votes made".</p>
           </div>
@@ -592,6 +591,8 @@
           });
           sel.value = myEmail || "";
           sel.disabled = !options.length;
+          var wrap = document.getElementById("my-email-select-wrap");
+          if (wrap) wrap.hidden = options.length < 2;
         }
         /* Edit an email address (Ben, 13 Dec 2026): alert addresses,
            the admin's own address and voters' addresses can all be
@@ -724,7 +725,7 @@
             var li = document.createElement("li");
             li.className = "req-item";
             var strong = document.createElement("strong");
-            strong.textContent = email;
+            strong.textContent = email === myEmail ? email + " (yours)" : email;
             li.appendChild(strong);
             addInlineEmailEditor(li, email);
             var rm = document.createElement("button");
@@ -783,7 +784,7 @@
             emailSubs = data.subscriptions;
             renderEmailSubs();
           }
-          renderMyEmailSelect();
+          renderNotifyList();
         }
         function loadMyEmailPrefs(email) {
           if (!token) return;
@@ -792,29 +793,8 @@
         }
         document.getElementById("my-email-select").addEventListener("change", function (e) {
           myEmail = e.target.value;
+          renderNotifyList();
           loadMyEmailPrefs(myEmail);
-        });
-        document.getElementById("my-email-edit").addEventListener("click", function () {
-          var current = document.getElementById("my-email-select").value || myEmail;
-          if (!current) { VRPoll.toast("Add your email address above first"); return; }
-          var row = document.getElementById("my-email-edit-row");
-          var input = document.getElementById("my-email-edit-input");
-          input.value = current;
-          row.hidden = false;
-          input.focus(); input.select();
-        });
-        document.getElementById("my-email-edit-cancel").addEventListener("click", function () {
-          document.getElementById("my-email-edit-row").hidden = true;
-        });
-        document.getElementById("my-email-edit-save").addEventListener("click", function () {
-          var current = document.getElementById("my-email-select").value || myEmail;
-          var btn = document.getElementById("my-email-edit-save");
-          btn.disabled = true;
-          editEmailAddress(current, document.getElementById("my-email-edit-input").value)
-            .then(function () {
-              btn.disabled = false;
-              document.getElementById("my-email-edit-row").hidden = true;
-            }).catch(function () { btn.disabled = false; });
         });
         document.getElementById("notify-new-vote").addEventListener("change", function (e) {
           adminMerged.newVote = myMerged.newVotes = e.target.checked;

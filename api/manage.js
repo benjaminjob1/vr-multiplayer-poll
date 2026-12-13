@@ -367,8 +367,12 @@ module.exports = async function handler(req, res) {
          alert list and admin pointer, and a confirmation goes to the
          new address when that subscription has confirmation on.
          A new address already belonging to another subscription is
-         refused; editing an alert address to one already listed
-         de-duplicates the list. */
+         merged into one record (preferences union) — admin-authenticated
+         here, so Ben editing his admin address onto his own voter
+         address joins the two records instead of being refused as
+         "already used by another voter" (himself). The vote form still
+         refuses clashes. Editing an alert address to one already
+         listed de-duplicates the list. */
       if (body.action === "edit-email") {
         const oldEmail = typeof body.oldEmail === "string" ? body.oldEmail.trim().toLowerCase() : "";
         const newEmail = typeof body.newEmail === "string" ? body.newEmail.trim().toLowerCase() : "";
@@ -380,15 +384,10 @@ module.exports = async function handler(req, res) {
         if (!existing && !notifyList.includes(oldEmail) && adminEmail !== oldEmail) {
           return json(res, 404, { error: "email-not-found" });
         }
-        if (newEmail !== oldEmail && subs.some((x) => x.email === newEmail)) {
-          return json(res, 409, { error: "email-in-use" });
-        }
         const applyEdit = (s2) => {
           S.ensureManageSecret(s2);
-          if (existing) {
-            s2.emailSubscriptions = S.renameEmailSubscription(
-              s2.emailSubscriptions, oldEmail, newEmail, null).subscriptions;
-          }
+          s2.emailSubscriptions = S.mergeEmailSubscriptions(
+            s2.emailSubscriptions, oldEmail, newEmail).subscriptions;
           if (s2.adminNotificationEmail === oldEmail) s2.adminNotificationEmail = newEmail;
           const n = S.normaliseNotificationSettings(s2.notifications);
           n.emails = S.replaceEmailInList(n.emails, oldEmail, newEmail);
