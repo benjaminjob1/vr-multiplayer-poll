@@ -3,7 +3,7 @@
    line shows everywhere a game is shown, not just on the suggested
    cards. The scores below are the same values stored on the SUGGESTIONS
    entries in games.html, checked live on the Steam / Meta store pages
-   on 9 Dec 2026 — keep the two in step when the weekly suggested-games
+   on 13 Dec 2026 — keep the two in step when the weekly suggested-games
    refresh re-checks scores and release dates. A game with no verifiable
    rating shows no rating line, never a made-up number. Generated from
    games.html by /tmp/gen_ratings.js — do not hand-edit the data. */
@@ -15,21 +15,21 @@
       "name": "Dungeons of Eternity",
       "steamAppId": 3189340,
       "steamScore": 90,
-      "steamReviews": 1000,
+      "steamReviews": 1005,
       "released": "2025-09-11"
     },
     {
       "name": "Demeo x Dungeons & Dragons: Battlemarked",
       "steamAppId": 3124340,
       "steamScore": 82,
-      "steamReviews": 1397,
+      "steamReviews": 1401,
       "released": "2025-11-20"
     },
     {
       "name": "Walkabout Mini Golf",
       "steamAppId": 1408230,
       "steamScore": 97,
-      "steamReviews": 2777,
+      "steamReviews": 2780,
       "released": "2021-07-15"
     },
     {
@@ -43,35 +43,35 @@
       "name": "Demeo",
       "steamAppId": 1484280,
       "steamScore": 87,
-      "steamReviews": 1712,
+      "steamReviews": 1714,
       "released": "2021-05-06"
     },
     {
       "name": "After the Fall",
       "steamAppId": 751630,
       "steamScore": 76,
-      "steamReviews": 1557,
+      "steamReviews": 1558,
       "released": "2021-12-09"
     },
     {
       "name": "Gorilla Tag",
       "steamAppId": 1533390,
       "steamScore": 93,
-      "steamReviews": 48773,
+      "steamReviews": 48832,
       "released": "2023-01-01"
     },
     {
       "name": "VRChat",
       "steamAppId": 438100,
       "steamScore": 68,
-      "steamReviews": 183718,
+      "steamReviews": 183809,
       "released": "2017-02-01"
     },
     {
       "name": "Pavlov",
       "steamAppId": 555160,
       "steamScore": 88,
-      "steamReviews": 30975,
+      "steamReviews": 30976,
       "released": "2024-12-04"
     },
     {
@@ -84,21 +84,21 @@
       "name": "Breachers",
       "steamAppId": 1922010,
       "steamScore": 83,
-      "steamReviews": 1385,
+      "steamReviews": 1387,
       "released": "2023-04-13"
     },
     {
       "name": "Eleven Table Tennis",
       "steamAppId": 488310,
       "steamScore": 95,
-      "steamReviews": 2054,
+      "steamReviews": 2055,
       "released": "2016-09-22"
     },
     {
       "name": "Keep Talking and Nobody Explodes",
       "steamAppId": 341800,
       "steamScore": 98,
-      "steamReviews": 8165,
+      "steamReviews": 8168,
       "released": "2015-10-08"
     },
     {
@@ -112,7 +112,7 @@
       "name": "Resonite",
       "steamAppId": 2519830,
       "steamScore": 79,
-      "steamReviews": 1689,
+      "steamReviews": 1694,
       "released": "2023-10-06"
     },
     {
@@ -125,22 +125,22 @@
     {
       "name": "IRONSTRIKE",
       "steamAppId": 3233230,
-      "steamScore": 90,
-      "steamReviews": 44,
+      "steamScore": 91,
+      "steamReviews": 45,
       "released": "2024-10-11"
     },
     {
       "name": "Arizona Sunshine 2",
       "steamAppId": 1540210,
       "steamScore": 84,
-      "steamReviews": 1518,
+      "steamReviews": 1523,
       "released": "2023-12-07"
     },
     {
       "name": "Ghosts of Tabor",
       "steamAppId": 1957780,
       "steamScore": 70,
-      "steamReviews": 7551,
+      "steamReviews": 7570,
       "released": "2023-03-20"
     },
     {
@@ -168,7 +168,7 @@
       "name": "Zero Caliber 2",
       "steamAppId": 2719740,
       "steamScore": 78,
-      "steamReviews": 472,
+      "steamReviews": 475,
       "released": "2025-10-30"
     },
     {
@@ -181,36 +181,36 @@
     {
       "name": "Green Hell VR",
       "steamAppId": 1782330,
-      "steamScore": 58,
-      "steamReviews": 1146,
+      "steamScore": 57,
+      "steamReviews": 1154,
       "released": "2022-06-09"
     },
     {
       "name": "Puzzling Places",
       "steamAppId": 3530820,
       "steamScore": 96,
-      "steamReviews": 241,
+      "steamReviews": 242,
       "released": "2026-04-09"
     },
     {
       "name": "Beat Saber",
       "steamAppId": 620980,
       "steamScore": 95,
-      "steamReviews": 53183,
+      "steamReviews": 53190,
       "released": "2019-05-21"
     },
     {
       "name": "Into the Radius 2",
       "steamAppId": 2307350,
       "steamScore": 79,
-      "steamReviews": 4177,
+      "steamReviews": 4179,
       "released": "2026-04-23"
     },
     {
       "name": "PAYDAY: Aces High",
       "steamAppId": 3456660,
       "steamScore": 67,
-      "steamReviews": 220,
+      "steamReviews": 226,
       "released": "2026-11-05"
     },
     {
