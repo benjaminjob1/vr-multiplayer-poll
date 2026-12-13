@@ -175,6 +175,14 @@
             <p class="result-empty" id="notify-empty">No email addresses yet — add your own above. Nothing is pre-filled.</p>
             <label for="my-email-select">Which address is yours?</label>
             <select id="my-email-select" style="width:100%;"></select>
+            <div class="vote-actions" style="margin-top:8px;">
+              <button class="btn-ghost" type="button" id="my-email-edit">Edit my email</button>
+            </div>
+            <div class="edit-actions" id="my-email-edit-row" hidden>
+              <input id="my-email-edit-input" type="email" style="flex:1; min-width:200px;" aria-label="New email address" />
+              <button class="btn-add" type="button" id="my-email-edit-save">Save email</button>
+              <button class="btn-remove" type="button" id="my-email-edit-cancel">Cancel</button>
+            </div>
             <p class="manage-note">Each address gets the admin alerts. Turn the master switch off to stop all admin alert emails. Anonymous votes never count toward "All votes made".</p>
           </div>
           <div>
@@ -198,7 +206,7 @@
           </div>
         </form>
         <h4 style="margin:18px 0 6px;">Voters' email preferences</h4>
-        <p class="manage-note">Read-only, admin only: who left an email address, and which notifications they chose. Never shown publicly.</p>
+        <p class="manage-note">Admin only: who left an email address, and which notifications they chose. Never shown publicly. Edit moves their preferences to the new address.</p>
         <div id="email-subs-list"></div>
         <h3 style="margin-top:18px;">Required voters</h3>
         <p class="card-sub">The list that defines "All votes made": that email goes out once, when every name on this list has voted. Anonymous votes never count. Pick names from the Voter names list below — only names that already exist there can be required. Add or remove names, then save — editing the list changes what "All votes made" means from then on.</p>
@@ -550,6 +558,7 @@
            of every voter's email preferences. One save for all of it;
            the server de-duplicates sends per address per event. */
         var notifyEmails = [];
+        var savedNotifyEmails = [];
         var emailConfigured = false;
         var myEmail = "";
         var emailSubs = [];
@@ -583,6 +592,83 @@
           });
           sel.value = myEmail || "";
           sel.disabled = !options.length;
+        }
+        /* Edit an email address (Ben, 13 Dec 2026): alert addresses,
+           the admin's own address and voters' addresses can all be
+           edited inline. Saved addresses go through the server, which
+           moves the subscription/preferences and removes the old
+           address; a just-added unsaved alert address is renamed
+           locally and saved with the form. */
+        function validEmail(v) { return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v); }
+        function applyEditedEmail(oldEmail, newEmail, data) {
+          notifyEmails = notifyEmails.map(function (e) { return e === oldEmail ? newEmail : e; })
+            .filter(function (e, i, a) { return a.indexOf(e) === i; });
+          savedNotifyEmails = savedNotifyEmails.map(function (e) { return e === oldEmail ? newEmail : e; })
+            .filter(function (e, i, a) { return a.indexOf(e) === i; });
+          if (data && data.notifications && Array.isArray(data.notifications.emails)) {
+            notifyEmails = data.notifications.emails.slice();
+            savedNotifyEmails = data.notifications.emails.slice();
+          }
+          if (myEmail === oldEmail) myEmail = newEmail;
+          if (data && Array.isArray(data.subscriptions)) emailSubs = data.subscriptions;
+          renderNotifyList();
+          renderEmailSubs();
+          if (myEmail === newEmail) loadMyEmailPrefs(newEmail);
+        }
+        function editEmailAddress(oldEmail, newEmail) {
+          newEmail = (newEmail || "").trim().toLowerCase();
+          if (!validEmail(newEmail)) { VRPoll.toast("Check the email address and try again"); return Promise.reject(new Error("bad-email")); }
+          if (newEmail === oldEmail) return Promise.resolve(null);
+          var isSaved = savedNotifyEmails.indexOf(oldEmail) !== -1 || myEmail === oldEmail ||
+            emailSubs.some(function (x) { return x.email === oldEmail; });
+          if (!isSaved) {
+            if (notifyEmails.indexOf(newEmail) !== -1) { VRPoll.toast("That address is already on the list"); return Promise.reject(new Error("duplicate")); }
+            applyEditedEmail(oldEmail, newEmail, null);
+            VRPoll.toast("Email updated ✓");
+            return Promise.resolve(null);
+          }
+          return VRPoll.manageCall("edit-email", { oldEmail: oldEmail, newEmail: newEmail }, token)
+            .then(function (data) {
+              applyEditedEmail(oldEmail, newEmail, data);
+              VRPoll.toast("Email updated ✓");
+              return data;
+            }).catch(function (err) {
+              VRPoll.toast(err && err.message === "email-in-use"
+                ? "That email address is already used by another voter"
+                : err && err.message === "unauthorised" ? "Unlock as admin first"
+                : "Email didn't save — try again");
+              throw err;
+            });
+        }
+        function addInlineEmailEditor(li, oldEmail) {
+          var edit = document.createElement("button");
+          edit.type = "button";
+          edit.className = "btn-remove";
+          edit.textContent = "Edit email";
+          edit.addEventListener("click", function () {
+            if (li.querySelector(".email-edit-row")) return;
+            var row = document.createElement("div");
+            row.className = "edit-actions email-edit-row";
+            var input = document.createElement("input");
+            input.type = "email";
+            input.value = oldEmail;
+            input.style.flex = "1";
+            input.style.minWidth = "200px";
+            input.setAttribute("aria-label", "New email address");
+            var save = document.createElement("button");
+            save.type = "button"; save.className = "btn-add"; save.textContent = "Save email";
+            var cancel = document.createElement("button");
+            cancel.type = "button"; cancel.className = "btn-remove"; cancel.textContent = "Cancel";
+            save.addEventListener("click", function () {
+              save.disabled = true;
+              editEmailAddress(oldEmail, input.value).catch(function () { save.disabled = false; });
+            });
+            cancel.addEventListener("click", function () { row.remove(); });
+            row.appendChild(input); row.appendChild(save); row.appendChild(cancel);
+            li.appendChild(row);
+            input.focus(); input.select();
+          });
+          li.appendChild(edit);
         }
         function renderEmailSubs() {
           var box = document.getElementById("email-subs-list");
@@ -624,6 +710,7 @@
               m.textContent = meta.join(" · ");
               li.appendChild(m);
             }
+            addInlineEmailEditor(li, sub.email);
             ul.appendChild(li);
           });
           box.appendChild(ul);
@@ -639,6 +726,7 @@
             var strong = document.createElement("strong");
             strong.textContent = email;
             li.appendChild(strong);
+            addInlineEmailEditor(li, email);
             var rm = document.createElement("button");
             rm.type = "button";
             rm.className = "btn-remove";
@@ -659,6 +747,7 @@
           }).then(function (data) {
             var n = (data && data.notifications) || {};
             notifyEmails = Array.isArray(n.emails) ? n.emails.slice() : [];
+            savedNotifyEmails = notifyEmails.slice();
             emailConfigured = !!n.configured;
             document.getElementById("notify-master").checked = n.enabled !== false;
             var t = n.toggles || {};
@@ -705,6 +794,28 @@
           myEmail = e.target.value;
           loadMyEmailPrefs(myEmail);
         });
+        document.getElementById("my-email-edit").addEventListener("click", function () {
+          var current = document.getElementById("my-email-select").value || myEmail;
+          if (!current) { VRPoll.toast("Add your email address above first"); return; }
+          var row = document.getElementById("my-email-edit-row");
+          var input = document.getElementById("my-email-edit-input");
+          input.value = current;
+          row.hidden = false;
+          input.focus(); input.select();
+        });
+        document.getElementById("my-email-edit-cancel").addEventListener("click", function () {
+          document.getElementById("my-email-edit-row").hidden = true;
+        });
+        document.getElementById("my-email-edit-save").addEventListener("click", function () {
+          var current = document.getElementById("my-email-select").value || myEmail;
+          var btn = document.getElementById("my-email-edit-save");
+          btn.disabled = true;
+          editEmailAddress(current, document.getElementById("my-email-edit-input").value)
+            .then(function () {
+              btn.disabled = false;
+              document.getElementById("my-email-edit-row").hidden = true;
+            }).catch(function () { btn.disabled = false; });
+        });
         document.getElementById("notify-new-vote").addEventListener("change", function (e) {
           adminMerged.newVote = myMerged.newVotes = e.target.checked;
         });
@@ -743,6 +854,7 @@
           }).then(function (data) {
             var n = (data && data.notifications) || {};
             notifyEmails = Array.isArray(n.emails) ? n.emails.slice() : notifyEmails;
+            savedNotifyEmails = notifyEmails.slice();
             emailConfigured = !!n.configured;
             renderNotifyList();
             if (!selected) return null;

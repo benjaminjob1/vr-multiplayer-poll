@@ -136,6 +136,11 @@
               <label for="voter-email">Email notifications (optional)</label>
               <input id="voter-email" type="email" maxlength="254" placeholder="you@example.com" autocomplete="email" />
               <input id="voter-email-website" type="text" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0;" />
+              <div class="vote-actions" style="margin-top:10px;">
+                <button class="btn-ghost" id="btn-email-edit" type="button" hidden>Edit email</button>
+                <button class="btn-vote" id="btn-email-save" type="button" hidden>Save email</button>
+                <button class="btn-ghost" id="btn-email-cancel" type="button" hidden>Cancel</button>
+              </div>
               <p class="vote-note" style="margin-top:6px;">Only used for the notifications you choose below. Stored with your vote preferences, visible to the poll admin in Manage, never shown publicly, and removed if you delete your vote.</p>
               <label class="email-pref-check"><input type="checkbox" id="email-pref-confirm" checked /> Email me a confirmation of my vote and any changes</label>
               <label class="email-pref-check"><input type="checkbox" id="email-pref-new-votes" /> Email me when new votes are received</label>
@@ -707,17 +712,67 @@
           if (els.allRequired) els.allRequired.checked = !!prefs.allRequired;
           updateEmailPrefStates();
         }
+        /* Edit email (Ben, 13 Dec 2026): anyone who left an email can
+           change it (or remove it) without re-voting, even after
+           voting closes. Before voting, the field is just editable;
+           after voting it locks until Edit email is pressed. */
+        var emailEditing = false;
         function updateEmailPrefStates() {
           var input = document.getElementById("voter-email");
           var hasEmail = !!(input && input.value.trim());
-          var locked = hasVoted || !votingOpen || offline || !canVote;
-          if (input) input.disabled = locked;
+          var editable = emailEditing || !hasVoted;
+          if (input) input.disabled = offline || !editable;
           var els = emailPrefEls();
           Object.keys(els).forEach(function (k) {
-            if (els[k]) els[k].disabled = locked || !hasEmail;
+            if (els[k]) els[k].disabled = offline || !editable || !hasEmail;
           });
+          var editBtn = document.getElementById("btn-email-edit");
+          var saveBtn = document.getElementById("btn-email-save");
+          var cancelBtn = document.getElementById("btn-email-cancel");
+          if (editBtn) editBtn.hidden = emailEditing || !hasVoted;
+          if (saveBtn) saveBtn.hidden = !emailEditing;
+          if (cancelBtn) cancelBtn.hidden = !emailEditing;
         }
         document.getElementById("voter-email").addEventListener("input", updateEmailPrefStates);
+        document.getElementById("btn-email-edit").addEventListener("click", function () {
+          emailEditing = true;
+          updateEmailPrefStates();
+          var input = document.getElementById("voter-email");
+          if (input) { input.focus(); input.select(); }
+        });
+        document.getElementById("btn-email-cancel").addEventListener("click", function () {
+          emailEditing = false;
+          setEmailNotifications(savedEmailNotifications);
+          updateEmailPrefStates();
+        });
+        document.getElementById("btn-email-save").addEventListener("click", function () {
+          var value = currentEmailNotifications();
+          if (value.email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value.email)) {
+            VRPoll.toast("Check the email address and try again");
+            return;
+          }
+          var btn = document.getElementById("btn-email-save");
+          btn.disabled = true;
+          var saved = savedVote();
+          VRPoll.updateEmail((saved && saved.name) || currentName(), value, {
+            week: typeof nextWeek !== "undefined" ? nextWeek : undefined
+          }).then(function (data) {
+            btn.disabled = false;
+            emailEditing = false;
+            savedEmailNotifications = data.myEmailNotifications || null;
+            VRPoll.setRememberedEmailNotifications(savedEmailNotifications);
+            setEmailNotifications(savedEmailNotifications);
+            updateEmailPrefStates();
+            VRPoll.toast(savedEmailNotifications ? "Email updated \u2713" : "Email removed \u2713");
+          }).catch(function (err) {
+            btn.disabled = false;
+            VRPoll.toast(err && err.message === "email-in-use"
+              ? "That email address is already used by another voter"
+              : err && err.message === "bad-email"
+                ? "Check the email address and try again"
+                : "Email didn't save — try again");
+          });
+        });
 
         function formDiffersFromSaved() {
           var saved = savedVote();
@@ -1128,6 +1183,7 @@
             if (myVote.name) { VRPoll.setRememberedName(myVote.name); updateRememberedNote(); }
             hasVoted = true;
             editingVote = false;
+            emailEditing = false;
             savedEmailNotifications = emailNotifications.email ? emailNotifications : null;
             VRPoll.setRememberedEmailNotifications(savedEmailNotifications);
             clearNamedVote();

@@ -76,11 +76,115 @@ module.exports = async function handler(req, res) {
   if (!week) {
     return json(res, 400, { error: "bad-week" });
   }
+  const deviceId = S.cleanDeviceId(body.deviceId);
+  if (!deviceId) return json(res, 400, { error: "bad-device" });
+  /* Edit my email (Ben, 13 Dec 2026): anyone who left an email can
+     change it without re-voting, even after voting closes. Ownership
+     is the same credential as delete: the name on a named vote, the
+     anonymous voter ID, or this device. Preferences move to the new
+     address, the old address is removed everywhere it was the
+     voter's (subscription, admin pointer, admin alert list), and a
+     confirmation goes to the new address when confirmation is on.
+     An empty email removes the subscription. */
+  if (body.action === "update-email") {
+    try {
+      const emailSection = body.emailNotifications && typeof body.emailNotifications === "object" ? body.emailNotifications : {};
+      if (typeof emailSection.website === "string" && emailSection.website.trim()) {
+        return json(res, 200, { ok: true, week, myEmailNotifications: null });
+      }
+      const newEmail = typeof emailSection.email === "string" ? emailSection.email.trim().toLowerCase() : "";
+      if (newEmail && !S.isValidEmail(newEmail)) return json(res, 400, { error: "bad-email" });
+      const { state } = await S.readState(week);
+      const name = S.cleanVoterName(body.name) || "";
+      const nameKey = name ? name.trim().toLowerCase() : "";
+      const anonHash = S.hashAnonToken(typeof body.anonToken === "string" ? body.anonToken : "");
+      const entries = Object.entries(state.votes || {});
+      let target = null;
+      if (nameKey) target = entries.find(([, v]) => (v.name || "").trim().toLowerCase() === nameKey) || null;
+      if (!target && anonHash) target = entries.find(([, v]) => (v.anonHash || "") === anonHash) || null;
+      if (!target && state.votes[deviceId]) target = [deviceId, state.votes[deviceId]];
+      const identity = target
+        ? S.emailIdentity(target[1].name, target[1].anonHash, target[0])
+        : S.emailIdentity(name, anonHash, deviceId);
+      const subs = S.cleanEmailSubscriptions(state.emailSubscriptions);
+      const existing = subs.find((x) => x.identity === identity || x.identity === "device:" + deviceId) || null;
+      const prefs = emailSection.prefs ? S.cleanEmailPrefs(emailSection.prefs)
+        : existing ? existing.prefs : S.cleanEmailPrefs({});
+      if (newEmail) {
+        const clash = subs.find((x) => x.email === newEmail && (!existing || x.email !== existing.email));
+        if (clash) return json(res, 409, { error: "email-in-use" });
+      }
+      const oldEmail = existing ? existing.email : "";
+      const ipRaw = String(req.headers["x-forwarded-for"] || "").split(",")[0].trim();
+      const ipHash = ipRaw ? crypto.createHash("sha256").update(ipRaw).digest("hex") : "";
+      const rateLimited = ipHash &&
+        S.cleanEmailSendLog(state.emailSendLog).filter((r) => r.ipHash === ipHash).length >= 30;
+      const updated = await S.updateState(week, (s) => {
+        S.ensureManageSecret(s);
+        if (!newEmail) {
+          if (existing) s.emailSubscriptions = S.removeEmailSubscription(s.emailSubscriptions, "", oldEmail);
+          if (oldEmail && s.adminNotificationEmail === oldEmail) s.adminNotificationEmail = "";
+          return;
+        }
+        if (existing && oldEmail !== newEmail) {
+          s.emailSubscriptions = S.renameEmailSubscription(s.emailSubscriptions, oldEmail, newEmail, prefs).subscriptions;
+        } else {
+          const nowIso = new Date().toISOString();
+          s.emailSubscriptions = S.upsertEmailSubscription(s.emailSubscriptions, {
+            id: crypto.randomBytes(8).toString("hex"),
+            identity: existing ? existing.identity : identity,
+            email: newEmail, prefs, subscribedWeek: week, createdAt: nowIso, updatedAt: nowIso,
+          }).subscriptions;
+        }
+        if (oldEmail && oldEmail !== newEmail) {
+          if (s.adminNotificationEmail === oldEmail) s.adminNotificationEmail = newEmail;
+          const n = S.normaliseNotificationSettings(s.notifications);
+          n.emails = S.replaceEmailInList(n.emails, oldEmail, newEmail);
+          s.notifications = n;
+        }
+        if (ipHash) s.emailSendLog = [...S.cleanEmailSendLog(s.emailSendLog), { ipHash, at: Date.now() }].slice(-200);
+      });
+      await S.syncEmailSubscriptionsToOtherWeek(week, updated.emailSubscriptions);
+      try {
+        const other = week === S.nextSundayKey() ? S.nextWeekKey() : S.nextSundayKey();
+        await S.updateState(other, (s2) => {
+          if (oldEmail && s2.adminNotificationEmail === oldEmail) s2.adminNotificationEmail = newEmail;
+          if (oldEmail && newEmail && oldEmail !== newEmail) {
+            const n = S.normaliseNotificationSettings(s2.notifications);
+            n.emails = S.replaceEmailInList(n.emails, oldEmail, newEmail);
+            s2.notifications = n;
+          }
+        });
+      } catch (e) { console.error("email edit other-week sync failed", e); }
+      let confirmationSent = false;
+      const mySub = S.cleanEmailSubscriptions(updated.emailSubscriptions).find((x) => x.email === newEmail) || null;
+      if (mySub && prefs.confirm && !rateLimited && oldEmail !== newEmail) {
+        try {
+          const note = oldEmail
+            ? Notify.emailChangedEmail(oldEmail, newEmail)
+            : target
+              ? Notify.voteConfirmationEmail(
+                  { games: target[1].games, attendance: target[1].attendance, name: target[1].name || "", otherSuggestion: target[1].otherSuggestion || "" },
+                  S.computeResults(updated), week, true, false)
+              : Notify.emailChangedEmail("(none)", newEmail);
+          if (await EmailSubs.sendToSubscriber(updated, mySub, note.subject, note.text)) {
+            confirmationSent = true;
+            await EmailSubs.recordSends(week, [mySub.id], null);
+          }
+        } catch (e) { console.error("email edit confirmation failed", e); }
+      }
+      return json(res, 200, {
+        ok: true, week, confirmationSent,
+        myEmailNotifications: newEmail ? { email: newEmail, prefs } : null,
+      });
+    } catch (e) {
+      console.error("POST /api/vote update-email failed", e);
+      return json(res, 500, { error: "email-update-failed" });
+    }
+  }
   if (!S.isVotingOpen(week)) {
     return json(res, 403, { error: "voting-closed", week });
   }
-  const deviceId = S.cleanDeviceId(body.deviceId);
-  if (!deviceId) return json(res, 400, { error: "bad-device" });
   // Delete my vote (Ben, 12 Dec 2026): handled before the cast-vote
   // field checks — a delete carries no games/attendance.
   if (body.action === "delete") {

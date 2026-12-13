@@ -83,6 +83,7 @@
 const { json, readJsonBody, bearerToken } = require("../lib/http");
 const S = require("../lib/state");
 const Notify = require("../lib/notify");
+const EmailSubs = require("../lib/email-subs");
 const crypto = require("node:crypto");
 
 function authed(state, req, body) {
@@ -344,7 +345,7 @@ module.exports = async function handler(req, res) {
     // subscription (who, address, preferences, week) for the
     // read-only admin list Ben asked for — admin only, never public.
     if (body.action === "get-email-prefs" || body.action === "set-email-prefs" ||
-        body.action === "list-email-subscriptions") {
+        body.action === "list-email-subscriptions" || body.action === "edit-email") {
       const { state } = await S.readState(week);
       if (!authed(state, req, body)) return json(res, 401, { error: "unauthorised" });
       const subs = S.cleanEmailSubscriptions(state.emailSubscriptions);
@@ -358,6 +359,67 @@ module.exports = async function handler(req, res) {
       };
       if (body.action === "list-email-subscriptions") {
         return json(res, 200, { ok: true, subscriptions: await subscriptionsFor(state) });
+      }
+      /* Edit an email address (Ben, 13 Dec 2026): admin can edit any
+         address on this page — an admin alert address, their own, or
+         a voter's. The subscription (preferences, markers, id) moves
+         to the new address, the old address is removed from the
+         alert list and admin pointer, and a confirmation goes to the
+         new address when that subscription has confirmation on.
+         A new address already belonging to another subscription is
+         refused; editing an alert address to one already listed
+         de-duplicates the list. */
+      if (body.action === "edit-email") {
+        const oldEmail = typeof body.oldEmail === "string" ? body.oldEmail.trim().toLowerCase() : "";
+        const newEmail = typeof body.newEmail === "string" ? body.newEmail.trim().toLowerCase() : "";
+        if (!S.isValidEmail(oldEmail) || !S.isValidEmail(newEmail)) {
+          return json(res, 400, { error: "bad-email" });
+        }
+        const notifyList = (state.notifications && state.notifications.emails) || [];
+        const existing = subs.find((x) => x.email === oldEmail) || null;
+        if (!existing && !notifyList.includes(oldEmail) && adminEmail !== oldEmail) {
+          return json(res, 404, { error: "email-not-found" });
+        }
+        if (newEmail !== oldEmail && subs.some((x) => x.email === newEmail)) {
+          return json(res, 409, { error: "email-in-use" });
+        }
+        const applyEdit = (s2) => {
+          S.ensureManageSecret(s2);
+          if (existing) {
+            s2.emailSubscriptions = S.renameEmailSubscription(
+              s2.emailSubscriptions, oldEmail, newEmail, null).subscriptions;
+          }
+          if (s2.adminNotificationEmail === oldEmail) s2.adminNotificationEmail = newEmail;
+          const n = S.normaliseNotificationSettings(s2.notifications);
+          n.emails = S.replaceEmailInList(n.emails, oldEmail, newEmail);
+          s2.notifications = n;
+        };
+        const updated = await S.updateState(week, applyEdit);
+        await S.syncEmailSubscriptionsToOtherWeek(week, updated.emailSubscriptions);
+        try { await S.updateState(S.nextWeekKey(), applyEdit); }
+        catch (e) { console.error("edit-email other-week sync failed", e); }
+        let confirmationSent = false;
+        const mySub = S.cleanEmailSubscriptions(updated.emailSubscriptions)
+          .find((x) => x.email === newEmail) || null;
+        if (mySub && mySub.prefs.confirm && oldEmail !== newEmail) {
+          try {
+            const note = Notify.emailChangedEmail(oldEmail, newEmail);
+            if (await EmailSubs.sendToSubscriber(updated, mySub, note.subject, note.text)) {
+              confirmationSent = true;
+              await EmailSubs.recordSends(week, [mySub.id], null);
+            }
+          } catch (e) { console.error("edit-email confirmation failed", e); }
+        }
+        return json(res, 200, {
+          ok: true, email: newEmail, oldEmail, confirmationSent,
+          notifications: {
+            emails: updated.notifications.emails,
+            configured: Notify.isEmailConfigured(),
+            enabled: updated.notifications.enabled,
+            toggles: updated.notifications.toggles,
+          },
+          subscriptions: await subscriptionsFor(updated),
+        });
       }
       if (body.action === "get-email-prefs") {
         // Optional email: the address picked in Manage. Defaults to

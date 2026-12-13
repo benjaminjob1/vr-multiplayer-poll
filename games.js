@@ -252,6 +252,19 @@
     if (t) body.token = t;
     return postJson("/api/vote", body);
   }
+  // Edit my email (Ben, 13 Dec 2026): change the notification address
+  // without re-voting. Ownership is device / name / anonymous code,
+  // exactly like deleteVote.
+  function updateEmail(name, emailNotifications, opts) {
+    var body = { action: "update-email", deviceId: getDeviceId(), emailNotifications: emailNotifications };
+    if (typeof name === "string" && name) body.name = name;
+    var savedAnon = getAnonToken();
+    if (savedAnon && !name) body.anonToken = savedAnon;
+    if (opts && typeof opts.week === "string" && opts.week) body.week = opts.week;
+    var t = manageToken();
+    if (t) body.token = t;
+    return postJson("/api/vote", body);
+  }
   function submitRequest(req) {
     return postJson("/api/request", req);
   }
@@ -1067,6 +1080,7 @@
     fetchState: fetchState,
     submitVote: submitVote,
     deleteVote: deleteVote,
+    updateEmail: updateEmail,
     submitRequest: submitRequest,
     submitOwnedGame: submitOwnedGame,
     editOwnedGame: editOwnedGame,
