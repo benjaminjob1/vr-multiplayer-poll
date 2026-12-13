@@ -1,1 +1,12 @@
-{"crons":[{"path":"/api/remind","schedule":"0 18 * * 6"}]}
+{
+  "crons": [
+    {
+      "path": "/api/remind",
+      "schedule": "0 18 * * 6"
+    },
+    {
+      "path": "/api/remind?job=next-week-open",
+      "schedule": "5 0 * * *"
+    }
+  ]
+}

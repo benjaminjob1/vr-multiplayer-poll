@@ -89,7 +89,7 @@ module.exports = async function handler(req, res) {
     // configured, and the game-request toggle is on). A failed or
     // skipped send never fails the request.
     try {
-      const recipients = (state.notifications && state.notifications.emails) || [];
+      const recipients = S.cleanEmails((state.notifications && state.notifications.emails) || []) || [];
       if (recipients.length && S.notificationEnabled(state, "gameRequest")) {
         const note = Notify.newRequestEmail(S.normaliseRequest(req0));
         await Notify.sendEmail(recipients, note.subject, note.text);

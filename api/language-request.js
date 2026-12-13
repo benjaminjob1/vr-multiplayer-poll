@@ -49,7 +49,7 @@ module.exports = async function handler(req, res) {
     });
     let emailed = false;
     try {
-      const recipients = (state.notifications && state.notifications.emails) || [];
+      const recipients = S.cleanEmails((state.notifications && state.notifications.emails) || []) || [];
       // Admin switches (Ben, 13 Dec 2026): separate toggles for
       // language requests and translation feedback, both default
       // ON, master switch respected via notificationEnabled.

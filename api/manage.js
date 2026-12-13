@@ -43,6 +43,12 @@
                                              appears in the poll at all
      send-test-notification { token }        admin only; send a test email
                                              to the notification recipients
+    get-email-prefs { token, email? }       admin only; own vote-email prefs
+                                             + every voter's subscription
+    set-email-prefs { token, email, prefs?, remove? }
+                                             admin only; save/remove own prefs
+    list-email-subscriptions { token }      admin only; who/address/prefs
+                                             for every email subscription
      list-votes      { token }               admin only; every vote in
                                              the current and next week
                                              (device ids included as the
@@ -332,22 +338,42 @@ module.exports = async function handler(req, res) {
     // Admin's own per-voter email preferences (Ben, 13 Dec 2026):
     // the same option set as the vote form, one shared record keyed
     // by email — saving here updates the record the vote form uses
-    // and vice versa. Admin token always required; other voters'
-    // emails/preferences are never exposed here.
-    if (body.action === "get-email-prefs" || body.action === "set-email-prefs") {
+    // and vice versa. The address is picked from the admin alert
+    // addresses (no second email field in Manage). Admin token
+    // always required. The response also carries every voter's
+    // subscription (who, address, preferences, week) for the
+    // read-only admin list Ben asked for — admin only, never public.
+    if (body.action === "get-email-prefs" || body.action === "set-email-prefs" ||
+        body.action === "list-email-subscriptions") {
       const { state } = await S.readState(week);
       if (!authed(state, req, body)) return json(res, 401, { error: "unauthorised" });
       const subs = S.cleanEmailSubscriptions(state.emailSubscriptions);
       const adminEmail = state.adminNotificationEmail || "";
-      const mine = adminEmail ? subs.find((x) => x.email === adminEmail) : null;
+      const subscriptionsFor = async (currentState) => {
+        const { state: nextState } = await S.readState(S.nextWeekKey());
+        return S.adminEmailSubscriptionList([
+          { week, state: currentState },
+          { week: S.nextWeekKey(), state: nextState },
+        ]);
+      };
+      if (body.action === "list-email-subscriptions") {
+        return json(res, 200, { ok: true, subscriptions: await subscriptionsFor(state) });
+      }
       if (body.action === "get-email-prefs") {
+        // Optional email: the address picked in Manage. Defaults to
+        // the admin's linked address, else the first alert address.
+        const wanted = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+        const email = (wanted && S.isValidEmail(wanted) ? wanted : "") ||
+          adminEmail || ((state.notifications.emails || [])[0] || "");
+        const mine = email ? subs.find((x) => x.email === email) : null;
         return json(res, 200, {
           ok: true,
-          email: mine ? mine.email : adminEmail || ((state.notifications.emails || [])[0] || ""),
+          email,
           // Nothing saved yet: confirmation shown on, the rest off
           // (same defaults as the vote form), saved only on Save.
           prefs: mine ? mine.prefs : S.cleanEmailPrefs({}),
           saved: !!mine,
+          subscriptions: await subscriptionsFor(state),
         });
       }
       const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
@@ -355,11 +381,12 @@ module.exports = async function handler(req, res) {
       const prefs = S.cleanEmailPrefs(body.prefs);
       const updated = await S.updateState(week, (s2) => {
         S.ensureManageSecret(s2);
-        if (!email) {
-          if (s2.adminNotificationEmail) {
-            s2.emailSubscriptions = S.removeEmailSubscription(s2.emailSubscriptions, "", s2.adminNotificationEmail);
+        if (!email || body.remove === true) {
+          const target = email || s2.adminNotificationEmail;
+          if (target) {
+            s2.emailSubscriptions = S.removeEmailSubscription(s2.emailSubscriptions, "", target);
           }
-          s2.adminNotificationEmail = "";
+          if (!email || s2.adminNotificationEmail === email) s2.adminNotificationEmail = "";
           return;
         }
         const existing = S.cleanEmailSubscriptions(s2.emailSubscriptions).find((x) => x.email === email);
@@ -384,7 +411,10 @@ module.exports = async function handler(req, res) {
         await S.updateState(other, (s2) => { s2.adminNotificationEmail = updated.adminNotificationEmail; });
       } catch (e) { console.error("admin email sync failed", e); }
       const savedSub = S.cleanEmailSubscriptions(updated.emailSubscriptions).find((x) => x.email === email);
-      return json(res, 200, { ok: true, email, prefs: savedSub ? savedSub.prefs : prefs, saved: !!savedSub });
+      return json(res, 200, {
+        ok: true, email, prefs: savedSub ? savedSub.prefs : prefs, saved: !!savedSub,
+        subscriptions: await subscriptionsFor(updated),
+      });
     }
 
     // Vote management (Ben, 12 Dec 2026): admin only, always needs a
@@ -393,8 +423,8 @@ module.exports = async function handler(req, res) {
     if (body.action === "list-votes" || body.action === "edit-vote" || body.action === "delete-vote") {
       if (!authed(state, req, body)) return json(res, 401, { error: "unauthorised" });
       const publicVote = (id, v, subs) => {
-        // Admin sees only that notifications are on, never the
-        // voter's email address.
+        // Admin-only list: includes the voter's email address and
+        // which notifications are on (Ben, 13 Dec 2026).
         const identity = S.emailIdentity(v.name, v.anonHash, id);
         const sub = (subs || []).find((x) => x.identity === identity || x.identity === "device:" + id);
         return {
@@ -408,6 +438,8 @@ module.exports = async function handler(req, res) {
           emailNotifications: sub
             ? Object.keys(sub.prefs).filter((k) => sub.prefs[k])
             : [],
+          email: sub ? sub.email : "",
+          emailPrefs: sub ? sub.prefs : null,
           updatedAt: v.updatedAt || "",
         };
       };

@@ -152,10 +152,11 @@
           </div>
         </form>
         <h3 style="margin-top:18px;">Email notifications</h3>
-        <p class="card-sub">Get an email when someone votes, when a vote changes, when everyone required has voted, when someone requests a game, and a reminder on Saturday evening with next week's draft and any requests still waiting for approval. Use the switches below to choose which emails you get. Email only — there are no WhatsApp notifications.</p>
+        <p class="card-sub">Admin alerts and your own vote notifications in one place. The addresses below get the admin alerts; your vote notifications use one of those addresses, so you never enter it twice and never get two emails for the same event. Email only — there are no WhatsApp notifications.</p>
         <div id="notify-off" class="offline-note" hidden>Email notifications are off — no email service is connected yet. Add a <strong>RESEND_API_KEY</strong> in Vercel (project → Settings → Environment Variables, Production scope), then redeploy. Get a free key at <a href="https://resend.com" target="_blank" rel="noopener">resend.com</a> — no card needed for the free tier. Until then, no emails are sent and nothing is lost: requests still show here.</div>
         <form class="req-form" id="notify-form">
           <div>
+            <h4 style="margin:6px 0;">Admin alerts</h4>
             <label for="notify-email-input">Email addresses to notify</label>
             <div class="edit-actions">
               <input id="notify-email-input" type="email" placeholder="you@example.com" style="flex:1; min-width:200px;" />
@@ -163,7 +164,7 @@
             </div>
             <ul class="req-list" id="notify-list"></ul>
             <p class="result-empty" id="notify-empty">No email addresses yet — add your own above. Nothing is pre-filled.</p>
-            <p class="manage-note">Each address gets the emails below, when their switch is on. Turn the master switch off to stop all notification emails.</p>
+            <p class="manage-note">Each address gets the admin alerts below, when their switch is on. Turn the master switch off to stop all admin alert emails.</p>
           </div>
           <div>
             <label><input type="checkbox" id="notify-master" checked /> Email notifications on (master switch)</label>
@@ -176,27 +177,25 @@
             <label><input type="checkbox" id="notify-translation-feedback" checked /> Translation feedback — email when someone reports a translation issue</label>
             <p class="manage-note">Each switch controls only its own email. Anonymous votes never count toward "All votes made".</p>
           </div>
-          <div class="vote-actions">
-            <button class="btn-vote" type="submit" id="notify-save">Save notification emails</button>
-            <button class="btn-ghost" type="button" id="notify-test">Send test email</button>
-          </div>
-        </form>
-        <h3 style="margin-top:18px;">My email notifications</h3>
-        <p class="card-sub">The same options as the vote form, for your own email address. This is one shared record: changing it here updates what the vote form uses, and changing it when you vote updates this. Only the confirmation is on by default; everything else is opt-in. You won't get duplicate emails for the same event.</p>
-        <form class="req-form" id="my-email-form">
           <div>
-            <label for="my-email-input">Your email address</label>
-            <input id="my-email-input" type="email" maxlength="254" placeholder="you@example.com" autocomplete="email" />
+            <h4 style="margin:6px 0;">Your vote notifications</h4>
+            <p class="manage-note">The same preferences as the vote form, for your address above — one shared record, so changing them here updates the vote form and vice versa. Only the confirmation is on by default; everything else is opt-in. One address, one email: if your confirmation covers an event, the admin copy to the same address is skipped.</p>
+            <label for="my-email-select">Which address is yours?</label>
+            <select id="my-email-select" style="width:100%;"></select>
             <label class="email-pref-check"><input type="checkbox" id="my-email-confirm" checked /> Email me a confirmation of my vote and any changes</label>
             <label class="email-pref-check"><input type="checkbox" id="my-email-new-votes" /> Email me when new votes are received</label>
             <label class="email-pref-check"><input type="checkbox" id="my-email-next-week" /> Email me when next week's vote opens</label>
             <label class="email-pref-check"><input type="checkbox" id="my-email-all-required" /> Email me when all required voters have submitted</label>
-            <p class="manage-note">Leave the email blank and save to remove your address and preferences. Other voters' addresses are never shown here.</p>
           </div>
           <div class="vote-actions">
-            <button class="btn-vote" type="submit" id="my-email-save">Save my email notifications</button>
+            <button class="btn-vote" type="submit" id="notify-save">Save email notifications</button>
+            <button class="btn-ghost" type="button" id="notify-test">Send test email</button>
+            <button class="btn-ghost" type="button" id="my-email-remove">Remove my vote-notification preferences</button>
           </div>
         </form>
+        <h4 style="margin:18px 0 6px;">Voters' email preferences</h4>
+        <p class="manage-note">Read-only, admin only: who left an email address, and which notifications they chose. Never shown publicly.</p>
+        <div id="email-subs-list"></div>
         <h3 style="margin-top:18px;">Required voters</h3>
         <p class="card-sub">The list that defines "All votes made": that email goes out once, when every name on this list has voted. Anonymous votes never count. Pick names from the Voter names list below — only names that already exist there can be required. Add or remove names, then save — editing the list changes what "All votes made" means from then on.</p>
         <form class="req-form" id="required-form">
@@ -539,9 +538,76 @@
           });
         });
 
-        /* ---------- Admin: email notifications ---------- */
+        /* ---------- Admin: email notifications (unified) ----------
+           One section: admin alert addresses + switches, the admin's
+           own vote-notification preferences (address picked from the
+           alert list — no second email field), and a read-only list
+           of every voter's email preferences. One save for all of it;
+           the server de-duplicates sends per address per event. */
         var notifyEmails = [];
         var emailConfigured = false;
+        var myEmail = "";
+        var emailSubs = [];
+        function renderMyEmailSelect() {
+          var sel = document.getElementById("my-email-select");
+          if (!sel) return;
+          var options = notifyEmails.slice();
+          if (myEmail && options.indexOf(myEmail) === -1) options.push(myEmail);
+          if (!myEmail && options.length) myEmail = options[0];
+          sel.innerHTML = "";
+          options.forEach(function (email) {
+            var o = document.createElement("option");
+            o.value = email;
+            o.textContent = email;
+            sel.appendChild(o);
+          });
+          sel.value = myEmail || "";
+          sel.disabled = !options.length;
+        }
+        function renderEmailSubs() {
+          var box = document.getElementById("email-subs-list");
+          if (!box) return;
+          box.innerHTML = "";
+          if (!emailSubs.length) {
+            var empty = document.createElement("p");
+            empty.className = "result-empty";
+            empty.textContent = "No voter email preferences saved yet.";
+            box.appendChild(empty);
+            return;
+          }
+          var labels = {
+            confirm: "Confirmation",
+            newVotes: "New votes",
+            nextWeekOpen: "Next week opens",
+            allRequired: "All required submitted"
+          };
+          var ul = document.createElement("ul");
+          ul.className = "req-list";
+          emailSubs.forEach(function (sub) {
+            var li = document.createElement("li");
+            li.className = "req-item";
+            var strong = document.createElement("strong");
+            strong.textContent = sub.who + " — " + sub.email;
+            li.appendChild(strong);
+            var on = Object.keys(labels).filter(function (k) { return sub.prefs && sub.prefs[k]; })
+              .map(function (k) { return labels[k]; });
+            var prefs = document.createElement("p");
+            prefs.textContent = on.length ? on.join(", ") : "None on";
+            li.appendChild(prefs);
+            var meta = [];
+            if (sub.subscribedWeek) meta.push("Subscribed week: " + sub.subscribedWeek);
+            if (sub.adminRecipient) meta.push("Also an admin alert address");
+            if (sub.isAdmin) meta.push("You");
+            if (meta.length) {
+              var m = document.createElement("p");
+              m.className = "req-meta";
+              m.textContent = meta.join(" · ");
+              li.appendChild(m);
+            }
+            ul.appendChild(li);
+          });
+          box.appendChild(ul);
+        }
         function renderNotifyList() {
           var list = document.getElementById("notify-list");
           var empty = document.getElementById("notify-empty");
@@ -565,6 +631,7 @@
             list.appendChild(li);
           });
           document.getElementById("notify-off").hidden = emailConfigured;
+          renderMyEmailSelect();
         }
         function loadNotifySettings() {
           fetch("/api/manage", { headers: { Accept: "application/json" } }).then(function (r) {
@@ -590,6 +657,28 @@
             renderRequiredList();
           });
         }
+        function applyMyEmailPrefs(data) {
+          myEmail = (data && data.email) || myEmail;
+          var prefs = (data && data.prefs) || {};
+          document.getElementById("my-email-confirm").checked = prefs.confirm !== false;
+          document.getElementById("my-email-new-votes").checked = !!prefs.newVotes;
+          document.getElementById("my-email-next-week").checked = !!prefs.nextWeekOpen;
+          document.getElementById("my-email-all-required").checked = !!prefs.allRequired;
+          if (data && Array.isArray(data.subscriptions)) {
+            emailSubs = data.subscriptions;
+            renderEmailSubs();
+          }
+          renderMyEmailSelect();
+        }
+        function loadMyEmailPrefs(email) {
+          if (!token) return;
+          VRPoll.manageCall("get-email-prefs", email ? { email: email } : {}, token)
+            .then(applyMyEmailPrefs).catch(function () {});
+        }
+        document.getElementById("my-email-select").addEventListener("change", function (e) {
+          myEmail = e.target.value;
+          loadMyEmailPrefs(myEmail);
+        });
         document.getElementById("notify-add").addEventListener("click", function () {
           var input = document.getElementById("notify-email-input");
           var v = (input.value || "").trim().toLowerCase();
@@ -616,19 +705,51 @@
               translationFeedback: document.getElementById("notify-translation-feedback").checked,
             },
           };
+          var selected = document.getElementById("my-email-select").value || myEmail;
           VRPoll.manageCall("set-notification-toggles", toggles, token).then(function () {
             return VRPoll.manageCall("set-notifications", { emails: notifyEmails }, token);
           }).then(function (data) {
-            btn.disabled = false;
             var n = (data && data.notifications) || {};
             notifyEmails = Array.isArray(n.emails) ? n.emails.slice() : notifyEmails;
             emailConfigured = !!n.configured;
             renderNotifyList();
-            VRPoll.toast("Notification emails saved ✓");
+            if (!selected) return null;
+            return VRPoll.manageCall("set-email-prefs", {
+              email: selected,
+              prefs: {
+                confirm: document.getElementById("my-email-confirm").checked,
+                newVotes: document.getElementById("my-email-new-votes").checked,
+                nextWeekOpen: document.getElementById("my-email-next-week").checked,
+                allRequired: document.getElementById("my-email-all-required").checked
+              }
+            }, token);
+          }).then(function (data) {
+            btn.disabled = false;
+            if (data) applyMyEmailPrefs(data);
+            VRPoll.toast("Email notifications saved ✓");
           }).catch(function (err) {
             btn.disabled = false;
             VRPoll.toast(err && err.message === "unauthorised" ? "Unlock as admin first" : err && err.message === "bad-emails" ? "Check the email addresses and try again" : "Emails didn't save — try again");
           });
+        });
+        document.getElementById("my-email-remove").addEventListener("click", function () {
+          var selected = document.getElementById("my-email-select").value || myEmail;
+          if (!selected) return;
+          var btn = document.getElementById("my-email-remove");
+          btn.disabled = true;
+          VRPoll.manageCall("set-email-prefs", { email: selected, remove: true }, token)
+            .then(function (data) {
+              btn.disabled = false;
+              if (data && Array.isArray(data.subscriptions)) {
+                emailSubs = data.subscriptions;
+                renderEmailSubs();
+              }
+              VRPoll.toast("Your vote-notification preferences removed ✓");
+              loadMyEmailPrefs(selected);
+            }).catch(function (err) {
+              btn.disabled = false;
+              VRPoll.toast(err && err.message === "unauthorised" ? "Unlock as admin first" : "That didn't save — try again");
+            });
         });
         document.getElementById("notify-test").addEventListener("click", function () {
           var btn = document.getElementById("notify-test");
@@ -639,46 +760,6 @@
           }).catch(function (err) {
             btn.disabled = false;
             VRPoll.toast(err && err.message === "unauthorised" ? "Unlock as admin first" : err && err.message === "email-not-configured" ? "Email isn't set up yet — add a RESEND_API_KEY in Vercel first" : err && err.message === "no-recipients" ? "Save at least one email address first" : "Test email didn't send — try again");
-          });
-        });
-
-
-        /* Admin's own email preferences: same record as the vote
-           form, keyed by email. Loaded/saved with the admin token. */
-        function loadMyEmailPrefs() {
-          if (!token) return;
-          VRPoll.manageCall("get-email-prefs", {}, token).then(function (data) {
-            document.getElementById("my-email-input").value = data.email || "";
-            var prefs = data.prefs || {};
-            document.getElementById("my-email-confirm").checked = prefs.confirm !== false;
-            document.getElementById("my-email-new-votes").checked = !!prefs.newVotes;
-            document.getElementById("my-email-next-week").checked = !!prefs.nextWeekOpen;
-            document.getElementById("my-email-all-required").checked = !!prefs.allRequired;
-          }).catch(function () {});
-        }
-        document.getElementById("my-email-form").addEventListener("submit", function (e) {
-          e.preventDefault();
-          var email = document.getElementById("my-email-input").value.trim().toLowerCase();
-          if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
-            VRPoll.toast("That email address doesn't look right — check it or leave it blank");
-            return;
-          }
-          var btn = document.getElementById("my-email-save");
-          btn.disabled = true;
-          VRPoll.manageCall("set-email-prefs", {
-            email: email,
-            prefs: {
-              confirm: document.getElementById("my-email-confirm").checked,
-              newVotes: document.getElementById("my-email-new-votes").checked,
-              nextWeekOpen: document.getElementById("my-email-next-week").checked,
-              allRequired: document.getElementById("my-email-all-required").checked
-            }
-          }, token).then(function () {
-            btn.disabled = false;
-            VRPoll.toast(email ? "Your email notifications saved ✓" : "Your email notifications removed ✓");
-          }).catch(function (err) {
-            btn.disabled = false;
-            VRPoll.toast(err && err.message === "unauthorised" ? "Unlock as admin first" : "That didn't save — try again");
           });
         });
 

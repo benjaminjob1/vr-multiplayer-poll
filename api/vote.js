@@ -321,43 +321,56 @@ module.exports = async function handler(req, res) {
       else if (s.allVotesNotified) s.allVotesNotified = false;
     });
     // Email notifications (never block the vote on a send failure).
-    // New vote vs changed vote are separate toggles; all-votes-made
-    // fires only on the vote that completes the Required voters list.
+    // One address, one email per event (Ben, 13 Dec 2026): when the
+    // voter's own confirmation is due, it replaces the admin
+    // new-vote / vote-changed / all-votes copies to that same
+    // address (the confirmation carries the tally, and the
+    // all-required line is folded in). Personal new-votes /
+    // all-required subscriptions likewise skip addresses the admin
+    // route already emailed for that event.
     try {
-      const recipients = (updated.notifications && updated.notifications.emails) || [];
+      const recipients = S.cleanEmails((updated.notifications && updated.notifications.emails) || []) || [];
       const results = S.computeResults(updated);
       const myVote = { games: picked, attendance: body.attendance, name, otherSuggestion };
       const allRequiredNow = updated.allVotesNotified && !wasAllNotified;
-      if (recipients.length) {
+      const subs = S.cleanEmailSubscriptions(updated.emailSubscriptions);
+      const adminSet = new Set(recipients);
+      const sentIds = [];
+      let confirmationSentTo = "";
+      const mySub = subs.find(
+        (x) => (voterEmail && x.email === voterEmail) || x.identity === voterIdentity
+      ) || null;
+      const confirmationDue = !!(
+        mySub && mySub.prefs.confirm && !confirmationRateLimited &&
+        (!effectivePrev || isChanged || emailPrefsChanged)
+      );
+      // Admin alerts, excluding the voter when their confirmation
+      // covers this event.
+      const adminRecipients = confirmationDue
+        ? S.excludeEmailRecipients(recipients, [mySub.email])
+        : recipients;
+      const adminEmailed = new Set();
+      if (adminRecipients.length) {
         if (!effectivePrev && S.notificationEnabled(updated, "newVote")) {
           const note = Notify.newVoteEmail(myVote, results, week);
-          await Notify.sendEmail(recipients, note.subject, note.text);
+          await Notify.sendEmail(adminRecipients, note.subject, note.text);
+          adminRecipients.forEach((e) => adminEmailed.add(e));
         } else if (isChanged && S.notificationEnabled(updated, "voteChanged")) {
           const note = Notify.voteChangedEmail(myVote, results, week);
-          await Notify.sendEmail(recipients, note.subject, note.text);
+          await Notify.sendEmail(adminRecipients, note.subject, note.text);
+          adminRecipients.forEach((e) => adminEmailed.add(e));
         }
         if (allRequiredNow && S.notificationEnabled(updated, "allVotes")) {
           const note = Notify.allVotesEmail(updated.requiredVoters || [], results, week);
-          await Notify.sendEmail(recipients, note.subject, note.text);
+          await Notify.sendEmail(adminRecipients, note.subject, note.text);
+          adminRecipients.forEach((e) => adminEmailed.add(e));
         }
       }
-      /* Subscriber emails (Ben, 13 Dec 2026), each sent individually
-         with an unsubscribe link. De-duplication: the voter gets a
-         confirmation, not also a "new vote" email for their own
-         vote; all-required is folded into that confirmation when
-         both apply; and a subscriber who is already an admin
-         recipient does not get a second copy of new-vote /
-         all-required emails the admin route just sent them. */
-      const subs = S.cleanEmailSubscriptions(updated.emailSubscriptions);
-      const adminSet = new Set(recipients.map((e) => String(e).toLowerCase()));
-      const sentIds = [];
-      let confirmationSentTo = "";
-      const mySub = voterEmail ? subs.find((x) => x.email === voterEmail) : null;
-      if (
-        mySub && mySub.prefs.confirm && !confirmationRateLimited &&
-        (!effectivePrev || isChanged || emailPrefsChanged)
-      ) {
-        const note = Notify.voteConfirmationEmail(myVote, results, week, !!effectivePrev, allRequiredNow && mySub.prefs.allRequired);
+      if (confirmationDue) {
+        const note = Notify.voteConfirmationEmail(
+          myVote, results, week, !!effectivePrev,
+          allRequiredNow && (mySub.prefs.allRequired || adminSet.has(mySub.email))
+        );
         if (await EmailSubs.sendToSubscriber(updated, mySub, note.subject, note.text)) {
           sentIds.push(mySub.id);
           confirmationSentTo = mySub.email;
@@ -367,8 +380,9 @@ module.exports = async function handler(req, res) {
         const note = Notify.newVoteEmail(myVote, results, week);
         for (const sub of subs) {
           if (!sub.prefs.newVotes) continue;
-          if (sub.email === voterEmail) continue;
-          if (adminSet.has(sub.email) && S.notificationEnabled(updated, "newVote")) continue;
+          if (sub.email === confirmationSentTo) continue;
+          if (mySub && sub.email === mySub.email) continue;
+          if (adminEmailed.has(sub.email) && S.notificationEnabled(updated, "newVote")) continue;
           if (await EmailSubs.sendToSubscriber(updated, sub, note.subject, note.text)) sentIds.push(sub.id);
         }
       }
@@ -376,7 +390,7 @@ module.exports = async function handler(req, res) {
         const due = subs.filter(
           (sub) => sub.prefs.allRequired && sub.lastAllRequiredWeek !== week &&
             sub.email !== confirmationSentTo &&
-            !(adminSet.has(sub.email) && S.notificationEnabled(updated, "allVotes"))
+            !(adminEmailed.has(sub.email) && S.notificationEnabled(updated, "allVotes"))
         );
         if (due.length) {
           const note = Notify.allVotesEmail(updated.requiredVoters || [], results, week);
@@ -384,8 +398,6 @@ module.exports = async function handler(req, res) {
           for (const sub of due) {
             if (await EmailSubs.sendToSubscriber(updated, sub, note.subject, note.text)) dueSent.push(sub.id);
           }
-          // Marker claimed for every due subscriber (even a
-          // rate-limited one) so it stays once per week.
           await EmailSubs.recordSends(week, dueSent, { ids: due.map((d) => d.id), field: "lastAllRequiredWeek", week });
         }
       }
@@ -393,7 +405,6 @@ module.exports = async function handler(req, res) {
       if (emailSection && !honeypot) {
         await S.syncEmailSubscriptionsToOtherWeek(week, S.cleanEmailSubscriptions(updated.emailSubscriptions));
       }
-      // Opportunistic "next week's vote opens" check (no cron).
       await EmailSubs.processNextWeekOpen(S.nextSundayKey());
     } catch (e) {
       console.error("vote notification failed", e);
@@ -460,7 +471,7 @@ module.exports = async function handler(req, res) {
             });
             requestCreated = true;
             try {
-              const recipients = (st.notifications && st.notifications.emails) || [];
+              const recipients = S.cleanEmails((st.notifications && st.notifications.emails) || []) || [];
               if (recipients.length && S.notificationEnabled(st, "gameRequest")) {
                 const note = Notify.newRequestEmail(S.normaliseRequest(req0));
                 await Notify.sendEmail(recipients, note.subject, note.text);
