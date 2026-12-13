@@ -21,6 +21,7 @@
   }
 
   var registry = {}; // collapse id -> {root, body, toggle, setOpen}
+  var allButtons = []; // Collapse all / Expand all buttons, kept in sync
 
   function makeToggle(id, body) {
     var btn = document.createElement("button");
@@ -104,6 +105,7 @@
       toggle.setAttribute("aria-expanded", open ? "true" : "false");
       toggle._label.textContent = open ? "Hide" : "Show";
       if (remember) { saved[page][id] = open; persist(); }
+      syncAllButtons();
     }
     toggle.addEventListener("click", function () { setOpen(!open, true); });
     setOpen(open, false);
@@ -152,7 +154,39 @@
     }
   }
 
+  /* Collapse all / Expand all: set every section on the page at once,
+     remembered like individual toggles. Each button disables itself
+     when there is nothing left for it to do. */
+  function setAll(next) {
+    Object.keys(registry).forEach(function (id) { registry[id].setOpen(next); });
+  }
+  function syncAllButtons() {
+    if (!allButtons.length) return;
+    var ids = Object.keys(registry);
+    var anyOpen = ids.some(function (id) { return registry[id].isOpen(); });
+    var anyClosed = ids.some(function (id) { return !registry[id].isOpen(); });
+    allButtons.forEach(function (entry) {
+      entry.btn.disabled = entry.expand ? !anyClosed : !anyOpen;
+    });
+  }
+  function addAllButtons(bar) {
+    var controls = Object.keys(registry)
+      .map(function (id) { return registry[id].body.id; }).join(" ");
+    [["Collapse all", false], ["Expand all", true]].forEach(function (pair) {
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "section-all-toggle";
+      btn.textContent = pair[0];
+      btn.setAttribute("aria-controls", controls);
+      btn.addEventListener("click", function () { setAll(pair[1]); });
+      bar.appendChild(btn);
+      allButtons.push({ btn: btn, expand: pair[1] });
+    });
+  }
+
   document.querySelectorAll("[data-collapse]").forEach(setup);
+  document.querySelectorAll(".section-shortcuts").forEach(addAllButtons);
+  syncAllButtons();
 
   document.querySelectorAll("[data-shortcut-target]").forEach(function (chip) {
     chip.addEventListener("click", function () {
@@ -166,5 +200,5 @@
     if (target) openAncestors(target);
   }
 
-  window.VRPollSections = { goTo: goTo, registry: registry };
+  window.VRPollSections = { goTo: goTo, registry: registry, setAll: setAll };
 })();

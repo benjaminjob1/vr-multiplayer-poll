@@ -140,6 +140,15 @@
       }
       .section-shortcuts button:hover,
       .section-shortcuts button:focus-visible { border-color: var(--teal); color: var(--teal-bright); }
+      .section-shortcuts button.section-all-toggle {
+        border-style: dashed; color: var(--ink-soft);
+      }
+      .section-shortcuts button.section-all-toggle:disabled {
+        opacity: 0.45; cursor: default;
+      }
+      .section-shortcuts button.section-all-toggle:disabled:hover {
+        border-color: var(--line); color: var(--ink-soft);
+      }
       .collapse-toggle {
         flex: none; display: inline-flex; align-items: center; gap: 6px;
         min-height: 40px; padding: 6px 14px; border-radius: 999px;
