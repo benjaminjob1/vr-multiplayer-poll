@@ -70,6 +70,13 @@
         <span class="reset-countdown-note" id="reset-countdown-note">at midnight UK on Sunday night — this becomes the main vote page, and your early votes carry over as next week's votes.</span>
       </div>
 
+      <nav class="section-shortcuts" aria-label="Sections">
+        <button type="button" data-shortcut-target="playing-section">Playing</button>
+        <button type="button" data-shortcut-target="games-section">Games</button>
+        <button type="button" data-shortcut-target="results-section">Results</button>
+        <button type="button" data-shortcut-target="email-notifications">Email</button>
+      </nav>
+
       <!-- The one poll — next week's, early -->
       <section class="card" aria-labelledby="vote-title">
         <span class="kicker">Next week · early voting</span>
@@ -82,7 +89,7 @@
         <div id="vote-offline" class="offline-note" hidden>Couldn’t reach the shared poll — showing the last saved copy, which may be out of date. Voting is paused until it’s back.</div>
 
         <div id="vote-body" hidden>
-          <div class="poll-block">
+          <div class="poll-block" id="games-section" data-collapse="games" data-collapse-default="open">
             <div class="poll-q" id="vote-q1">🎮 What VR game?</div>
             <div class="poll-mode">Multiple answers — tap everything you'd play</div>
             <div class="vote-options" id="vote-options-1" role="group" aria-label="Choose VR games"></div>
@@ -103,13 +110,13 @@
             </div>
           </div>
 
-          <div class="poll-block">
+          <div class="poll-block" id="playing-section" data-collapse="playing" data-collapse-default="open">
             <div class="poll-q" id="vote-q2" data-poll2-question>🎯 Sunday VR</div>
             <div class="poll-mode">Single answer — tap one</div>
             <div class="vote-options single" id="vote-options-2" role="radiogroup" aria-label="Are you playing Sunday?"></div>
           </div>
 
-          <div class="req-form" id="name-field">
+          <div class="req-form" id="name-field" data-collapse="name" data-collapse-default="open">
             <div>
               <label for="voter-name">Your name (optional)</label>
               <select id="voter-name"></select>
@@ -124,7 +131,7 @@
                + what to be emailed about. Only the confirmation of
                your own vote is on by default; everything else is
                explicit opt-in. -->
-          <div class="req-form" id="email-notifications">
+          <div class="req-form" id="email-notifications" data-collapse="email" data-collapse-default="closed">
             <div>
               <label for="voter-email">Email notifications (optional)</label>
               <input id="voter-email" type="email" maxlength="254" placeholder="you@example.com" autocomplete="email" />
@@ -210,7 +217,7 @@
       </section>
 
       <!-- Results -->
-      <section class="card" aria-labelledby="results-title">
+      <section class="card" id="results-section" aria-labelledby="results-title" data-collapse="results" data-collapse-default="open">
         <span class="kicker">Results</span>
         <div class="card-head" style="margin-top:4px;">
           <h2 id="results-title">Shared results</h2>
@@ -228,7 +235,7 @@
       </section>
 
       <!-- Where next -->
-      <section class="card" aria-labelledby="more-title">
+      <section class="card" aria-labelledby="more-title" data-collapse="more" data-collapse-default="closed">
         <span class="kicker">More</span>
         <div class="card-head" style="margin-top:4px;">
           <h2 id="more-title">This week's poll, or the games</h2>
@@ -248,6 +255,7 @@
     <script src="suggestions.js"></script>
     <script src="games.js"></script>
     <script src="i18n.js"></script>
+    <script src="sections.js"></script>
     <script src="ratings.js"></script>
     <script>
       (function () {

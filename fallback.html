@@ -51,7 +51,11 @@
         <nav class="site-nav" id="site-nav" aria-label="Pages"></nav>
       </header>
 
-      <section class="card" aria-labelledby="copy-title">
+      <nav class="section-shortcuts" aria-label="Sections">
+        <button type="button" data-shortcut-target="copy-section">Copy the poll lines</button>
+      </nav>
+
+      <section class="card" id="copy-section" aria-labelledby="copy-title" data-collapse="copy" data-collapse-default="open">
         <span class="kicker">WhatsApp fallback</span>
         <div class="card-head" style="margin-top:4px;">
           <h2 id="copy-title">Copy the poll lines</h2>
@@ -82,6 +86,7 @@
 
     <script src="games.js"></script>
     <script src="i18n.js"></script>
+    <script src="sections.js"></script>
     <script>
       (function () {
         "use strict";

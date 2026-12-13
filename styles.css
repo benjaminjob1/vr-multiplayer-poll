@@ -122,6 +122,45 @@
       .card-sub { color: var(--ink-soft); font-size: 0.94rem; margin-top: 5px; }
       .suggested-countdown { color: var(--ink-faint); font-size: 0.85rem; margin-top: 6px; }
 
+      /* ---------- Collapsible sections + shortcuts (13 Dec 2026) ---------- */
+      .section-shortcuts {
+        position: sticky; top: 8px; z-index: 50;
+        display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none;
+        padding: 8px; margin-top: 16px;
+        background: rgba(10, 22, 36, 0.92); border: 1px solid var(--line);
+        border-radius: 999px; backdrop-filter: blur(6px);
+        -webkit-overflow-scrolling: touch;
+      }
+      .section-shortcuts::-webkit-scrollbar { display: none; }
+      .section-shortcuts button {
+        flex: none; min-height: 40px; padding: 8px 16px; border-radius: 999px;
+        border: 1px solid var(--line); background: var(--surface-3);
+        color: var(--ink); font: inherit; font-size: 0.92rem; font-weight: 700;
+        cursor: pointer; white-space: nowrap;
+      }
+      .section-shortcuts button:hover,
+      .section-shortcuts button:focus-visible { border-color: var(--teal); color: var(--teal-bright); }
+      .collapse-toggle {
+        flex: none; display: inline-flex; align-items: center; gap: 6px;
+        min-height: 40px; padding: 6px 14px; border-radius: 999px;
+        border: 1px solid var(--line); background: var(--surface-3);
+        color: var(--ink-soft); font: inherit; font-size: 0.88rem; font-weight: 700;
+        cursor: pointer;
+      }
+      .collapse-toggle:hover,
+      .collapse-toggle:focus-visible { border-color: var(--teal); color: var(--teal-bright); }
+      .collapse-chevron { transition: transform 0.15s ease; font-size: 0.8rem; }
+      .is-collapsed .collapse-chevron { transform: rotate(-90deg); }
+      .collapse-body[hidden] { display: none; }
+      .collapse-subhead {
+        display: flex; align-items: center; justify-content: space-between;
+        gap: 12px; flex-wrap: wrap;
+      }
+      [data-collapse] { scroll-margin-top: 76px; }
+      @media (prefers-reduced-motion: reduce) {
+        .collapse-chevron { transition: none; }
+      }
+
       /* ---------- The one poll ---------- */
       .poll-block { margin-top: 18px; }
       .poll-block + .poll-block { border-top: 1px solid var(--line); padding-top: 18px; }

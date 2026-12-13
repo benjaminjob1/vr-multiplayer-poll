@@ -51,7 +51,15 @@
         <nav class="site-nav" id="site-nav" aria-label="Pages"></nav>
       </header>
 
-      <section class="card" aria-labelledby="games-title">
+      <nav class="section-shortcuts" aria-label="Sections">
+        <button type="button" data-shortcut-target="details-section">Game details</button>
+        <button type="button" data-shortcut-target="suggested-section">Suggested multiplayer VR games</button>
+        <button type="button" data-shortcut-target="owned-section">Games we own</button>
+        <button type="button" data-shortcut-target="request-section">Request a game</button>
+        <button type="button" data-shortcut-target="search-section">Search Steam &amp; Meta Horizon</button>
+      </nav>
+
+      <section class="card" id="details-section" aria-labelledby="games-title" data-collapse="details" data-collapse-default="open">
         <span class="kicker">This week's picks</span>
         <div class="card-head" style="margin-top:4px;">
           <h2 id="games-title">Game details</h2>
@@ -60,7 +68,7 @@
         <div class="game-list" id="game-list"></div>
       </section>
 
-      <section class="card" aria-labelledby="search-title">
+      <section class="card" id="search-section" aria-labelledby="search-title" data-collapse="search" data-collapse-default="closed">
         <span class="kicker">Find a game</span>
         <div class="card-head" style="margin-top:4px;">
           <h2 id="search-title">Search Steam &amp; Meta Horizon</h2>
@@ -79,7 +87,7 @@
         <div id="search-results"></div>
       </section>
 
-      <section class="card" aria-labelledby="suggested-title">
+      <section class="card" id="suggested-section" aria-labelledby="suggested-title" data-collapse="suggested" data-collapse-default="open">
         <span class="kicker">Ideas to try</span>
         <div class="card-head" style="margin-top:4px;">
           <h2 id="suggested-title">Suggested multiplayer VR games</h2>
@@ -108,7 +116,7 @@
         </div>
       </section>
 
-      <section class="card" aria-labelledby="owned-title">
+      <section class="card" id="owned-section" aria-labelledby="owned-title" data-collapse="owned" data-collapse-default="closed">
         <span class="kicker">Who owns what</span>
         <div class="card-head" style="margin-top:4px;">
           <h2 id="owned-title">Games we own</h2>
@@ -198,7 +206,7 @@
         </div>
       </section>
 
-      <section class="card" aria-labelledby="request-title">
+      <section class="card" id="request-section" aria-labelledby="request-title" data-collapse="request" data-collapse-default="closed">
         <span class="kicker">Your turn</span>
         <div class="card-head" style="margin-top:4px;">
           <h2 id="request-title">Request a game</h2>
@@ -255,6 +263,7 @@
     <script src="suggestions.js"></script>
     <script src="games.js"></script>
     <script src="i18n.js"></script>
+    <script src="sections.js"></script>
     <script src="ratings.js"></script>
     <script>
       (function () {

@@ -52,8 +52,17 @@
         <nav class="site-nav" id="site-nav" aria-label="Pages"></nav>
       </header>
 
+      <nav class="section-shortcuts" aria-label="Sections">
+        <button type="button" data-shortcut-target="pass-card">Unlock Manage</button>
+        <button type="button" data-shortcut-target="votes-section">Manage votes</button>
+        <button type="button" data-shortcut-target="email-section">Email</button>
+        <button type="button" data-shortcut-target="edit-section">Change the games</button>
+        <button type="button" data-shortcut-target="req-section">Game requests</button>
+        <button type="button" data-shortcut-target="results-section">Results</button>
+      </nav>
+
       <!-- Passcode -->
-      <section class="card" aria-labelledby="pass-title" id="pass-card">
+      <section class="card" aria-labelledby="pass-title" id="pass-card" data-collapse="unlock" data-collapse-default="open">
         <span class="kicker">Manage access</span>
         <div class="card-head" style="margin-top:4px;">
           <h2 id="pass-title">Unlock Manage</h2>
@@ -85,7 +94,7 @@
       </section>
 
       <!-- Admin controls: only visible once unlocked with the admin passcode -->
-      <section class="card" aria-labelledby="admin-title" id="admin-card" hidden>
+      <section class="card" aria-labelledby="admin-title" id="admin-card" data-collapse="admin" data-collapse-default="open" hidden>
         <span class="kicker">Admin</span>
         <div class="card-head" style="margin-top:4px;">
           <h2 id="admin-title">Permissions</h2>
@@ -151,7 +160,7 @@
             <button class="btn-vote" type="submit" id="change-pass-submit">Change passcode</button>
           </div>
         </form>
-        <h3 style="margin-top:18px;">Email notifications</h3>
+        <h3 style="margin-top:18px;" id="email-section">Email notifications</h3>
         <p class="card-sub">One switch per event — no duplicates. Admin alerts go to every address below; switches marked "(yours)" apply to your address and match the vote form. You never get two emails for the same event. Email only — there are no WhatsApp notifications.</p>
         <div id="notify-off" class="offline-note" hidden>Email notifications are off — no email service is connected yet. Add a <strong>RESEND_API_KEY</strong> in Vercel (project → Settings → Environment Variables, Production scope), then redeploy. Get a free key at <a href="https://resend.com" target="_blank" rel="noopener">resend.com</a> — no card needed for the free tier. Until then, no emails are sent and nothing is lost: requests still show here.</div>
         <form class="req-form" id="notify-form">
@@ -227,7 +236,7 @@
       </section>
 
       <!-- Shared results (read-only, no passcode needed) -->
-      <section class="card" aria-labelledby="results-title">
+      <section class="card" id="results-section" aria-labelledby="results-title" data-collapse="results" data-collapse-default="closed">
         <span class="kicker">This week</span>
         <div class="card-head" style="margin-top:4px;">
           <h2 id="results-title">Shared results</h2>
@@ -239,7 +248,7 @@
       <!-- Manage votes (Ben, 12 Dec 2026): admin only. Lists every
            vote in the current and next week; edit or delete any of
            them. Works after voting closes. -->
-      <section class="card" aria-labelledby="votes-title">
+      <section class="card" id="votes-section" aria-labelledby="votes-title" data-collapse="votes" data-collapse-default="open">
         <span class="kicker">Admin</span>
         <div class="card-head" style="margin-top:4px;">
           <h2 id="votes-title">Manage votes</h2>
@@ -251,7 +260,7 @@
       </section>
 
       <!-- Edit this week's games -->
-      <section class="card" aria-labelledby="edit-title">
+      <section class="card" id="edit-section" aria-labelledby="edit-title" data-collapse="edit" data-collapse-default="closed">
         <span class="kicker">Next week</span>
         <div class="card-head" style="margin-top:4px;">
           <h2 id="edit-title">Change the games</h2>
@@ -268,7 +277,7 @@
       </section>
 
       <!-- Next week's draft -->
-      <section class="card" aria-labelledby="draft-title">
+      <section class="card" aria-labelledby="draft-title" data-collapse="draft" data-collapse-default="closed">
         <span class="kicker">Next week</span>
         <div class="card-head" style="margin-top:4px;">
           <h2 id="draft-title">Next week's draft</h2>
@@ -282,7 +291,7 @@
       </section>
 
       <!-- Requests -->
-      <section class="card" aria-labelledby="req-title">
+      <section class="card" id="req-section" aria-labelledby="req-title" data-collapse="requests" data-collapse-default="open">
         <span class="kicker">Requests</span>
         <div class="card-head" style="margin-top:4px;">
           <h2 id="req-title">Game requests</h2>
@@ -293,7 +302,7 @@
       </section>
 
       <!-- Past weeks -->
-      <section class="card" aria-labelledby="past-title" id="past-card" hidden>
+      <section class="card" aria-labelledby="past-title" id="past-card" data-collapse="past" data-collapse-default="closed" hidden>
         <span class="kicker">History</span>
         <div class="card-head" style="margin-top:4px;">
           <h2 id="past-title">Past weeks</h2>
@@ -301,7 +310,7 @@
         <ul class="req-list" id="past-list"></ul>
       </section>
 
-      <section class="card" aria-labelledby="session-title">
+      <section class="card" aria-labelledby="session-title" data-collapse="session" data-collapse-default="closed">
         <span class="kicker">Session</span>
         <div class="card-head" style="margin-top:4px;">
           <h2 id="session-title">Next session</h2>
@@ -317,6 +326,7 @@
 
     <script src="games.js"></script>
     <script src="i18n.js"></script>
+    <script src="sections.js"></script>
     <script src="ratings.js"></script>
     <script>
       (function () {
