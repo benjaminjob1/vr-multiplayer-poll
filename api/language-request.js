@@ -50,7 +50,12 @@ module.exports = async function handler(req, res) {
     let emailed = false;
     try {
       const recipients = (state.notifications && state.notifications.emails) || [];
-      if (recipients.length && Notify.isEmailConfigured()) {
+      // Admin switches (Ben, 13 Dec 2026): separate toggles for
+      // language requests and translation feedback, both default
+      // ON, master switch respected via notificationEnabled.
+      // Storage in Manage happens either way.
+      const toggleKey = type === "feedback" ? "translationFeedback" : "languageRequest";
+      if (recipients.length && Notify.isEmailConfigured() && S.notificationEnabled(state, toggleKey)) {
         const isFeedback = type === "feedback";
         const prompt = isFeedback
           ? "Fix this translation issue on the VR poll site (vr-multiplayer-poll): " + language + " — " + note + ". Update the translation dictionary, keep other languages consistent, ship live and verify."

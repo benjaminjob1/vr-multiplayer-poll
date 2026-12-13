@@ -172,6 +172,8 @@
             <label><input type="checkbox" id="notify-all-votes" checked /> All votes made — email once when everyone on the Required voters list below has voted</label>
             <label><input type="checkbox" id="notify-game-request" checked /> Game request — email when someone requests a game</label>
             <label><input type="checkbox" id="notify-saturday" checked /> Saturday reminder — email on Saturday evening with next week's draft and requests waiting</label>
+            <label><input type="checkbox" id="notify-language-request" checked /> Language request — email when someone requests a new site language</label>
+            <label><input type="checkbox" id="notify-translation-feedback" checked /> Translation feedback — email when someone reports a translation issue</label>
             <p class="manage-note">Each switch controls only its own email. Anonymous votes never count toward "All votes made".</p>
           </div>
           <div class="vote-actions">
@@ -578,6 +580,8 @@
             document.getElementById("notify-all-votes").checked = t.allVotes !== false;
             document.getElementById("notify-game-request").checked = t.gameRequest !== false;
             document.getElementById("notify-saturday").checked = t.saturdayReminder !== false;
+            document.getElementById("notify-language-request").checked = t.languageRequest !== false;
+            document.getElementById("notify-translation-feedback").checked = t.translationFeedback !== false;
             renderNotifyList();
             requiredVoters = Array.isArray(data.requiredVoters) ? data.requiredVoters.slice() : [];
             renderRequiredList();
@@ -608,6 +612,8 @@
               allVotes: document.getElementById("notify-all-votes").checked,
               gameRequest: document.getElementById("notify-game-request").checked,
               saturdayReminder: document.getElementById("notify-saturday").checked,
+              languageRequest: document.getElementById("notify-language-request").checked,
+              translationFeedback: document.getElementById("notify-translation-feedback").checked,
             },
           };
           VRPoll.manageCall("set-notification-toggles", toggles, token).then(function () {
