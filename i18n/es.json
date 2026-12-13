@@ -724,5 +724,11 @@
  "🗑️ Delete my vote…": "🗑️ Eliminar mi voto…",
  "🗑️ Delete this vote…": "🗑️ Eliminar este voto…",
  "🗳️ This week's poll": "🗳️ Encuesta de esta semana",
- "🗳️ Vote": "🗳️ Votar"
+ "🗳️ Vote": "🗳️ Votar",
+ "One switch per event — no duplicates. Admin alerts go to every address below; switches marked \"(yours)\" apply to your address and match the vote form. You never get two emails for the same event. Email only — there are no WhatsApp notifications.": "Un interruptor por evento, sin duplicados. Las alertas de administrador van a todas las direcciones siguientes; los interruptores marcados \"(tuyas)\" se aplican a tu dirección y coinciden con el formulario de voto. Nunca recibes dos correos por el mismo evento. Solo correo: no hay notificaciones de WhatsApp.",
+ "Each address gets the admin alerts. Turn the master switch off to stop all admin alert emails. Anonymous votes never count toward \"All votes made\".": "Cada dirección recibe las alertas de administrador. Desactiva el interruptor principal para detener todos los correos de alerta. Los votos anónimos nunca cuentan para \"Todos los votos realizados\".",
+ "\"New vote\" and \"All votes made\" each cover both the admin alert and your vote-form preference — one switch controls both. If either was on before, the merged switch is on. Only the confirmation is on by default for your vote notifications; everything else is opt-in there.": "\"Nuevo voto\" y \"Todos los votos realizados\" cubren tanto la alerta de administrador como tu preferencia del formulario: un solo interruptor controla ambos. Si alguno estaba activado, el interruptor combinado está activado. Solo la confirmación está activada por defecto en tus notificaciones; el resto es opcional.",
+ "(admin + yours)": "(admin + tuyas)",
+ "(admin)": "(admin)",
+ "(yours)": "(tuyas)"
 }

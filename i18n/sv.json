@@ -722,5 +722,11 @@
  "🗑️ Delete my vote…": "🗑️ Radera min röst…",
  "🗑️ Delete this vote…": "🗑️ Radera den här rösten…",
  "🗳️ This week's poll": "🗳️ Den här veckans omröstning",
- "🗳️ Vote": "🗳️ Rösta"
+ "🗳️ Vote": "🗳️ Rösta",
+ "One switch per event — no duplicates. Admin alerts go to every address below; switches marked \"(yours)\" apply to your address and match the vote form. You never get two emails for the same event. Email only — there are no WhatsApp notifications.": "En brytare per händelse, inga dubbletter. Adminaviseringar går till varje adress nedan; brytare markerade \"(dina)\" gäller din adress och matchar röstformuläret. Du får aldrig två e-postmeddelanden för samma händelse. Endast e-post, inga WhatsApp-aviseringar.",
+ "Each address gets the admin alerts. Turn the master switch off to stop all admin alert emails. Anonymous votes never count toward \"All votes made\".": "Varje adress får adminaviseringarna. Stäng av huvudbrytaren för att stoppa alla adminaviseringar via e-post. Anonyma röster räknas aldrig till \"Alla röster lagda\".",
+ "\"New vote\" and \"All votes made\" each cover both the admin alert and your vote-form preference — one switch controls both. If either was on before, the merged switch is on. Only the confirmation is on by default for your vote notifications; everything else is opt-in there.": "\"Ny röst\" och \"Alla röster lagda\" täcker både adminaviseringen och din inställning i röstformuläret — en brytare styr båda. Om någon var på är den sammanslagna brytaren på. I dina aviseringar är bara bekräftelsen på som standard; resten är valfritt.",
+ "(admin + yours)": "(admin + dina)",
+ "(admin)": "(admin)",
+ "(yours)": "(dina)"
 }

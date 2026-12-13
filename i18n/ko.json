@@ -727,5 +727,11 @@
  "🗑️ Delete my vote…": "🗑️ 내 투표 삭제…",
  "🗑️ Delete this vote…": "🗑️ 이 투표 삭제…",
  "🗳️ This week's poll": "🗳️ 이번 주 투표",
- "🗳️ Vote": "🗳️ 투표"
+ "🗳️ Vote": "🗳️ 투표",
+ "One switch per event — no duplicates. Admin alerts go to every address below; switches marked \"(yours)\" apply to your address and match the vote form. You never get two emails for the same event. Email only — there are no WhatsApp notifications.": "이벤트마다 스위치 하나, 중복이 없습니다. 관리자 알림은 아래 모든 주소로 가고, \"(내 것)\"으로 표시된 스위치는 내 주소에 적용되며 투표 양식과 일치합니다. 같은 이벤트로 이메일을 두 번 받지 않습니다. 이메일만 가능하며 WhatsApp 알림은 없습니다.",
+ "Each address gets the admin alerts. Turn the master switch off to stop all admin alert emails. Anonymous votes never count toward \"All votes made\".": "모든 주소가 관리자 알림을 받습니다. 마스터 스위치를 끄면 모든 관리자 알림 이메일이 중지됩니다. 익명 투표는 \"모든 투표 완료\"에 절대 포함되지 않습니다.",
+ "\"New vote\" and \"All votes made\" each cover both the admin alert and your vote-form preference — one switch controls both. If either was on before, the merged switch is on. Only the confirmation is on by default for your vote notifications; everything else is opt-in there.": "\"새 투표\"와 \"모든 투표 완료\"는 관리자 알림과 투표 양식 설정을 모두 포함합니다. 스위치 하나로 둘 다 제어합니다. 둘 중 하나라도 켜져 있었다면 통합 스위치가 켜집니다. 내 알림에서는 확인만 기본으로 켜져 있고 나머지는 선택 사항입니다.",
+ "(admin + yours)": "(관리자 + 내 것)",
+ "(admin)": "(관리자)",
+ "(yours)": "(내 것)"
 }

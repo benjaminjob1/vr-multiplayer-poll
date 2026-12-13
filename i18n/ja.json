@@ -727,5 +727,11 @@
  "🗑️ Delete my vote…": "🗑️ 投票を削除…",
  "🗑️ Delete this vote…": "🗑️ この投票を削除…",
  "🗳️ This week's poll": "🗳️ 今週の投票",
- "🗳️ Vote": "🗳️ 投票"
+ "🗳️ Vote": "🗳️ 投票",
+ "One switch per event — no duplicates. Admin alerts go to every address below; switches marked \"(yours)\" apply to your address and match the vote form. You never get two emails for the same event. Email only — there are no WhatsApp notifications.": "イベントごとにスイッチは1つ、重複はありません。管理者アラートは以下のすべてのアドレスに届き、「（あなた）」と表示されたスイッチはあなたのアドレスに適用され、投票フォームと一致します。同じイベントでメールが2通届くことはありません。メールのみで、WhatsApp通知はありません。",
+ "Each address gets the admin alerts. Turn the master switch off to stop all admin alert emails. Anonymous votes never count toward \"All votes made\".": "すべてのアドレスに管理者アラートが届きます。マスタースイッチをオフにすると、すべての管理者アラートメールが停止します。匿名投票は「全員の投票完了」に決して数えられません。",
+ "\"New vote\" and \"All votes made\" each cover both the admin alert and your vote-form preference — one switch controls both. If either was on before, the merged switch is on. Only the confirmation is on by default for your vote notifications; everything else is opt-in there.": "「新しい投票」と「全員の投票完了」は、管理者アラートと投票フォームの設定の両方をカバーします。1つのスイッチで両方を制御します。どちらかがオンだった場合、統合スイッチはオンです。あなたの通知では確認のみがデフォルトでオンで、他は任意です。",
+ "(admin + yours)": "（管理者 + あなた）",
+ "(admin)": "（管理者）",
+ "(yours)": "（あなた）"
 }

@@ -731,5 +731,11 @@
  "🗑️ Delete my vote…": "🗑️ Oyumu sil…",
  "🗑️ Delete this vote…": "🗑️ Bu oyu sil…",
  "🗳️ This week's poll": "🗳️ Bu haftanın anketi",
- "🗳️ Vote": "🗳️ Oy ver"
+ "🗳️ Vote": "🗳️ Oy ver",
+ "One switch per event — no duplicates. Admin alerts go to every address below; switches marked \"(yours)\" apply to your address and match the vote form. You never get two emails for the same event. Email only — there are no WhatsApp notifications.": "Olay başına bir düğme, yinelenen yok. Yönetici uyarıları aşağıdaki her adrese gider; \"(sizin)\" işaretli düğmeler adresinize uygulanır ve oy formuyla eşleşir. Aynı olay için asla iki e-posta almazsınız. Yalnızca e-posta, WhatsApp bildirimi yok.",
+ "Each address gets the admin alerts. Turn the master switch off to stop all admin alert emails. Anonymous votes never count toward \"All votes made\".": "Her adres yönetici uyarılarını alır. Tüm yönetici uyarı e-postalarını durdurmak için ana düğmeyi kapatın. Anonim oylar \"Tüm oylar verildi\" için asla sayılmaz.",
+ "\"New vote\" and \"All votes made\" each cover both the admin alert and your vote-form preference — one switch controls both. If either was on before, the merged switch is on. Only the confirmation is on by default for your vote notifications; everything else is opt-in there.": "\"Yeni oy\" ve \"Tüm oylar verildi\", hem yönetici uyarısını hem de oy formundaki tercihinizi kapsar — tek düğme ikisini de kontrol eder. Biri önceden açıksa birleştirilmiş düğme açıktır. Bildirimlerinizde varsayılan olarak yalnızca onay açıktır; gerisi isteğe bağlıdır.",
+ "(admin + yours)": "(yönetici + sizin)",
+ "(admin)": "(yönetici)",
+ "(yours)": "(sizin)"
 }

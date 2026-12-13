@@ -778,5 +778,11 @@
  "🗑️ Delete my vote…",
  "🗑️ Delete this vote…",
  "🗳️ This week's poll",
- "🗳️ Vote"
+ "🗳️ Vote",
+ "One switch per event — no duplicates. Admin alerts go to every address below; switches marked \"(yours)\" apply to your address and match the vote form. You never get two emails for the same event. Email only — there are no WhatsApp notifications.",
+ "Each address gets the admin alerts. Turn the master switch off to stop all admin alert emails. Anonymous votes never count toward \"All votes made\".",
+ "\"New vote\" and \"All votes made\" each cover both the admin alert and your vote-form preference — one switch controls both. If either was on before, the merged switch is on. Only the confirmation is on by default for your vote notifications; everything else is opt-in there.",
+ "(admin + yours)",
+ "(admin)",
+ "(yours)"
 ]

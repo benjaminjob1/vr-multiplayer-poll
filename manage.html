@@ -152,7 +152,7 @@
           </div>
         </form>
         <h3 style="margin-top:18px;">Email notifications</h3>
-        <p class="card-sub">Admin alerts and your own vote notifications in one place. The addresses below get the admin alerts; your vote notifications use one of those addresses, so you never enter it twice and never get two emails for the same event. Email only — there are no WhatsApp notifications.</p>
+        <p class="card-sub">One switch per event — no duplicates. Admin alerts go to every address below; switches marked "(yours)" apply to your address and match the vote form. You never get two emails for the same event. Email only — there are no WhatsApp notifications.</p>
         <div id="notify-off" class="offline-note" hidden>Email notifications are off — no email service is connected yet. Add a <strong>RESEND_API_KEY</strong> in Vercel (project → Settings → Environment Variables, Production scope), then redeploy. Get a free key at <a href="https://resend.com" target="_blank" rel="noopener">resend.com</a> — no card needed for the free tier. Until then, no emails are sent and nothing is lost: requests still show here.</div>
         <form class="req-form" id="notify-form">
           <div>
@@ -164,28 +164,23 @@
             </div>
             <ul class="req-list" id="notify-list"></ul>
             <p class="result-empty" id="notify-empty">No email addresses yet — add your own above. Nothing is pre-filled.</p>
-            <p class="manage-note">Each address gets the admin alerts below, when their switch is on. Turn the master switch off to stop all admin alert emails.</p>
-          </div>
-          <div>
-            <label><input type="checkbox" id="notify-master" checked /> Email notifications on (master switch)</label>
-            <label><input type="checkbox" id="notify-new-vote" checked /> New vote — email when someone votes for the first time</label>
-            <label><input type="checkbox" id="notify-vote-changed" checked /> Vote changed — email when someone changes their vote</label>
-            <label><input type="checkbox" id="notify-all-votes" checked /> All votes made — email once when everyone on the Required voters list below has voted</label>
-            <label><input type="checkbox" id="notify-game-request" checked /> Game request — email when someone requests a game</label>
-            <label><input type="checkbox" id="notify-saturday" checked /> Saturday reminder — email on Saturday evening with next week's draft and requests waiting</label>
-            <label><input type="checkbox" id="notify-language-request" checked /> Language request — email when someone requests a new site language</label>
-            <label><input type="checkbox" id="notify-translation-feedback" checked /> Translation feedback — email when someone reports a translation issue</label>
-            <p class="manage-note">Each switch controls only its own email. Anonymous votes never count toward "All votes made".</p>
+            <label for="my-email-select">Which address is yours?</label>
+            <select id="my-email-select" style="width:100%;"></select>
+            <p class="manage-note">Each address gets the admin alerts. Turn the master switch off to stop all admin alert emails. Anonymous votes never count toward "All votes made".</p>
           </div>
           <div>
             <h4 style="margin:6px 0;">Your vote notifications</h4>
-            <p class="manage-note">The same preferences as the vote form, for your address above — one shared record, so changing them here updates the vote form and vice versa. Only the confirmation is on by default; everything else is opt-in. One address, one email: if your confirmation covers an event, the admin copy to the same address is skipped.</p>
-            <label for="my-email-select">Which address is yours?</label>
-            <select id="my-email-select" style="width:100%;"></select>
-            <label class="email-pref-check"><input type="checkbox" id="my-email-confirm" checked /> Email me a confirmation of my vote and any changes</label>
-            <label class="email-pref-check"><input type="checkbox" id="my-email-new-votes" /> Email me when new votes are received</label>
-            <label class="email-pref-check"><input type="checkbox" id="my-email-next-week" /> Email me when next week's vote opens</label>
-            <label class="email-pref-check"><input type="checkbox" id="my-email-all-required" /> Email me when all required voters have submitted</label>
+            <label><input type="checkbox" id="notify-master" checked /> Email notifications on (master switch)</label>
+            <label class="email-pref-check"><input type="checkbox" id="my-email-confirm" checked /> Email me a confirmation of my vote and any changes (yours)</label>
+            <label><input type="checkbox" id="notify-new-vote" checked /> New vote — email when someone votes for the first time (admin + yours)</label>
+            <label><input type="checkbox" id="notify-vote-changed" checked /> Vote changed — email when someone changes their vote (admin)</label>
+            <label><input type="checkbox" id="notify-all-votes" checked /> All votes made — email once when everyone on the Required voters list below has voted (admin + yours)</label>
+            <label class="email-pref-check"><input type="checkbox" id="my-email-next-week" /> Email me when next week's vote opens (yours)</label>
+            <label><input type="checkbox" id="notify-game-request" checked /> Game request — email when someone requests a game (admin)</label>
+            <label><input type="checkbox" id="notify-saturday" checked /> Saturday reminder — email on Saturday evening with next week's draft and requests waiting (admin)</label>
+            <label><input type="checkbox" id="notify-language-request" checked /> Language request — email when someone requests a new site language (admin)</label>
+            <label><input type="checkbox" id="notify-translation-feedback" checked /> Translation feedback — email when someone reports a translation issue (admin)</label>
+            <p class="manage-note">"New vote" and "All votes made" each cover both the admin alert and your vote-form preference — one switch controls both. If either was on before, the merged switch is on. Only the confirmation is on by default for your vote notifications; everything else is opt-in there.</p>
           </div>
           <div class="vote-actions">
             <button class="btn-vote" type="submit" id="notify-save">Save email notifications</button>
@@ -548,6 +543,21 @@
         var emailConfigured = false;
         var myEmail = "";
         var emailSubs = [];
+        /* Merged switches: "New vote" and "All votes made" exist both
+           as admin alert toggles and as the admin's own vote-form
+           preferences, so Manage shows one switch for each, controlling
+           both records. On load the merged switch is the union (on if
+           either record was on); saving writes the same value to both,
+           so no preference is lost. */
+        var adminMerged = { newVote: true, allVotes: true };
+        var myMerged = { newVotes: false, allRequired: false };
+        var adminTogglesLoaded = false;
+        var myPrefsLoaded = false;
+        function refreshMergedSwitches() {
+          if (!adminTogglesLoaded || !myPrefsLoaded) return;
+          document.getElementById("notify-new-vote").checked = adminMerged.newVote || myMerged.newVotes;
+          document.getElementById("notify-all-votes").checked = adminMerged.allVotes || myMerged.allRequired;
+        }
         function renderMyEmailSelect() {
           var sel = document.getElementById("my-email-select");
           if (!sel) return;
@@ -642,9 +652,13 @@
             emailConfigured = !!n.configured;
             document.getElementById("notify-master").checked = n.enabled !== false;
             var t = n.toggles || {};
-            document.getElementById("notify-new-vote").checked = t.newVote !== false;
+            adminMerged.newVote = t.newVote !== false;
+            document.getElementById("notify-new-vote").checked = adminMerged.newVote;
             document.getElementById("notify-vote-changed").checked = t.voteChanged !== false;
-            document.getElementById("notify-all-votes").checked = t.allVotes !== false;
+            adminMerged.allVotes = t.allVotes !== false;
+            document.getElementById("notify-all-votes").checked = adminMerged.allVotes;
+            adminTogglesLoaded = true;
+            refreshMergedSwitches();
             document.getElementById("notify-game-request").checked = t.gameRequest !== false;
             document.getElementById("notify-saturday").checked = t.saturdayReminder !== false;
             document.getElementById("notify-language-request").checked = t.languageRequest !== false;
@@ -661,9 +675,11 @@
           myEmail = (data && data.email) || myEmail;
           var prefs = (data && data.prefs) || {};
           document.getElementById("my-email-confirm").checked = prefs.confirm !== false;
-          document.getElementById("my-email-new-votes").checked = !!prefs.newVotes;
+          myMerged.newVotes = !!prefs.newVotes;
           document.getElementById("my-email-next-week").checked = !!prefs.nextWeekOpen;
-          document.getElementById("my-email-all-required").checked = !!prefs.allRequired;
+          myMerged.allRequired = !!prefs.allRequired;
+          myPrefsLoaded = true;
+          refreshMergedSwitches();
           if (data && Array.isArray(data.subscriptions)) {
             emailSubs = data.subscriptions;
             renderEmailSubs();
@@ -678,6 +694,12 @@
         document.getElementById("my-email-select").addEventListener("change", function (e) {
           myEmail = e.target.value;
           loadMyEmailPrefs(myEmail);
+        });
+        document.getElementById("notify-new-vote").addEventListener("change", function (e) {
+          adminMerged.newVote = myMerged.newVotes = e.target.checked;
+        });
+        document.getElementById("notify-all-votes").addEventListener("change", function (e) {
+          adminMerged.allVotes = myMerged.allRequired = e.target.checked;
         });
         document.getElementById("notify-add").addEventListener("click", function () {
           var input = document.getElementById("notify-email-input");
@@ -718,13 +740,15 @@
               email: selected,
               prefs: {
                 confirm: document.getElementById("my-email-confirm").checked,
-                newVotes: document.getElementById("my-email-new-votes").checked,
+                newVotes: document.getElementById("notify-new-vote").checked,
                 nextWeekOpen: document.getElementById("my-email-next-week").checked,
-                allRequired: document.getElementById("my-email-all-required").checked
+                allRequired: document.getElementById("notify-all-votes").checked
               }
             }, token);
           }).then(function (data) {
             btn.disabled = false;
+            adminMerged.newVote = myMerged.newVotes = document.getElementById("notify-new-vote").checked;
+            adminMerged.allVotes = myMerged.allRequired = document.getElementById("notify-all-votes").checked;
             if (data) applyMyEmailPrefs(data);
             VRPoll.toast("Email notifications saved ✓");
           }).catch(function (err) {

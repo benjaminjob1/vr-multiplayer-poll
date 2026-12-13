@@ -727,5 +727,11 @@
  "🗑️ Delete my vote…": "🗑️ 删除我的投票…",
  "🗑️ Delete this vote…": "🗑️ 删除此票…",
  "🗳️ This week's poll": "🗳️ 本周投票",
- "🗳️ Vote": "🗳️ 投票"
+ "🗳️ Vote": "🗳️ 投票",
+ "One switch per event — no duplicates. Admin alerts go to every address below; switches marked \"(yours)\" apply to your address and match the vote form. You never get two emails for the same event. Email only — there are no WhatsApp notifications.": "每个事件一个开关，没有重复。管理员提醒会发送到下方每个地址；标有“（你的）”的开关适用于你的地址，并与投票表单一致。同一事件绝不会收到两封邮件。仅限电子邮件，没有 WhatsApp 通知。",
+ "Each address gets the admin alerts. Turn the master switch off to stop all admin alert emails. Anonymous votes never count toward \"All votes made\".": "每个地址都会收到管理员提醒。关闭主开关可停止所有管理员提醒邮件。匿名投票永远不计入“所有投票已完成”。",
+ "\"New vote\" and \"All votes made\" each cover both the admin alert and your vote-form preference — one switch controls both. If either was on before, the merged switch is on. Only the confirmation is on by default for your vote notifications; everything else is opt-in there.": "“新投票”和“所有投票已完成”同时涵盖管理员提醒和你在投票表单中的偏好——一个开关控制两者。如果之前任一为开启，合并后的开关即为开启。你的通知中默认仅开启确认；其余均为自选。",
+ "(admin + yours)": "（管理员 + 你的）",
+ "(admin)": "（管理员）",
+ "(yours)": "（你的）"
 }
