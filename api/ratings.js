@@ -14,7 +14,8 @@ const Steam = require("../lib/steam");
 const SUGGESTED = require("../lib/suggested-ratings.json");
 
 const CACHE_MS = 60 * 60 * 1000;
-const cache = new Map(); // key "appid:<id>" or "name:<norm>" -> { at, value }
+const cache = new Map();
+let suggestedCache = null; // { at, body } 6h in-memory, CDN headers in vercel.json // key "appid:<id>" or "name:<norm>" -> { at, value }
 
 function cacheGet(key) {
   const hit = cache.get(key);
@@ -75,6 +76,11 @@ async function ratingFor(game) {
 module.exports = async function handler(req, res) {
   const url = new URL(req.url, "http://localhost");
   if (req.method === "GET" && url.searchParams.get("suggested") === "1") {
+    if (suggestedCache && Date.now() - suggestedCache.at < 6 * 60 * 60 * 1000) {
+      res.statusCode = 200; res.setHeader("Content-Type", "application/json");
+      res.setHeader("Cache-Control", "public, s-maxage=21600, stale-while-revalidate=86400");
+      return res.end(suggestedCache.body);
+    }
     const ratings = await Promise.all(SUGGESTED.map(async (g) => {
       const r = await Steam.steamReviews(g.appid, g);
       const ok = r && r.score >= 0 && r.score <= 100 && r.reviews > 0 && Math.abs(r.score - g.steamScore) <= 5 && r.reviews >= g.steamReviews * 0.95;
@@ -83,7 +89,9 @@ module.exports = async function handler(req, res) {
     res.statusCode = 200;
     res.setHeader("Content-Type", "application/json");
     res.setHeader("Cache-Control", "public, s-maxage=21600, stale-while-revalidate=86400");
-    return res.end(JSON.stringify({ ratings, updatedAt: new Date().toISOString() }));
+    const body = JSON.stringify({ ratings, updatedAt: new Date().toISOString() });
+    suggestedCache = { at: Date.now(), body };
+    return res.end(body);
   }
   if (req.method === "GET") {
     const appid = url.searchParams.get("appid");
