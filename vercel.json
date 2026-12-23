@@ -8,5 +8,16 @@
       "path": "/api/remind?job=next-week-open",
       "schedule": "5 0 * * *"
     }
+  ],
+  "headers": [
+    {
+      "source": "/api/ratings",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, s-maxage=21600, stale-while-revalidate=86400"
+        }
+      ]
+    }
   ]
 }
