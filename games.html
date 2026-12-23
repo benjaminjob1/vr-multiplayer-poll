@@ -2840,6 +2840,7 @@
           if (cached) applyState(cached, true);
           else offlineNote.hidden = false;
         });
+        window.addEventListener("vr-ratings-updated", function () { renderSuggestions(lastPollLines); });
       })();
     </script>
   </body>

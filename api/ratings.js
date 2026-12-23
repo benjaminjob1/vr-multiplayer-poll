@@ -11,6 +11,7 @@
 
 const { json, readJsonBody } = require("../lib/http");
 const Steam = require("../lib/steam");
+const SUGGESTED = require("../lib/suggested-ratings.json");
 
 const CACHE_MS = 60 * 60 * 1000;
 const cache = new Map(); // key "appid:<id>" or "name:<norm>" -> { at, value }
@@ -73,6 +74,17 @@ async function ratingFor(game) {
 
 module.exports = async function handler(req, res) {
   const url = new URL(req.url, "http://localhost");
+  if (req.method === "GET" && url.searchParams.get("suggested") === "1") {
+    const ratings = await Promise.all(SUGGESTED.map(async (g) => {
+      const r = await Steam.steamReviews(g.appid, g);
+      const ok = r && r.score >= 0 && r.score <= 100 && r.reviews > 0 && Math.abs(r.score - g.steamScore) <= 5 && r.reviews >= g.steamReviews * 0.95;
+      return { name: g.name, appid: g.appid, steamScore: ok ? r.score : g.steamScore, steamReviews: ok ? r.reviews : g.steamReviews, live: !!ok };
+    }));
+    res.statusCode = 200;
+    res.setHeader("Content-Type", "application/json");
+    res.setHeader("Cache-Control", "public, s-maxage=21600, stale-while-revalidate=86400");
+    return res.end(JSON.stringify({ ratings, updatedAt: new Date().toISOString() }));
+  }
   if (req.method === "GET") {
     const appid = url.searchParams.get("appid");
     const name = url.searchParams.get("name");

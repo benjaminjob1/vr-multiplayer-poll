@@ -1428,6 +1428,7 @@
             document.getElementById("results-body").innerHTML = "<p class=\"result-empty\">Shared results aren't available right now — try reloading the page.</p>";
           }
         });
+        window.addEventListener("vr-ratings-updated", function () { renderVoteOptions(); });
       })();
     </script>
   </body>

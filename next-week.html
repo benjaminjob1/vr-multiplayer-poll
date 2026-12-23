@@ -1402,6 +1402,7 @@
           document.getElementById("vote-offline").hidden = false;
           document.getElementById("results-body").innerHTML = "<p class=\"result-empty\">Next week's poll isn't available right now — try reloading the page.</p>";
         });
+        window.addEventListener("vr-ratings-updated", function () { renderVoteOptions(); });
       })();
     </script>
   </body>

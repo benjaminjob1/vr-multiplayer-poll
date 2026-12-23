@@ -22,56 +22,56 @@
       "name": "Demeo x Dungeons & Dragons: Battlemarked",
       "steamAppId": 3124340,
       "steamScore": 82,
-      "steamReviews": 1410,
+      "steamReviews": 1426,
       "released": "2025-11-20"
     },
     {
       "name": "Walkabout Mini Golf",
       "steamAppId": 1408230,
       "steamScore": 97,
-      "steamReviews": 2781,
+      "steamReviews": 2784,
       "released": "2021-07-15"
     },
     {
       "name": "Among Us 3D",
       "steamAppId": 1849900,
       "steamScore": 75,
-      "steamReviews": 1879,
+      "steamReviews": 1883,
       "released": "2022-11-10"
     },
     {
       "name": "Demeo",
       "steamAppId": 1484280,
-      "steamScore": 87,
-      "steamReviews": 1714,
+      "steamScore": 86,
+      "steamReviews": 1717,
       "released": "2021-05-06"
     },
     {
       "name": "After the Fall",
       "steamAppId": 751630,
       "steamScore": 76,
-      "steamReviews": 1557,
+      "steamReviews": 1558,
       "released": "2021-12-09"
     },
     {
       "name": "Gorilla Tag",
       "steamAppId": 1533390,
       "steamScore": 93,
-      "steamReviews": 48877,
+      "steamReviews": 49025,
       "released": "2023-01-01"
     },
     {
       "name": "VRChat",
       "steamAppId": 438100,
       "steamScore": 68,
-      "steamReviews": 183841,
+      "steamReviews": 183973,
       "released": "2017-02-01"
     },
     {
       "name": "Pavlov",
       "steamAppId": 555160,
       "steamScore": 88,
-      "steamReviews": 30976,
+      "steamReviews": 30978,
       "released": "2024-12-04"
     },
     {
@@ -84,7 +84,7 @@
       "name": "Breachers",
       "steamAppId": 1922010,
       "steamScore": 83,
-      "steamReviews": 1388,
+      "steamReviews": 1391,
       "released": "2023-04-13"
     },
     {
@@ -98,49 +98,49 @@
       "name": "Keep Talking and Nobody Explodes",
       "steamAppId": 341800,
       "steamScore": 98,
-      "steamReviews": 8166,
+      "steamReviews": 8172,
       "released": "2015-10-08"
     },
     {
       "name": "Contractors",
       "steamAppId": 963930,
       "steamScore": 82,
-      "steamReviews": 3017,
+      "steamReviews": 3020,
       "released": "2018-12-14"
     },
     {
       "name": "Resonite",
       "steamAppId": 2519830,
       "steamScore": 79,
-      "steamReviews": 1699,
+      "steamReviews": 1708,
       "released": "2023-10-06"
     },
     {
       "name": "Ancient Dungeon",
       "steamAppId": 1125240,
       "steamScore": 95,
-      "steamReviews": 1658,
+      "steamReviews": 1666,
       "released": "2021-11-03"
     },
     {
       "name": "IRONSTRIKE",
       "steamAppId": 3233230,
-      "steamScore": 91,
-      "steamReviews": 45,
+      "steamScore": 90,
+      "steamReviews": 44,
       "released": "2024-10-11"
     },
     {
       "name": "Arizona Sunshine 2",
       "steamAppId": 1540210,
       "steamScore": 84,
-      "steamReviews": 1526,
+      "steamReviews": 1533,
       "released": "2023-12-07"
     },
     {
       "name": "Ghosts of Tabor",
       "steamAppId": 1957780,
       "steamScore": 70,
-      "steamReviews": 7577,
+      "steamReviews": 7593,
       "released": "2023-03-20"
     },
     {
@@ -168,56 +168,56 @@
       "name": "Zero Caliber 2",
       "steamAppId": 2719740,
       "steamScore": 78,
-      "steamReviews": 476,
+      "steamReviews": 480,
       "released": "2025-10-30"
     },
     {
       "name": "Elven Assassin",
       "steamAppId": 503770,
       "steamScore": 83,
-      "steamReviews": 633,
+      "steamReviews": 634,
       "released": "2022-09-14"
     },
     {
       "name": "Green Hell VR",
       "steamAppId": 1782330,
       "steamScore": 57,
-      "steamReviews": 1161,
+      "steamReviews": 1168,
       "released": "2022-06-09"
     },
     {
       "name": "Puzzling Places",
       "steamAppId": 3530820,
-      "steamScore": 96,
-      "steamReviews": 243,
+      "steamScore": 95,
+      "steamReviews": 248,
       "released": "2026-04-09"
     },
     {
       "name": "Beat Saber",
       "steamAppId": 620980,
       "steamScore": 95,
-      "steamReviews": 53195,
+      "steamReviews": 53212,
       "released": "2019-05-21"
     },
     {
       "name": "Into the Radius 2",
       "steamAppId": 2307350,
       "steamScore": 79,
-      "steamReviews": 4186,
+      "steamReviews": 4194,
       "released": "2026-04-23"
     },
     {
       "name": "PAYDAY: Aces High",
       "steamAppId": 3456660,
-      "steamScore": 65,
-      "steamReviews": 234,
+      "steamScore": 63,
+      "steamReviews": 241,
       "released": "2026-11-05"
     },
     {
       "name": "Legendary Tales",
       "steamAppId": 1465070,
       "steamScore": 75,
-      "steamReviews": 2131,
+      "steamReviews": 2134,
       "released": "2024-02-08"
     }
   ];
@@ -395,6 +395,23 @@
     queueLive(el, name, links);
     return el;
   }
+
+  /* Runtime latest (Ben, 23 Dec 2026): fetch live suggested-game
+     ratings from /api/ratings?suggested=1 (CDN-cached 6h), merge over
+     the baked fallback above and into SUGGESTIONS, then tell pages to
+     re-render. No redeploy needed for score changes; if the fetch
+     fails the baked values simply stay. Population: One is manual. */
+  fetch("/api/ratings?suggested=1").then(function (res) { return res.json(); }).then(function (data) {
+    var changed = false;
+    (data.ratings || []).forEach(function (r) {
+      var ex = find(r.name, ["https://store.steampowered.com/app/" + r.appid + "/"]);
+      if (ex && (ex.steamScore !== r.steamScore || ex.steamReviews !== r.steamReviews)) { ex.steamScore = r.steamScore; ex.steamReviews = r.steamReviews; changed = true; }
+      if (typeof SUGGESTIONS !== "undefined" && Array.isArray(SUGGESTIONS)) SUGGESTIONS.forEach(function (g) {
+        if (normName(g.name) === normName(r.name)) { g.steamScore = r.steamScore; g.steamReviews = r.steamReviews; }
+      });
+    });
+    if (changed) window.dispatchEvent(new CustomEvent("vr-ratings-updated", { detail: data }));
+  }).catch(function () { /* baked fallback stays */ });
 
   window.GameRatings = {
     RATINGS: RATINGS,
