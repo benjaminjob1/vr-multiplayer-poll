@@ -53,7 +53,7 @@
 
       <nav class="section-shortcuts" aria-label="Sections">
         <button type="button" data-shortcut-target="details-section">Game details</button>
-        <button type="button" data-shortcut-target="suggested-section">Suggested multiplayer VR games</button>
+        <button type="button" data-shortcut-target="suggested-section">Suggested games</button>
         <button type="button" data-shortcut-target="owned-section">Games we own</button>
         <button type="button" data-shortcut-target="request-section">Request a game</button>
         <button type="button" data-shortcut-target="search-section">Search Steam &amp; Meta Horizon</button>
@@ -90,11 +90,11 @@
       <section class="card" id="suggested-section" aria-labelledby="suggested-title" data-collapse="suggested" data-collapse-default="open">
         <span class="kicker">Ideas to try</span>
         <div class="card-head" style="margin-top:4px;">
-          <h2 id="suggested-title">Suggested multiplayer VR games</h2>
+          <h2 id="suggested-title">Suggested games</h2>
         </div>
-        <p class="card-sub">Real multiplayer VR games worth a Sunday — each one checked on the stores, with its full store page linked. Tap “Request this game” to put one in the request form below. Sorted by Recommended — the share of voters who own it first, then rating, newness and group-size fit together — showing the top 10, expand to see all of them. A 🌌 Dreamport badge means the game is also in the Dreamport (Somnium Space) catalogue, with a link on its card.</p>
+        <p class="card-sub">Multiplayer VR games worth a Sunday, plus every game in the 🌌 Dreamport (Somnium Space) catalogue, Half-Life 2 included. Some Dreamport games are single-player, played together or watched as a group inside Somnium. Tap “Request this game” to put one in the request form below. Sorted by Recommended, the share of voters who own it first, then rating, newness and group-size fit together, showing the top 10, expand to see all of them. A 🌌 Dreamport badge means the game is in the Dreamport catalogue, with a link on its card. New Dreamport games appear here automatically.</p>
         <p class="suggested-countdown" id="suggested-countdown">⏱ Next refresh in … — Sunday ~12:00</p>
-        <p class="suggested-countdown" id="suggested-datacheck-countdown">⏱ Game info next re-checked in … — Wednesday ~12:00 · ratings, player counts &amp; details only — the list itself doesn't change</p>
+        <p class="suggested-countdown" id="suggested-datacheck-countdown">⏱ Game info next re-checked in … — Wednesday ~12:00 · ratings, player counts &amp; details only. Dreamport games are added automatically</p>
         <div class="vote-actions" style="margin-top:8px;">
           <label for="suggested-sort" style="align-self:center;">Sort by</label>
           <select id="suggested-sort" aria-label="Sort suggested games">
@@ -329,6 +329,44 @@
             renderSuggestions(lastPollLines);
             if (!document.querySelector(".owned-edit-link")) renderOwned();
           }).catch(function () { /* no badge, lists as they were */ });
+        }
+
+        /* Dreamport games in Suggested (27 Dec 2026, Ben asked why
+           Half-Life 2 was not suggested): the hand-checked list in
+           suggestions.js now includes the current Dreamport
+           catalogue, and any future catalogue game not already
+           suggested is merged in here automatically, so a new
+           Dreamport title is suggested without a redeploy. Rec
+           Room stays out: it shut down in June 2026. A merged
+           entry has no invented rating, player count or blurb
+           beyond saying it is a Dreamport game; its Steam rating
+           fills in live on the card when Steam confirms it. */
+        function dreamportSuggestion(entry) {
+          var licensed = entry.kind === "flat2vr" || entry.status === "licensed";
+          return {
+            name: entry.name, emoji: "🌌",
+            tag: "🌌 Dreamport · " + (licensed ? "Flat2VR licensed" : "Community"),
+            blurb: licensed
+              ? "A licensed Flat2VR Dreamport inside Somnium Space, played with the group around you."
+              : "Playable inside Somnium Space via Dreamport, with the group around you. Community Dreamport, you need your own copy.",
+            pollKeys: [String(entry.name || "").toLowerCase()], pollExclude: [],
+            dreamportId: entry.id,
+            links: entry.steamAppId
+              ? [{ label: "Steam", url: "https://store.steampowered.com/app/" + entry.steamAppId + "/" }]
+              : []
+          };
+        }
+        function allSuggestions() {
+          var list = SUGGESTIONS.slice();
+          (dreamportCatalogue || []).forEach(function (entry) {
+            if (!entry || !entry.name || entry.id === "rec-room") return;
+            var already = list.some(function (s) {
+              var m = VRPoll.matchDreamport([entry], s.name, s.links);
+              return m && m.id === entry.id;
+            });
+            if (!already) list.push(dreamportSuggestion(entry));
+          });
+          return list;
         }
 
         function updateRequestForm() {
@@ -2537,7 +2575,8 @@
           // dropped (Ben, 29 Nov 2026) because they conflict with
           // the new order — a hand-picked game with no owners would
           // otherwise land at the bottom.
-          var ranked = sortSuggestions(SUGGESTIONS.map(function (s, i) {
+          var allSugg = allSuggestions();
+          var ranked = sortSuggestions(allSugg.map(function (s, i) {
             return { s: s, i: i, owners: suggestionOwners(s) };
           }));
           var toggle = document.getElementById("suggested-toggle");
@@ -2545,7 +2584,7 @@
             toggle.hidden = false;
             toggle.textContent = suggestedExpanded
               ? "Show fewer suggested games"
-              : "Show all suggested games (" + SUGGESTIONS.length + ")";
+              : "Show all suggested games (" + allSugg.length + ")";
           }
           // Collapsed shows the top 10 in the current sort order;
           // expanded shows the whole list in that same order.
@@ -2603,6 +2642,10 @@
             rt.className = "game-rating";
             rt.textContent = rtText;
             nm.appendChild(rt);
+          } else if (window.GameRatings && s.links && s.links.length) {
+            // Merged Dreamport entry with no baked score: fill the
+            // rating in live from Steam, never a made-up number.
+            window.GameRatings.fill(nm, s.name, s.links);
           }
           // Warning badge on the head (Ben, 2 Dec 2026): same as
           // the top cards — a game with a ⚠️ warning shows a small
@@ -2695,7 +2738,7 @@
             reqBtn.className = "btn-copy";
             reqBtn.textContent = "Request this game";
             reqBtn.disabled = !canRequest;
-            reqBtn.addEventListener("click", function () { prefillRequest(s.name, s.links[0] ? s.links[0].url : ""); });
+            reqBtn.addEventListener("click", function () { prefillRequest(s.name, s.links[0] ? s.links[0].url : (dreamportMatch ? VRPoll.dreamportGameUrl(dreamportMatch.id) : "")); });
             wrap.appendChild(reqBtn);
             // Admin direct add (27 Dec 2026): Manage unlocked in
             // this browser (state isAdmin) can put the game
@@ -2777,7 +2820,7 @@
             s.links.forEach(function (l) { if (!steamUrl && VRPoll.storeKeyForUrl(l.url) === "steam") steamUrl = l.url; });
             var link = document.createElement("a");
             link.className = "sugg-cover-link";
-            link.href = steamUrl || s.links[0].url;
+            link.href = steamUrl || (s.links[0] && s.links[0].url) || VRPoll.DREAMPORT_ORIGIN;
             link.target = "_blank";
             link.rel = "noopener";
             link.title = "Open the store page for " + s.name;

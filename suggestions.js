@@ -1,5 +1,7 @@
-/* Sunday VR Poll — suggested multiplayer VR games (shared data).
-   The 30 suggested games: tag (with player count), blurb, Steam review
+/* Sunday VR Poll — suggested games (shared data).
+   The 54 suggested games (30 multiplayer VR plus 24 Dreamport
+   catalogue games added 27 Dec 2026; Beat Saber was already in
+   both, Rec Room stays out as it shut down in June 2026): tag (with player count), blurb, Steam review
    score/count, release date, max players, cross-play notes, store links.
    Single source of truth, loaded by games.html, index.html and
    next-week.html before games.js. The midweek data check and the Sunday
@@ -357,6 +359,242 @@
             links: [
               { label: "Steam", url: "https://store.steampowered.com/app/1465070/Legendary_Tales/" },
               { label: "Meta Quest", url: "https://www.meta.com/experiences/7355622301195522/" }
+            ]
+          },
+          {
+            name: "Age of Mythology", emoji: "🏛️",
+            tag: "🌌 Dreamport · RTS, multiplayer",
+            blurb: "Mythology RTS (Retold) played inside Somnium Space via Dreamport, with the group around you. Community Dreamport, you need your own copy.",
+            pollKeys: ["age of mythology"], pollExclude: [],
+            steamScore: 90, steamReviews: 10707, released: "2024-09-04",
+            links: [
+              { label: "Steam", url: "https://store.steampowered.com/app/1934680/" },
+            ]
+          },
+          {
+            name: "Assetto Corsa", emoji: "🏎️",
+            tag: "🌌 Dreamport · racing, multiplayer",
+            blurb: "Sim racing inside Somnium Space via Dreamport. Community Dreamport, you need your own copy.",
+            pollKeys: ["assetto corsa"], pollExclude: [],
+            steamScore: 93, steamReviews: 61816, released: "2014-12-19",
+            links: [
+              { label: "Steam", url: "https://store.steampowered.com/app/244210/" },
+            ]
+          },
+          {
+            name: "Black Ops 2", emoji: "🎖️",
+            tag: "🌌 Dreamport · FPS, multiplayer",
+            blurb: "Call of Duty: Black Ops II inside Somnium Space via Dreamport. Community Dreamport, you need your own copy.",
+            pollKeys: ["black ops 2", "black ops ii"], pollExclude: [],
+            steamScore: 84, steamReviews: 12810, released: "2012-11-12",
+            links: [
+              { label: "Steam", url: "https://store.steampowered.com/app/202970/" },
+            ]
+          },
+          {
+            name: "Fallout 2", emoji: "☢️",
+            tag: "🌌 Dreamport · single-player RPG, group play in Somnium",
+            blurb: "The classic post-nuclear RPG inside Somnium Space via Dreamport, taking turns or watching together. Community Dreamport, you need your own copy.",
+            pollKeys: ["fallout 2"], pollExclude: [],
+            steamScore: 93, steamReviews: 9174, released: "2009-08-19",
+            links: [
+              { label: "Steam", url: "https://store.steampowered.com/app/38410/" },
+            ]
+          },
+          {
+            name: "GTA Vice City", emoji: "🌴",
+            tag: "🌌 Dreamport · single-player, group play in Somnium",
+            blurb: "Grand Theft Auto: Vice City inside Somnium Space via Dreamport, taking turns or watching together. Community Dreamport, you need your own copy.",
+            pollKeys: ["vice city"], pollExclude: [],
+            steamScore: 89, steamReviews: 8437, released: "2008-01-04",
+            links: [
+              { label: "Steam", url: "https://store.steampowered.com/app/12110/" },
+            ]
+          },
+          {
+            name: "Halo", emoji: "👽",
+            tag: "🌌 Dreamport · FPS, multiplayer",
+            blurb: "Halo: The Master Chief Collection inside Somnium Space via Dreamport. Community Dreamport, you need your own copy.",
+            pollKeys: ["halo"], pollExclude: [],
+            steamScore: 91, steamReviews: 166116, released: "2019-12-03",
+            links: [
+              { label: "Steam", url: "https://store.steampowered.com/app/976730/" },
+            ]
+          },
+          {
+            name: "Metroid Prime", emoji: "🪐",
+            tag: "🌌 Dreamport · single-player, group play in Somnium",
+            blurb: "Metroid Prime inside Somnium Space via Dreamport, taking turns or watching together. Community Dreamport, you need your own copy.",
+            pollKeys: ["metroid prime"], pollExclude: [],
+            links: [
+            ]
+          },
+          {
+            name: "Phasmophobia", emoji: "👻",
+            tag: "🌌 Dreamport · co-op horror · up to 4 players",
+            blurb: "Ghost-hunting co-op for up to 4, also playable inside Somnium Space via Dreamport. Community Dreamport, you need your own copy.",
+            pollKeys: ["phasmophobia"], pollExclude: [],
+            steamScore: 94, steamReviews: 362221, released: "2020-09-18", maxPlayers: 4,
+            links: [
+              { label: "Steam", url: "https://store.steampowered.com/app/739630/" },
+            ]
+          },
+          {
+            name: "Quake 3", emoji: "🚀",
+            tag: "🌌 Dreamport · arena FPS, multiplayer",
+            blurb: "Quake III Arena inside Somnium Space via Dreamport. Community Dreamport, you need your own copy.",
+            pollKeys: ["quake 3", "quake iii"], pollExclude: [],
+            steamScore: 95, steamReviews: 2108, released: "2007-08-03",
+            links: [
+              { label: "Steam", url: "https://store.steampowered.com/app/2200/" },
+            ]
+          },
+          {
+            name: "Skyrim", emoji: "🐉",
+            tag: "🌌 Dreamport · single-player RPG, group play in Somnium",
+            blurb: "The Elder Scrolls V: Skyrim Special Edition inside Somnium Space via Dreamport, taking turns or watching together. Community Dreamport, you need your own copy.",
+            pollKeys: ["skyrim"], pollExclude: [],
+            steamScore: 94, steamReviews: 134833, released: "2016-10-27",
+            links: [
+              { label: "Steam", url: "https://store.steampowered.com/app/489830/" },
+            ]
+          },
+          {
+            name: "World of Warcraft", emoji: "⚔️",
+            tag: "🌌 Dreamport · MMO",
+            blurb: "World of Warcraft inside Somnium Space via Dreamport, with the group around you. Community Dreamport, you need your own copy.",
+            pollKeys: ["world of warcraft", "warcraft"], pollExclude: [],
+            links: [
+              { label: "World of Warcraft", url: "https://worldofwarcraft.blizzard.com/" },
+            ]
+          },
+          {
+            name: "Minecraft: Java Edition", emoji: "⛏️",
+            tag: "🌌 Dreamport · sandbox, multiplayer",
+            blurb: "Minecraft Java Edition inside Somnium Space via Dreamport. Community Dreamport, you need your own copy.",
+            pollKeys: ["minecraft"], pollExclude: [],
+            links: [
+              { label: "Minecraft", url: "https://www.minecraft.net/en-us/store/minecraft-java-bedrock-edition-pc" },
+            ]
+          },
+          {
+            name: "Half-Life: Alyx", emoji: "🧤",
+            tag: "🌌 Dreamport · single-player VR, group play in Somnium",
+            blurb: "The flagship VR Half-Life, also playable inside Somnium Space via Dreamport while the group watches. Community Dreamport, you need your own copy.",
+            pollKeys: ["alyx"], pollExclude: ["half-life 2"],
+            steamScore: 98, steamReviews: 62216, released: "2020-03-23", maxPlayers: 1,
+            links: [
+              { label: "Steam", url: "https://store.steampowered.com/app/546560/" },
+            ]
+          },
+          {
+            name: "Killing Floor 2", emoji: "🧟",
+            tag: "🌌 Dreamport · co-op shooter · up to 6 players",
+            blurb: "Wave-based co-op zombie shooting for up to 6, also playable inside Somnium Space via Dreamport. Community Dreamport, you need your own copy.",
+            pollKeys: ["killing floor"], pollExclude: [],
+            steamScore: 88, steamReviews: 42372, released: "2016-11-18", maxPlayers: 6,
+            links: [
+              { label: "Steam", url: "https://store.steampowered.com/app/232090/" },
+            ]
+          },
+          {
+            name: "Roboquest VR", emoji: "🤖",
+            tag: "🌌 Dreamport · Flat2VR licensed, co-op",
+            blurb: "Fast roguelite FPS in VR, a licensed Flat2VR Dreamport inside Somnium Space.",
+            pollKeys: ["roboquest"], pollExclude: [],
+            steamScore: 89, steamReviews: 307, released: "2025-11-20",
+            links: [
+              { label: "Steam", url: "https://store.steampowered.com/app/3151760/" },
+            ]
+          },
+          {
+            name: "I Am Your Beast VR", emoji: "🌲",
+            tag: "🌌 Dreamport · Flat2VR licensed, single-player",
+            blurb: "Stylish revenge FPS in VR, a licensed Flat2VR Dreamport inside Somnium Space.",
+            pollKeys: ["i am your beast"], pollExclude: [],
+            steamScore: 96, steamReviews: 50, released: "2026-09-17", maxPlayers: 1,
+            links: [
+              { label: "Steam", url: "https://store.steampowered.com/app/3844740/" },
+            ]
+          },
+          {
+            name: "FlatOut 4 VR", emoji: "💥",
+            tag: "🌌 Dreamport · Flat2VR licensed, racing",
+            blurb: "Destruction racing in VR (FlatOut 4: Total Insanity VR), a licensed Flat2VR Dreamport inside Somnium Space.",
+            pollKeys: ["flatout"], pollExclude: [],
+            steamScore: 88, steamReviews: 301, released: "2026-10-23",
+            links: [
+              { label: "Steam", url: "https://store.steampowered.com/app/3844750/" },
+            ]
+          },
+          {
+            name: "WRATH: Aeon of Ruin VR", emoji: "💀",
+            tag: "🌌 Dreamport · Flat2VR licensed, single-player",
+            blurb: "Dark fantasy boomer shooter in VR, a licensed Flat2VR Dreamport inside Somnium Space.",
+            pollKeys: ["wrath"], pollExclude: [],
+            steamScore: 92, steamReviews: 92, released: "2026-04-09", maxPlayers: 1,
+            links: [
+              { label: "Steam", url: "https://store.steampowered.com/app/3430260/" },
+            ]
+          },
+          {
+            name: "VRacer Hoverbike", emoji: "🏍️",
+            tag: "🌌 Dreamport · Flat2VR licensed, racing",
+            blurb: "Hoverbike racing in VR, a licensed Flat2VR Dreamport inside Somnium Space.",
+            pollKeys: ["vracer", "hoverbike"], pollExclude: [],
+            steamScore: 88, steamReviews: 227, released: "2025-06-30",
+            links: [
+              { label: "Steam", url: "https://store.steampowered.com/app/668430/" },
+            ]
+          },
+          {
+            name: "Trombone Champ", emoji: "🎺",
+            tag: "🌌 Dreamport · Flat2VR licensed, rhythm",
+            blurb: "Chaotic trombone rhythm game, a licensed Flat2VR Dreamport inside Somnium Space. Great for taking turns.",
+            pollKeys: ["trombone"], pollExclude: [],
+            steamScore: 98, steamReviews: 7229, released: "2022-09-15",
+            links: [
+              { label: "Steam", url: "https://store.steampowered.com/app/1059990/" },
+            ]
+          },
+          {
+            name: "Black Ops III Zombies", emoji: "🧟",
+            tag: "🌌 Dreamport · co-op zombies · up to 4 players",
+            blurb: "Call of Duty: Black Ops III Zombies co-op for up to 4, inside Somnium Space via Dreamport. Community Dreamport, you need your own copy.",
+            pollKeys: ["black ops iii", "black ops 3"], pollExclude: [],
+            steamScore: 90, steamReviews: 121809, released: "2015-11-05", maxPlayers: 4,
+            links: [
+              { label: "Steam", url: "https://store.steampowered.com/app/311210/" },
+            ]
+          },
+          {
+            name: "Half-Life 2", emoji: "λ",
+            tag: "🌌 Dreamport · single-player, group play in Somnium",
+            blurb: "The classic FPS inside Somnium Space via Dreamport, taking turns or watching together. Community Dreamport, you need your own copy.",
+            pollKeys: ["half-life 2", "half life 2"], pollExclude: ["alyx"],
+            steamScore: 97, steamReviews: 92879, released: "2004-11-16", maxPlayers: 1,
+            links: [
+              { label: "Steam", url: "https://store.steampowered.com/app/220/" },
+            ]
+          },
+          {
+            name: "Euro Truck Simulator 2", emoji: "🚚",
+            tag: "🌌 Dreamport · trucking, convoy multiplayer",
+            blurb: "Relaxed trucking and convoys inside Somnium Space via Dreamport. Community Dreamport, you need your own copy.",
+            pollKeys: ["euro truck"], pollExclude: [],
+            steamScore: 97, steamReviews: 149299, released: "2012-10-12",
+            links: [
+              { label: "Steam", url: "https://store.steampowered.com/app/227300/" },
+            ]
+          },
+          {
+            name: "Jump Space", emoji: "🛸",
+            tag: "🌌 Dreamport · co-op · up to 4 players",
+            blurb: "Co-op space adventure for up to 4, also playable inside Somnium Space via Dreamport. Community Dreamport, you need your own copy.",
+            pollKeys: ["jump space"], pollExclude: [],
+            steamScore: 87, steamReviews: 8688, released: "2025-09-19", maxPlayers: 4,
+            links: [
+              { label: "Steam", url: "https://store.steampowered.com/app/1757300/" },
             ]
           }
         ];

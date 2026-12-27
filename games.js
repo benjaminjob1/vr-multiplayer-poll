@@ -632,7 +632,7 @@
   }
 
   /* ---------- Suggestion details (shared) ----------
-     The 30 suggested games live in suggestions.js (global
+     The 54 suggested games live in suggestions.js (global
      SUGGESTIONS), loaded before this file on the pages that need
      it. These helpers let the vote pages look a game up the same
      way the games page does. Guarded: on a page without

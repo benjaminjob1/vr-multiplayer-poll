@@ -219,6 +219,153 @@
       "steamScore": 75,
       "steamReviews": 2134,
       "released": "2024-02-08"
+    },
+    {
+      "name": "Age of Mythology",
+      "steamAppId": 1934680,
+      "steamScore": 90,
+      "steamReviews": 10707,
+      "released": "2024-09-04"
+    },
+    {
+      "name": "Assetto Corsa",
+      "steamAppId": 244210,
+      "steamScore": 93,
+      "steamReviews": 61816,
+      "released": "2014-12-19"
+    },
+    {
+      "name": "Black Ops 2",
+      "steamAppId": 202970,
+      "steamScore": 84,
+      "steamReviews": 12810,
+      "released": "2012-11-12"
+    },
+    {
+      "name": "Fallout 2",
+      "steamAppId": 38410,
+      "steamScore": 93,
+      "steamReviews": 9174,
+      "released": "2009-08-19"
+    },
+    {
+      "name": "GTA Vice City",
+      "steamAppId": 12110,
+      "steamScore": 89,
+      "steamReviews": 8437,
+      "released": "2008-01-04"
+    },
+    {
+      "name": "Halo",
+      "steamAppId": 976730,
+      "steamScore": 91,
+      "steamReviews": 166116,
+      "released": "2019-12-03"
+    },
+    {
+      "name": "Phasmophobia",
+      "steamAppId": 739630,
+      "steamScore": 94,
+      "steamReviews": 362221,
+      "released": "2020-09-18"
+    },
+    {
+      "name": "Quake 3",
+      "steamAppId": 2200,
+      "steamScore": 95,
+      "steamReviews": 2108,
+      "released": "2007-08-03"
+    },
+    {
+      "name": "Skyrim",
+      "steamAppId": 489830,
+      "steamScore": 94,
+      "steamReviews": 134833,
+      "released": "2016-10-27"
+    },
+    {
+      "name": "Half-Life: Alyx",
+      "steamAppId": 546560,
+      "steamScore": 98,
+      "steamReviews": 62216,
+      "released": "2020-03-23"
+    },
+    {
+      "name": "Killing Floor 2",
+      "steamAppId": 232090,
+      "steamScore": 88,
+      "steamReviews": 42372,
+      "released": "2016-11-18"
+    },
+    {
+      "name": "Roboquest VR",
+      "steamAppId": 3151760,
+      "steamScore": 89,
+      "steamReviews": 307,
+      "released": "2025-11-20"
+    },
+    {
+      "name": "I Am Your Beast VR",
+      "steamAppId": 3844740,
+      "steamScore": 96,
+      "steamReviews": 50,
+      "released": "2026-09-17"
+    },
+    {
+      "name": "FlatOut 4 VR",
+      "steamAppId": 3844750,
+      "steamScore": 88,
+      "steamReviews": 301,
+      "released": "2026-10-23"
+    },
+    {
+      "name": "WRATH: Aeon of Ruin VR",
+      "steamAppId": 3430260,
+      "steamScore": 92,
+      "steamReviews": 92,
+      "released": "2026-04-09"
+    },
+    {
+      "name": "VRacer Hoverbike",
+      "steamAppId": 668430,
+      "steamScore": 88,
+      "steamReviews": 227,
+      "released": "2025-06-30"
+    },
+    {
+      "name": "Trombone Champ",
+      "steamAppId": 1059990,
+      "steamScore": 98,
+      "steamReviews": 7229,
+      "released": "2022-09-15"
+    },
+    {
+      "name": "Black Ops III Zombies",
+      "steamAppId": 311210,
+      "steamScore": 90,
+      "steamReviews": 121809,
+      "released": "2015-11-05"
+    },
+    {
+      "name": "Half-Life 2",
+      "steamAppId": 220,
+      "steamScore": 97,
+      "steamReviews": 92879,
+      "released": "2004-11-16"
+    },
+    {
+      "name": "Euro Truck Simulator 2",
+      "steamAppId": 227300,
+      "steamScore": 97,
+      "steamReviews": 149299,
+      "released": "2012-10-12"
+    },
+    {
+      "name": "Jump Space",
+      "steamAppId": 1757300,
+      "steamScore": 87,
+      "steamReviews": 8688,
+      "released": "2025-09-19"
     }
   ];
 
