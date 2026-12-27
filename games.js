@@ -685,6 +685,29 @@
     });
     return found;
   }
+  /* Multiplayer only (Ben, 27 Dec 2026): Suggested, Other search
+     and the Manage picker only offer multiplayer games. The normal
+     suggestions are multiplayer VR; Dreamport suggestions are
+     multiplayer games played in VR via Somnium. Single-player
+     entries stay in suggestions.js for card details only. */
+  function isMultiplayerSuggestion(sugg) {
+    if (!sugg || sugg.singlePlayer) return false;
+    if (sugg.maxPlayers === 1) return false;
+    if (/single-player/i.test(sugg.tag || "")) return false;
+    return true;
+  }
+  function isMultiplayerDreamport(entry) {
+    if (!entry) return false;
+    var m = String(entry.multiplayer || "").toLowerCase();
+    if (m === "multiplayer" || m === "co-op" || m === "both") return true;
+    if (m === "solo" || m === "single-player" || m === "single") return false;
+    // Catalogue multiplayer is often "unknown": fall back to the
+    // hand-checked suggestion for the same game. Unknown future
+    // titles are not offered until classified multiplayer.
+    var sugg = findSuggestion(entry.name,
+      entry.steamAppId ? [{ url: "https://store.steampowered.com/app/" + entry.steamAppId + "/" }] : []);
+    return isMultiplayerSuggestion(sugg);
+  }
   function suggestionOwners(sugg, ownedGames) {
     if (!sugg) return [];
     var appId = suggAppIdFromLinks(sugg.links);
@@ -822,7 +845,7 @@
       });
       var catalogue = (opts.getDreamport && opts.getDreamport()) || [];
       catalogue.forEach(function (entry) {
-        if (!entry || !matches(q, entry.name)) return;
+        if (!entry || !isMultiplayerDreamport(entry) || !matches(q, entry.name)) return;
         out.push({ kind: "dreamport", name: entry.name, entry: entry,
           sub: "🌌 Dreamport separate option, tap to pick via Dreamport" });
         seen[norm(entry.name)] = true;
@@ -846,7 +869,7 @@
       });
       if (typeof SUGGESTIONS !== "undefined" && Array.isArray(SUGGESTIONS)) {
         SUGGESTIONS.forEach(function (sugg) {
-          if (!sugg || seen[norm(sugg.name)] || !matches(q, sugg.name)) return;
+          if (!sugg || !isMultiplayerSuggestion(sugg) || seen[norm(sugg.name)] || !matches(q, sugg.name)) return;
           seen[norm(sugg.name)] = true;
           out.push({ kind: "suggested", name: sugg.name,
             sub: "Suggested game" + (sugg.tag ? " · " + sugg.tag : "") + ", fills Other" });
@@ -898,7 +921,7 @@
         steamResults.forEach(function (r) {
           if (results.some(function (x) { return norm(x.name) === norm(r.name); })) return;
           results.push({ kind: "steam", name: r.name,
-            sub: "Steam" + (r.steamScore != null ? " · " + r.steamScore + "% positive" : "") +
+            sub: "Steam VR multiplayer" + (r.steamScore != null ? " · " + r.steamScore + "% positive" : "") +
               (r.price ? " · " + r.price : "") + ", fills Other" });
         });
       }
@@ -1670,6 +1693,8 @@
     getManageWeeks: getManageWeeks,
     manageToken: manageToken,
     searchStores: searchStores,
+    isMultiplayerSuggestion: isMultiplayerSuggestion,
+    isMultiplayerDreamport: isMultiplayerDreamport,
     resolveStoreLink: resolveStoreLink,
     fetchMedia: fetchMedia,
     storePageLabel: storePageLabel,

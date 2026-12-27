@@ -92,9 +92,9 @@
         <div class="card-head" style="margin-top:4px;">
           <h2 id="suggested-title">Suggested games</h2>
         </div>
-        <p class="card-sub">Multiplayer VR games worth a Sunday, plus every game in the 🌌 Dreamport (Somnium Space) catalogue, Half-Life 2 included. Some Dreamport games are single-player, played together or watched as a group inside Somnium. Tap “Request this game” to put one in the request form below. Sorted by Recommended, the share of voters who own it first, then rating, newness and group-size fit together, showing the top 10, expand to see all of them. A 🌌 Dreamport badge means the game is in the Dreamport catalogue, with a link on its card. With Manage unlocked, a game that is both can be added as the normal option, the 🌌 Dreamport option, or both. New Dreamport games appear here automatically.</p>
+        <p class="card-sub">Multiplayer VR games worth a Sunday, plus the multiplayer games in the 🌌 Dreamport (Somnium Space) catalogue, played in VR inside Somnium. Single-player and DLC are filtered out. Tap “Request this game” to put one in the request form below. Sorted by Recommended, the share of voters who own it first, then rating, newness and group-size fit together, showing the top 10, expand to see all of them. A 🌌 Dreamport badge means the game is in the Dreamport catalogue, with a link on its card. With Manage unlocked, a game that is both can be added as the normal option, the 🌌 Dreamport option, or both. New Dreamport games appear here automatically.</p>
         <p class="suggested-countdown" id="suggested-countdown">⏱ Next refresh in … — Sunday ~12:00</p>
-        <p class="suggested-countdown" id="suggested-datacheck-countdown">⏱ Game info next re-checked in … — Wednesday ~12:00 · ratings, player counts &amp; details only. Dreamport games are added automatically</p>
+        <p class="suggested-countdown" id="suggested-datacheck-countdown">⏱ Game info next re-checked in … — Wednesday ~12:00 · ratings, player counts &amp; details only. multiplayer Dreamport games are added automatically</p>
         <div class="vote-actions" style="margin-top:8px;">
           <label for="suggested-sort" style="align-self:center;">Sort by</label>
           <select id="suggested-sort" aria-label="Sort suggested games">
@@ -332,7 +332,7 @@
         }
 
         /* Dreamport games in Suggested (27 Dec 2026, Ben asked why
-           Half-Life 2 was not suggested): the hand-checked list in
+           Half-Life 2 was not suggested, then multiplayer only): the hand-checked list in
            suggestions.js now includes the current Dreamport
            catalogue, and any future catalogue game not already
            suggested is merged in here automatically, so a new
@@ -357,9 +357,10 @@
           };
         }
         function allSuggestions() {
-          var list = SUGGESTIONS.slice();
+          var list = SUGGESTIONS.filter(function (s) { return VRPoll.isMultiplayerSuggestion(s); });
           (dreamportCatalogue || []).forEach(function (entry) {
             if (!entry || !entry.name || entry.id === "rec-room") return;
+            if (!VRPoll.isMultiplayerDreamport(entry)) return;
             var already = list.some(function (s) {
               var m = VRPoll.matchDreamport([entry], s.name, s.links);
               return m && m.id === entry.id;

@@ -1490,7 +1490,7 @@
           pickerEntries = [];
           if (typeof SUGGESTIONS !== "undefined" && Array.isArray(SUGGESTIONS)) {
             SUGGESTIONS.forEach(function (s) {
-              if (!s || !s.name) return;
+              if (!s || !s.name || !VRPoll.isMultiplayerSuggestion(s)) return;
               pickerEntries.push({
                 source: "suggestion", name: s.name, sugg: s,
                 dreamport: VRPoll.matchDreamport(pickerDreamport, s.name, s.links),
@@ -1501,7 +1501,7 @@
             });
           }
           pickerDreamport.forEach(function (d) {
-            if (!d || !d.id || !d.name) return;
+            if (!d || !d.id || !d.name || !VRPoll.isMultiplayerDreamport(d)) return;
             var game = pickerGameFromDreamport(d);
             pickerEntries.push({
               source: "dreamport", name: d.name,

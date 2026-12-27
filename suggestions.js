@@ -1,7 +1,10 @@
 /* Sunday VR Poll — suggested games (shared data).
-   The 54 suggested games (30 multiplayer VR plus 24 Dreamport
-   catalogue games added 27 Dec 2026; Beat Saber was already in
-   both, Rec Room stays out as it shut down in June 2026): tag (with player count), blurb, Steam review
+   The suggested games: multiplayer VR games plus the multiplayer
+   Dreamport catalogue games (27 Dec 2026). Single-player Dreamport
+   entries stay in this file for card details but are marked
+   singlePlayer and filtered out of Suggested, search and the
+   Manage picker (multiplayer only, Ben 27 Dec 2026). Rec Room
+   stays out as it shut down in June 2026: tag (with player count), blurb, Steam review
    score/count, release date, max players, cross-play notes, store links.
    Single source of truth, loaded by games.html, index.html and
    next-week.html before games.js. The midweek data check and the Sunday
@@ -392,7 +395,7 @@
             ]
           },
           {
-            name: "Fallout 2", emoji: "☢️",
+            name: "Fallout 2", emoji: "☢️", singlePlayer: true,
             tag: "🌌 Dreamport · single-player RPG, group play in Somnium",
             blurb: "The classic post-nuclear RPG inside Somnium Space via Dreamport, taking turns or watching together. Community Dreamport, you need your own copy.",
             pollKeys: ["fallout 2"], pollExclude: [],
@@ -402,7 +405,7 @@
             ]
           },
           {
-            name: "GTA Vice City", emoji: "🌴",
+            name: "GTA Vice City", emoji: "🌴", singlePlayer: true,
             tag: "🌌 Dreamport · single-player, group play in Somnium",
             blurb: "Grand Theft Auto: Vice City inside Somnium Space via Dreamport, taking turns or watching together. Community Dreamport, you need your own copy.",
             pollKeys: ["vice city"], pollExclude: [],
@@ -422,7 +425,7 @@
             ]
           },
           {
-            name: "Metroid Prime", emoji: "🪐",
+            name: "Metroid Prime", emoji: "🪐", singlePlayer: true,
             tag: "🌌 Dreamport · single-player, group play in Somnium",
             blurb: "Metroid Prime inside Somnium Space via Dreamport, taking turns or watching together. Community Dreamport, you need your own copy.",
             pollKeys: ["metroid prime"], pollExclude: [],
@@ -450,7 +453,7 @@
             ]
           },
           {
-            name: "Skyrim", emoji: "🐉",
+            name: "Skyrim", emoji: "🐉", singlePlayer: true,
             tag: "🌌 Dreamport · single-player RPG, group play in Somnium",
             blurb: "The Elder Scrolls V: Skyrim Special Edition inside Somnium Space via Dreamport, taking turns or watching together. Community Dreamport, you need your own copy.",
             pollKeys: ["skyrim"], pollExclude: [],
@@ -478,7 +481,7 @@
             ]
           },
           {
-            name: "Half-Life: Alyx", emoji: "🧤",
+            name: "Half-Life: Alyx", emoji: "🧤", singlePlayer: true,
             tag: "🌌 Dreamport · single-player VR, group play in Somnium",
             blurb: "The flagship VR Half-Life, also playable inside Somnium Space via Dreamport while the group watches. Community Dreamport, you need your own copy.",
             pollKeys: ["alyx"], pollExclude: ["half-life 2"],
@@ -508,7 +511,7 @@
             ]
           },
           {
-            name: "I Am Your Beast VR", emoji: "🌲",
+            name: "I Am Your Beast VR", emoji: "🌲", singlePlayer: true,
             tag: "🌌 Dreamport · Flat2VR licensed, single-player",
             blurb: "Stylish revenge FPS in VR, a licensed Flat2VR Dreamport inside Somnium Space.",
             pollKeys: ["i am your beast"], pollExclude: [],
@@ -528,7 +531,7 @@
             ]
           },
           {
-            name: "WRATH: Aeon of Ruin VR", emoji: "💀",
+            name: "WRATH: Aeon of Ruin VR", emoji: "💀", singlePlayer: true,
             tag: "🌌 Dreamport · Flat2VR licensed, single-player",
             blurb: "Dark fantasy boomer shooter in VR, a licensed Flat2VR Dreamport inside Somnium Space.",
             pollKeys: ["wrath"], pollExclude: [],
@@ -548,7 +551,7 @@
             ]
           },
           {
-            name: "Trombone Champ", emoji: "🎺",
+            name: "Trombone Champ", emoji: "🎺", singlePlayer: true,
             tag: "🌌 Dreamport · Flat2VR licensed, rhythm",
             blurb: "Chaotic trombone rhythm game, a licensed Flat2VR Dreamport inside Somnium Space. Great for taking turns.",
             pollKeys: ["trombone"], pollExclude: [],
@@ -568,7 +571,7 @@
             ]
           },
           {
-            name: "Half-Life 2", emoji: "λ",
+            name: "Half-Life 2", emoji: "λ", singlePlayer: true,
             tag: "🌌 Dreamport · single-player, group play in Somnium",
             blurb: "The classic FPS inside Somnium Space via Dreamport, taking turns or watching together. Community Dreamport, you need your own copy.",
             pollKeys: ["half-life 2", "half life 2"], pollExclude: ["alyx"],
