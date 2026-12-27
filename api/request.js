@@ -49,7 +49,9 @@ module.exports = async function handler(req, res) {
       const { state } = await S.readState(week);
       const target = (state.requests || []).find((r) => r.id === body.id);
       if (!target) return json(res, 404, { error: "request-not-found" });
-      if (!target.ownerHash || target.ownerHash !== ownerHash) {
+      const legacyMine = !target.ownerHash && !!target.by && typeof body.name === "string" &&
+        target.by.trim().toLowerCase() === body.name.trim().toLowerCase() && !!body.name.trim();
+      if (!legacyMine && (!target.ownerHash || target.ownerHash !== ownerHash)) {
         return json(res, 403, { error: "not-your-request" });
       }
       if (target.status !== "pending") {

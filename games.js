@@ -206,6 +206,9 @@
   }
   function fetchState(token, week, anonToken, name) {
     var url = "/api/state?deviceId=" + encodeURIComponent(getDeviceId());
+    // Remembered name flags your pre-owner-hash requests as yours.
+    var remembered = getRememberedName();
+    if (remembered) url += "&requesterName=" + encodeURIComponent(remembered);
     if (week) url += "&week=" + encodeURIComponent(week);
     // Anonymous voter ID (Ben, 5 Dec 2026): an explicit code (the
     // retrieve box) wins, otherwise the code saved in this browser
@@ -323,7 +326,7 @@
   // Cancel your own still-pending game request (Ben, 27 Dec 2026).
   // The server only allows the device that made the request.
   function cancelRequest(id) {
-    return postJson("/api/request", { action: "cancel", id: id, deviceId: getDeviceId() });
+    return postJson("/api/request", { action: "cancel", id: id, deviceId: getDeviceId(), name: getRememberedName() });
   }
   // Per-voter owned games: add a game you own (name + optional store
   // links — one game can carry several, e.g. Steam + Meta) or remove

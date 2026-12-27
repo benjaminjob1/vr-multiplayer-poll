@@ -206,7 +206,7 @@ module.exports = async function handler(req, res) {
       myEmailNotifications,
       // Public requests: owner hash stripped, `mine` flags the ones
       // this device made so only their owner sees Cancel.
-      requests: state.requests.map((r) => S.publicRequest(r, deviceId || "")).filter(Boolean),
+      requests: state.requests.map((r) => S.publicRequest(r, deviceId || "", url.searchParams.get("requesterName") || "")).filter(Boolean),
       nextWeekDraft: visibleDraft,
       passcodeSet: !!state.passcode,
       dreamportAdminLinked: !!S.cleanDreamportAdmin(state.dreamportAdmin),
