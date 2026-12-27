@@ -328,6 +328,11 @@
   function cancelRequest(id) {
     return postJson("/api/request", { action: "cancel", id: id, deviceId: getDeviceId(), name: getRememberedName() });
   }
+  // Edit your own still-pending game request (Ben, 27 Dec 2026).
+  // Same ownership rule as cancel; the server checks it again.
+  function editRequest(id, req) {
+    return postJson("/api/request", { action: "edit", id: id, deviceId: getDeviceId(), ownerName: getRememberedName(), request: req });
+  }
   // Per-voter owned games: add a game you own (name + optional store
   // links — one game can carry several, e.g. Steam + Meta) or remove
   // / edit one you added. Adding a game already on your list merges
@@ -1760,6 +1765,7 @@
     updateEmail: updateEmail,
     submitRequest: submitRequest,
     cancelRequest: cancelRequest,
+    editRequest: editRequest,
     submitOwnedGame: submitOwnedGame,
     editOwnedGame: editOwnedGame,
     removeOwnedGame: removeOwnedGame,

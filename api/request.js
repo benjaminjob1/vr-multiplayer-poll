@@ -1,8 +1,13 @@
 /* POST /api/request { name, link?, why?, by?, deviceId? }
    POST /api/request { action: "cancel", id, deviceId }
-   Cancel removes your own still-pending request: only the device that
-   made it (owner hash stored at request time) can cancel it, and an
-   approved/not-picked request can no longer be cancelled this way.
+   POST /api/request { action: "edit", id, deviceId, request: {...} }
+   Cancel removes / edit changes your own still-pending request: only
+   the device that made it (owner hash stored at request time) can do
+   either, and an approved/not-picked request can no longer be
+   cancelled or edited this way. Editing keeps the id, status and
+   created date, and stamps editedAt. Links are taken exactly as
+   submitted on an edit (no Steam re-lookup), so removing a link in
+   the edit form really removes it.
    Anyone can suggest a game for a future Sunday — unless game requests
    are disabled (permissions.requests === "disabled"), in which case new
    requests are rejected with 403 requests-disabled. Existing requests
@@ -40,29 +45,72 @@ module.exports = async function handler(req, res) {
     return json(res, 400, { error: "bad-json" });
   }
   const week = S.nextSundayKey();
-  if (body && body.action === "cancel") {
+  if (body && (body.action === "cancel" || body.action === "edit")) {
     const ownerHash = S.requestOwnerHash(body.deviceId);
     if (!ownerHash || typeof body.id !== "string" || !body.id) {
       return json(res, 400, { error: "bad-request" });
     }
+    const cleanedEdit = body.action === "edit" ? S.cleanRequest(body.request) : null;
+    if (body.action === "edit" && !cleanedEdit) {
+      return json(res, 400, { error: "bad-request" });
+    }
+    // Legacy requests (no owner hash) are matched by remembered name:
+    // cancel sends it as `name`, edit as `ownerName` (its `name` is
+    // the game name inside `request`).
+    const ownerName = typeof body.ownerName === "string" ? body.ownerName
+      : typeof body.name === "string" ? body.name : "";
+    const owns = (target) => {
+      const legacyMine = !target.ownerHash && !!target.by && !!ownerName.trim() &&
+        target.by.trim().toLowerCase() === ownerName.trim().toLowerCase();
+      return legacyMine || (!!target.ownerHash && target.ownerHash === ownerHash);
+    };
     try {
       const { state } = await S.readState(week);
       const target = (state.requests || []).find((r) => r.id === body.id);
       if (!target) return json(res, 404, { error: "request-not-found" });
-      const legacyMine = !target.ownerHash && !!target.by && typeof body.name === "string" &&
-        target.by.trim().toLowerCase() === body.name.trim().toLowerCase() && !!body.name.trim();
-      if (!legacyMine && (!target.ownerHash || target.ownerHash !== ownerHash)) {
-        return json(res, 403, { error: "not-your-request" });
-      }
+      if (!owns(target)) return json(res, 403, { error: "not-your-request" });
       if (target.status !== "pending") {
         return json(res, 409, { error: "request-not-pending" });
       }
-      await S.updateState(week, (s) => {
-        s.requests = (s.requests || []).filter((r) => r.id !== body.id);
+      if (body.action === "cancel") {
+        await S.updateState(week, (s) => {
+          s.requests = (s.requests || []).filter((r) => r.id !== body.id);
+        });
+        return json(res, 200, { ok: true, cancelled: body.id });
+      }
+      const byRaw = (cleanedEdit.by || "").trim();
+      const canonicalBy = !byRaw || byRaw.toLowerCase() === "anonymous"
+        ? ""
+        : (state.voterNames || []).find((n) => String(n).trim().toLowerCase() === byRaw.toLowerCase()) || byRaw;
+      let edited = null;
+      const updated = await S.updateState(week, (s) => {
+        const i = (s.requests || []).findIndex((r) => r.id === body.id);
+        // Re-check inside the write: it may have been approved or
+        // cancelled since the read above. Throwing aborts the write.
+        if (i === -1) throw Object.assign(new Error("request-not-found"), { status: 404 });
+        if (!owns(s.requests[i])) throw Object.assign(new Error("not-your-request"), { status: 403 });
+        if (s.requests[i].status !== "pending") throw Object.assign(new Error("request-not-pending"), { status: 409 });
+        edited = {
+          ...s.requests[i],
+          ...cleanedEdit,
+          by: canonicalBy,
+          links: S.normaliseLinks(cleanedEdit.links || [], cleanedEdit.link),
+          id: s.requests[i].id,
+          status: s.requests[i].status,
+          createdAt: s.requests[i].createdAt,
+          // A legacy request edited by its owner gains an owner hash,
+          // so it is device-owned from then on.
+          ownerHash: s.requests[i].ownerHash || ownerHash,
+          editedAt: new Date().toISOString(),
+        };
+        edited.link = edited.links.length ? edited.links[0].url : "";
+        s.requests[i] = edited;
+        if (canonicalBy) s.voterNames = S.addVoterNameIfNew(s.voterNames, canonicalBy);
       });
-      return json(res, 200, { ok: true, cancelled: body.id });
+      return json(res, 200, { ok: true, request: S.publicRequest(edited, body.deviceId), voterNames: updated.voterNames || [] });
     } catch (e) {
-      console.error("POST /api/request cancel failed", e);
+      if (e && e.status) return json(res, e.status, { error: e.message });
+      console.error("POST /api/request " + body.action + " failed", e);
       return json(res, 500, { error: "request-failed" });
     }
   }
