@@ -84,6 +84,7 @@ const { json, readJsonBody, bearerToken } = require("../lib/http");
 const S = require("../lib/state");
 const Notify = require("../lib/notify");
 const EmailSubs = require("../lib/email-subs");
+const Dreamport = require("../lib/dreamport");
 const crypto = require("node:crypto");
 
 function authed(state, req, body) {
@@ -108,6 +109,7 @@ module.exports = async function handler(req, res) {
       if (url.searchParams.get("weeks") !== "1") {
         return json(res, 200, {
           passcodeSet: !!state.passcode,
+          dreamportAdminLinked: !!S.cleanDreamportAdmin(state.dreamportAdmin),
           manageMode: state.permissions.manage,
           permissions: state.permissions,
           voterNames: state.voterNames || [],
@@ -187,6 +189,96 @@ module.exports = async function handler(req, res) {
         });
       }
       return json(res, 200, { ok: true, token });
+    }
+
+    /* Dreamport account unlock (Ben, 27 Dec 2026): the one linked
+       Dreamport account unlocks Manage without the passcode.
+       Linking needs the passcode once (or an unlocked admin token),
+       so no other Dreamport account can claim it. The one-time
+       code is exchanged server-side; purpose must be
+       vrpoll-manage, so a voter connect code cannot unlock. */
+    if (body.action === "dreamport-unlock") {
+      const { state } = await S.readState(week);
+      if (!state.passcode) return json(res, 409, { error: "no-passcode-set" });
+      const exchanged = await Dreamport.exchangeCode(body.code);
+      if (!exchanged) return json(res, 502, { error: "dreamport-unavailable" });
+      const d = exchanged.data || {};
+      if (exchanged.status !== 200 || d.purpose !== "vrpoll-manage" ||
+          !d.accountId || !d.user || !d.user.name) {
+        return json(res, 401, { error: "dreamport-code-expired",
+          note: "That Dreamport code expired or was already used. Tap Unlock with Dreamport again." });
+      }
+      const name = S.cleanVoterName(d.user.name) || "";
+      const linked = S.cleanDreamportAdmin(state.dreamportAdmin);
+      if (linked && S.isDreamportAdmin(state, d.accountId)) {
+        const token = S.issueManageToken(S.ensureManageSecret(state));
+        return json(res, 200, { ok: true, token, linked: true, name,
+          dreamportToken: d.token || null });
+      }
+      if (authed(state, req, body)) {
+        // Already unlocked as admin: link (or replace) this account.
+        const link = { accountIdHash: S.dreamportAccountIdHash(d.accountId),
+          name, linkedAt: new Date().toISOString() };
+        const updated = await S.updateState(week, (s) => {
+          S.ensureManageSecret(s); s.dreamportAdmin = link;
+        });
+        await S.syncDreamportAdminToNextWeek(week, updated.dreamportAdmin);
+        return json(res, 200, { ok: true, linked: true, name,
+          token: S.issueManageToken(updated.manageSecret),
+          dreamportToken: d.token || null });
+      }
+      if (linked) {
+        return json(res, 403, { error: "dreamport-not-admin", name,
+          note: "That Dreamport account (" + name + ") is not the account linked to unlock Manage. Use the passcode, or login to Dreamport with the linked account." });
+      }
+      let secret = state.manageSecret;
+      if (!secret) {
+        const updated = await S.updateState(week, (s) => { S.ensureManageSecret(s); });
+        secret = updated.manageSecret;
+      }
+      return json(res, 200, { ok: false, needsLink: true, name,
+        ticket: S.issueDreamportLinkTicket(secret, d.accountId, name),
+        dreamportToken: d.token || null,
+        note: "Enter the Manage passcode once to link this Dreamport account. After that it unlocks Manage on its own." });
+    }
+
+    if (body.action === "dreamport-link") {
+      const { state } = await S.readState(week);
+      if (!state.passcode) return json(res, 409, { error: "no-passcode-set" });
+      const ticket = S.verifyDreamportLinkTicket(body.ticket, state.manageSecret);
+      if (!ticket) return json(res, 401, { error: "dreamport-link-expired",
+        note: "That link step expired. Tap Unlock with Dreamport again." });
+      const nowMs = Date.now();
+      const lockedFor = S.verifyLockoutSeconds(state.passcodeAttempts, nowMs);
+      if (lockedFor > 0) return json(res, 429, { error: "too-many-attempts", retryAfterSeconds: lockedFor });
+      if (!S.verifyPasscode(body.passcode, state.passcode)) {
+        await S.updateState(week, (s) => {
+          s.passcodeAttempts = S.nextFailedAttempts(s.passcodeAttempts, nowMs);
+        });
+        return json(res, 401, { error: "wrong-passcode" });
+      }
+      const link = { accountIdHash: ticket.accountIdHash, name: ticket.name,
+        linkedAt: new Date().toISOString() };
+      const updated = await S.updateState(week, (s) => {
+        S.ensureManageSecret(s);
+        s.dreamportAdmin = link;
+        s.passcodeAttempts = null;
+      });
+      await S.syncDreamportAdminToNextWeek(week, updated.dreamportAdmin);
+      return json(res, 200, { ok: true, linked: true, name: ticket.name,
+        token: S.issueManageToken(updated.manageSecret) });
+    }
+
+    if (body.action === "dreamport-status" || body.action === "dreamport-unlink") {
+      const { state } = await S.readState(week);
+      if (!authed(state, req, body)) return json(res, 401, { error: "unauthorised" });
+      if (body.action === "dreamport-unlink") {
+        const updated = await S.updateState(week, (s) => { s.dreamportAdmin = null; });
+        await S.syncDreamportAdminToNextWeek(week, updated.dreamportAdmin);
+        return json(res, 200, { ok: true, linked: false, name: "" });
+      }
+      const link = S.cleanDreamportAdmin(state.dreamportAdmin);
+      return json(res, 200, { ok: true, linked: !!link, name: link ? link.name : "" });
     }
 
     // Admin-only actions: flipping the mode and changing the passcode

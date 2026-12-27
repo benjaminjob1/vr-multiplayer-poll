@@ -219,6 +219,7 @@ module.exports = async function handler(req, res) {
       })),
       nextWeekDraft: visibleDraft,
       passcodeSet: !!state.passcode,
+      dreamportAdminLinked: !!S.cleanDreamportAdmin(state.dreamportAdmin),
       permissions: perms,
       manageMode: perms.manage,
       canVote: perms.vote === "everyone" || isAdmin,

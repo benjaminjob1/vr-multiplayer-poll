@@ -70,6 +70,10 @@
         <p class="card-sub" id="pass-sub">Loading…</p>
         <p class="manage-note" id="mode-line">Manage mode: loading…</p>
         <p class="manage-note" id="perm-line">Permissions: loading…</p>
+        <div class="vote-actions" id="dreamport-unlock-wrap">
+          <button class="btn-vote" type="button" id="dreamport-unlock">🌌 Unlock with Dreamport</button>
+        </div>
+        <p class="manage-note" id="dreamport-unlock-note">Use your Dreamport account (passkey, Steam or password there) to unlock Manage. The first time, you enter the passcode once to link that account. After that, only that linked account unlocks this way.</p>
         <form class="req-form" id="pass-form">
           <div>
             <label for="pass-input">Passcode</label>
@@ -145,6 +149,12 @@
             <button class="btn-vote" type="submit" id="perm-save">Save permissions</button>
           </div>
         </form>
+        <h3 style="margin-top:18px;">Dreamport account unlock</h3>
+        <p class="card-sub" id="dreamport-admin-status">Checking the linked Dreamport account…</p>
+        <div class="vote-actions">
+          <button class="btn-ghost" type="button" id="dreamport-link-btn">🌌 Link a Dreamport account</button>
+          <button class="btn-ghost" type="button" id="dreamport-unlink-btn" hidden>Unlink Dreamport account</button>
+        </div>
         <h3 style="margin-top:18px;">Change the admin passcode</h3>
         <p class="card-sub">Only the admin can do this. Pick something long — you'll need it every time you unlock Manage.</p>
         <form class="req-form" id="change-pass-form">
@@ -374,6 +384,10 @@
         var reqPlatformChoices = {};
         var unlocked = false;
         var passcodeSet = false;
+        var dreamportAdminLinked = false;
+        var dreamportAdminName = "";
+        var dreamportLinkTicket = null;
+        var dreamportLinkName = "";
         var token = null;
         try { token = sessionStorage.getItem(TOKEN_KEY); } catch (e) {}
 
@@ -395,6 +409,76 @@
         function clearToken() {
           token = null;
           try { sessionStorage.removeItem(TOKEN_KEY); } catch (e) {}
+        }
+
+        function goDreamportManage() {
+          window.location.href = VRPoll.DREAMPORT_ORIGIN + "/?connect=vrpoll-manage";
+        }
+        function renderDreamportAdmin() {
+          var note = document.getElementById("dreamport-unlock-note");
+          if (note) {
+            note.textContent = dreamportLinkTicket
+              ? "Dreamport account " + dreamportLinkName + " proved. Enter the Manage passcode once below to link it. After that, this account unlocks Manage on its own."
+              : dreamportAdminLinked
+                ? "A Dreamport account is linked. Unlock with that account (passkey, Steam or password on Dreamport), or use the passcode below."
+                : "Use your Dreamport account (passkey, Steam or password there) to unlock Manage. The first time, you enter the passcode once to link that account. After that, only that linked account unlocks this way.";
+          }
+          var status = document.getElementById("dreamport-admin-status");
+          if (status) {
+            status.textContent = dreamportAdminLinked
+              ? "Linked: " + (dreamportAdminName || "your Dreamport account") + ". That account can unlock Manage without the passcode. Link a different account to replace it, or unlink to turn this off."
+              : "No Dreamport account is linked yet. Link yours and it can unlock Manage without the passcode. Only the linked account can do this.";
+          }
+          var unlink = document.getElementById("dreamport-unlink-btn");
+          if (unlink) unlink.hidden = !dreamportAdminLinked;
+          var linkBtn = document.getElementById("dreamport-link-btn");
+          if (linkBtn) linkBtn.textContent = dreamportAdminLinked
+            ? "🌌 Link a different Dreamport account" : "🌌 Link a Dreamport account";
+        }
+        function loadDreamportAdminStatus() {
+          if (!token) { renderDreamportAdmin(); return; }
+          VRPoll.manageCall("dreamport-status", {}, token).then(function (data) {
+            dreamportAdminLinked = !!data.linked;
+            dreamportAdminName = data.name || "";
+            renderDreamportAdmin();
+          }).catch(function () { renderDreamportAdmin(); });
+        }
+        function handleDreamportManageCode() {
+          var params;
+          try { params = new URLSearchParams(window.location.search); } catch (e) { return; }
+          var code = params.get("dreamport-code");
+          if (!code) return;
+          params.delete("dreamport-code");
+          try {
+            var clean = window.location.pathname + (params.toString() ? "?" + params.toString() : "") + window.location.hash;
+            window.history.replaceState(null, "", clean);
+          } catch (e) {}
+          VRPoll.toast("Checking your Dreamport account…");
+          VRPoll.manageCall("dreamport-unlock", { code: code }, token || null).then(function (data) {
+            if (data.dreamportToken && data.name) {
+              VRPoll.setDreamportAccount({ token: data.dreamportToken, name: data.name });
+            }
+            if (data.needsLink) {
+              dreamportLinkTicket = data.ticket;
+              dreamportLinkName = data.name || "";
+              renderDreamportAdmin();
+              renderPassForm();
+              VRPoll.toast("Enter the passcode once to link " + dreamportLinkName);
+              passInput.focus();
+              return;
+            }
+            if (data.token) saveToken(data.token);
+            dreamportAdminLinked = true;
+            dreamportAdminName = data.name || "";
+            setUnlocked(true);
+            refreshState();
+            renderPassForm();
+            renderDreamportAdmin();
+            VRPoll.toast("Manage unlocked with Dreamport ✓");
+          }).catch(function (err) {
+            var msg = err && err.data && err.data.note;
+            VRPoll.toast(msg || "Dreamport unlock did not work. Use the passcode or try again.");
+          });
         }
 
         var manageMode = "admin-only";
@@ -461,7 +545,10 @@
           unlocked = u;
           passLock.hidden = !u;
           passForm.hidden = u;
+          var wrap = document.getElementById("dreamport-unlock-wrap");
+          if (wrap) wrap.hidden = u;
           updateEditAccess();
+          if (u) loadDreamportAdminStatus(); else renderDreamportAdmin();
         }
 
         function renderPassForm() {
@@ -506,6 +593,32 @@
               passSubmit.disabled = false;
               VRPoll.toast(err && err.message === "passcode-already-set" ? "A passcode is already set — unlock with it instead" : "Couldn't set the passcode — try again");
             });
+          } else if (dreamportLinkTicket) {
+            passSubmit.disabled = true;
+            VRPoll.manageCall("dreamport-link", { ticket: dreamportLinkTicket, passcode: pw }).then(function (data) {
+              passSubmit.disabled = false;
+              saveToken(data.token);
+              passInput.value = "";
+              dreamportLinkTicket = null;
+              dreamportAdminLinked = true;
+              dreamportAdminName = data.name || dreamportLinkName;
+              setUnlocked(true);
+              refreshState();
+              renderPassForm();
+              renderDreamportAdmin();
+              VRPoll.toast("Dreamport account linked. It now unlocks Manage ✓");
+            }).catch(function (err) {
+              passSubmit.disabled = false;
+              if (err && err.message === "dreamport-link-expired") {
+                dreamportLinkTicket = null;
+                renderDreamportAdmin();
+                VRPoll.toast("That link step expired. Tap Unlock with Dreamport again.");
+              } else if (err && err.message === "too-many-attempts") {
+                VRPoll.toast("Too many wrong guesses. Try again later.");
+              } else {
+                VRPoll.toast("Wrong passcode. Dreamport account not linked yet.");
+              }
+            });
           } else {
             passSubmit.disabled = true;
             VRPoll.manageCall("verify", { passcode: pw }).then(function (data) {
@@ -533,6 +646,17 @@
           refreshState();
           renderPassForm();
           VRPoll.toast("Manage locked");
+        });
+        document.getElementById("dreamport-unlock").addEventListener("click", goDreamportManage);
+        document.getElementById("dreamport-link-btn").addEventListener("click", goDreamportManage);
+        document.getElementById("dreamport-unlink-btn").addEventListener("click", function () {
+          if (!window.confirm("Unlink the Dreamport account? It will no longer unlock Manage. The passcode still works.")) return;
+          VRPoll.manageCall("dreamport-unlink", {}, token).then(function () {
+            dreamportAdminLinked = false;
+            dreamportAdminName = "";
+            renderDreamportAdmin();
+            VRPoll.toast("Dreamport account unlinked");
+          }).catch(function () { VRPoll.toast("Could not unlink. Try again."); });
         });
 
         /* ---------- Admin: permissions + change passcode ---------- */
@@ -2019,6 +2143,8 @@
         function applyState(s) {
           state = s;
           passcodeSet = !!s.passcodeSet;
+          if (typeof s.dreamportAdminLinked === "boolean") dreamportAdminLinked = s.dreamportAdminLinked;
+          renderDreamportAdmin();
           permissions = s.permissions || { results: "everyone", vote: "everyone", manage: "admin-only", requests: "allowed" };
           manageMode = permissions.manage === "open" ? "open" : "admin-only";
           voterNames = Array.isArray(s.voterNames) ? s.voterNames.slice() : [];
@@ -2063,6 +2189,7 @@
           });
         }
         setUnlocked(false);
+        handleDreamportManageCode();
         refreshState();
       })();
     </script>

@@ -183,6 +183,8 @@ The Manage page has a Permissions section with four settings, stored as `permiss
 
 **Guessing protection:** after 5 wrong passcode guesses, unlocking is locked out for 15 minutes (the server answers `too-many-attempts`). A correct passcode resets the count. Voting and viewing results are never affected — only passcode unlocking is throttled.
 
+**Unlock Manage with Dreamport:** Manage has an "Unlock with Dreamport" button. It sends you to Dreamport to login (passkey, Steam or password), then back with a one-time code. The first time, enter the Manage passcode once to link that Dreamport account. After that, only that linked account unlocks Manage this way; any other Dreamport account is refused. The passcode always still works. In Manage (unlocked) you can link a different Dreamport account or unlink it. Only a hash of the Dreamport account id is stored, and the link carries across weeks.
+
 **Changing the passcode:** unlock as admin, then use "Change the admin passcode" on the Manage page. No one else can change it.
 
 **Reset (if the passcode is forgotten):** there is no "forgot passcode" — delete it from the stored state instead:
