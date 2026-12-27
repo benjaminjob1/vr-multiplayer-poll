@@ -88,10 +88,9 @@
             <div class="poll-q" id="vote-q1">🎮 What VR game?</div>
             <div class="poll-mode">Multiple answers — tap everything you'd play</div>
             <div class="vote-options" id="vote-options-1" role="group" aria-label="Choose VR games"></div>
-            <!-- Dreamport picks live in this same first question
-                 (Ben, 27 Dec 2026), not in a separate panel. They are
-                 found through the Other search below and appear here
-                 with the other options, counted separately. -->
+            <!-- Legacy Dreamport picks from earlier votes only.
+                 New Dreamport games found through Other below just
+                 fill the Other box like any other game. -->
             <div class="dreamport-picks" id="dreamport-picks" hidden></div>
 
             <!-- "Other" suggestion (Ben, 29 Nov 2026): always shown,
@@ -580,8 +579,9 @@
           renderDreamportPanel();
         });
         // Other search (Ben, 27 Dec 2026): any game, including
-        // Dreamport. Poll/Dreamport picks select that option and
-        // unpick Other; suggested/Steam fills the Other box.
+        // Dreamport. A poll result selects that option and unpicks
+        // Other; Dreamport/suggested/Steam just fill the Other box
+        // like any other game (no separate pick via Dreamport).
         VRPoll.attachGameSearch(document.getElementById("other-suggestion-input"), {
           getGames: function () { return games; },
           getDreamport: function () { return dreamportCatalogue; },
@@ -598,18 +598,6 @@
               otherSuggestion = ""; requestOther = false;
               renderVoteOptions();
               VRPoll.toast("Picked " + r.name + " from this week's poll ✓");
-              return true;
-            }
-            if (r.kind === "dreamport") {
-              var variant = games.filter(function (g) {
-                return VRPoll.isDreamportVariant(g) && g.dreamportId === r.entry.id;
-              })[0];
-              if (variant) selectedGames[variant.line] = true;
-              else dreamportPicks[r.entry.id] = { line: "", name: r.entry.name };
-              if (oLine2) delete selectedGames[oLine2];
-              otherSuggestion = ""; requestOther = false;
-              renderVoteOptions();
-              VRPoll.toast("Picked " + r.name + " via Dreamport 🌌");
               return true;
             }
             return false;
@@ -872,7 +860,7 @@
                 renderVoteOptions();
               });
               label.appendChild(check);
-              label.appendChild(document.createTextNode("Pick via Dreamport"));
+              label.appendChild(document.createTextNode("Keep this pick"));
               row.appendChild(label);
             }
             list.appendChild(row);

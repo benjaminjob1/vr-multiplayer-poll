@@ -581,18 +581,6 @@
               VRPoll.toast("Picked " + r.name + " from the poll ✓");
               return true;
             }
-            if (r.kind === "dreamport") {
-              var variant = games.filter(function (g) {
-                return VRPoll.isDreamportVariant(g) && g.dreamportId === r.entry.id;
-              })[0];
-              if (variant) selectedGames[variant.line] = true;
-              else dreamportPicks[r.entry.id] = { line: "", name: r.entry.name };
-              if (oLine2) delete selectedGames[oLine2];
-              otherSuggestion = ""; requestOther = false;
-              renderVoteOptions();
-              VRPoll.toast("Picked " + r.name + " via Dreamport 🌌");
-              return true;
-            }
             return false;
           }
         });
@@ -636,7 +624,7 @@
             check.disabled = hasVoted || !votingOpen || offline || !canVote;
             check.setAttribute("aria-label", "Pick " + entry.name + " via Dreamport");
             check.addEventListener("change", function(){ if(!check.checked) delete dreamportPicks[id]; renderVoteOptions(); });
-            label.appendChild(check); label.appendChild(document.createTextNode("Pick via Dreamport"));
+            label.appendChild(check); label.appendChild(document.createTextNode("Keep this pick"));
             row.appendChild(label); box.appendChild(row);
           });
         }

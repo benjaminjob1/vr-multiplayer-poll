@@ -874,8 +874,15 @@
       var catalogue = (opts.getDreamport && opts.getDreamport()) || [];
       catalogue.forEach(function (entry) {
         if (!entry || !isMultiplayerDreamport(entry) || !matches(q, entry.name)) return;
+        // Already a poll option (normal or Dreamport variant): the
+        // poll result above is the one to pick, so no second entry
+        // here that would fill Other and split the vote.
+        var pollNames = ((opts.getGames && opts.getGames()) || []).map(function (g) {
+          return norm(nameOf(g && g.line).replace(/\bvia dreamport\b/gi, " "));
+        });
+        if (pollNames.indexOf(norm(entry.name)) !== -1) return;
         out.push({ kind: "dreamport", name: entry.name, entry: entry,
-          sub: "🌌 Dreamport separate option, tap to pick via Dreamport" });
+          sub: "🌌 Dreamport game, fills Other like any other game" });
         seen[norm(entry.name)] = true;
       });
       // Others' Other suggestions (Ben, 27 Dec 2026): reuse the
@@ -915,7 +922,7 @@
         t.textContent = (r.kind === "dreamport" ? "🌌 " : r.kind === "other" ? "💡 " : "") + r.name;
         var sub = document.createElement("span");
         sub.className = "other-search-sub";
-        var dupForResult = (r.kind !== "poll" && r.kind !== "dreamport") ? otherDuplicateMatch(r.name, (opts.getGames && opts.getGames()) || []) : null;
+        var dupForResult = (r.kind !== "poll") ? otherDuplicateMatch(r.name, (opts.getGames && opts.getGames()) || []) : null;
         sub.textContent = r.sub + (dupForResult ? " · ⚠️ Already in this poll as “" + dupForResult.name + "”, pick that instead of Other" : "");
         b.appendChild(t); b.appendChild(sub);
         b.addEventListener("mousedown", function (e) { e.preventDefault(); });
@@ -986,7 +993,7 @@
       }
       var groups = [
         ["poll", "Already in this poll (tap to pick it instead of Other)"],
-        ["dreamport", "🌌 Dreamport (tap to pick via Dreamport)"],
+        ["dreamport", "🌌 Dreamport games (tap to fill Other)"],
         ["other", "💡 Other suggestions from other voters"],
         ["suggested", "🎮 Suggested games (tap to fill Other)"],
         ["steam", "Steam VR multiplayer (tap to fill Other)"]
