@@ -800,11 +800,39 @@
     if (!input || input.dataset.gameSearch) return;
     input.dataset.gameSearch = "1";
     opts = opts || {};
+    /* Expandable suggestions (Ben, 27 Dec 2026): suggestions for
+       the Other name sit behind a clear Show/Hide toggle instead
+       of appearing unasked, so the box reads as "type your own
+       name, suggestions are optional help". Typing opens them. */
+    var expanded = false;
+    var toggle = document.createElement("button");
+    toggle.type = "button";
+    toggle.className = "other-suggestions-toggle";
+    toggle.setAttribute("aria-expanded", "false");
     var box = document.createElement("div");
     box.className = "other-search-results";
+    box.id = "other-suggestions-" + Math.random().toString(36).slice(2, 8);
     box.setAttribute("role", "listbox");
     box.hidden = true;
-    input.parentNode.insertBefore(box, input.nextSibling);
+    toggle.setAttribute("aria-controls", box.id);
+    input.parentNode.insertBefore(toggle, input.nextSibling);
+    input.parentNode.insertBefore(box, toggle.nextSibling);
+    function syncToggle() {
+      toggle.disabled = !!input.disabled;
+      toggle.setAttribute("aria-expanded", expanded ? "true" : "false");
+      toggle.textContent = input.disabled
+        ? "💡 Suggestions for Other name (pick Other above first)"
+        : expanded ? "Hide suggestions ▴"
+        : "💡 Show suggestions for Other name (optional) ▾";
+    }
+    toggle.addEventListener("click", function () {
+      expanded = !expanded;
+      if (expanded) render(); else { box.hidden = true; syncToggle(); }
+    });
+    if (typeof MutationObserver !== "undefined") {
+      new MutationObserver(syncToggle).observe(input, { attributes: true, attributeFilter: ["disabled"] });
+    }
+    syncToggle();
     var warn = document.createElement("div");
     warn.className = "other-duplicate-warning";
     warn.setAttribute("role", "alert");
@@ -821,7 +849,7 @@
       pick.textContent = "Pick " + dup.name + " instead";
       pick.addEventListener("click", function () {
         if (opts.onSelect && opts.onSelect({ kind: "poll", name: dup.name, line: dup.line })) {
-          input.value = ""; warn.hidden = true; box.hidden = true;
+          input.value = ""; warn.hidden = true; expanded = false; box.hidden = true; syncToggle();
         }
       });
       warn.appendChild(msg); warn.appendChild(pick); warn.hidden = false;
@@ -887,12 +915,12 @@
         t.textContent = (r.kind === "dreamport" ? "🌌 " : r.kind === "other" ? "💡 " : "") + r.name;
         var sub = document.createElement("span");
         sub.className = "other-search-sub";
-        var dupForResult = r.kind !== "poll" ? otherDuplicateMatch(r.name, (opts.getGames && opts.getGames()) || []) : null;
+        var dupForResult = (r.kind !== "poll" && r.kind !== "dreamport") ? otherDuplicateMatch(r.name, (opts.getGames && opts.getGames()) || []) : null;
         sub.textContent = r.sub + (dupForResult ? " · ⚠️ Already in this poll as “" + dupForResult.name + "”, pick that instead of Other" : "");
         b.appendChild(t); b.appendChild(sub);
         b.addEventListener("mousedown", function (e) { e.preventDefault(); });
         b.addEventListener("click", function () {
-          box.hidden = true;
+          expanded = false; box.hidden = true; syncToggle();
           if (opts.onSelect && opts.onSelect(r)) return;
           input.value = r.name;
           input.dispatchEvent(new Event("input", { bubbles: true }));
@@ -900,19 +928,40 @@
         });
         return b;
     }
+    function groupHead(text) {
+      var h = document.createElement("p");
+      h.className = "other-search-group";
+      h.textContent = text;
+      return h;
+    }
     function render() {
       var q = norm(input.value);
       renderDuplicateWarning();
-      if (input.disabled) { box.hidden = true; box.innerHTML = ""; return; }
+      syncToggle();
+      if (input.disabled || !expanded) { box.hidden = true; return; }
+      box.innerHTML = "";
+      var intro = document.createElement("p");
+      intro.className = "other-search-none";
+      intro.textContent = "Tap a suggestion to use it, or ignore these and type your own name above. You do not need a suggestion to vote.";
+      box.appendChild(intro);
       if (q.length < 2) {
-        var othersOnly = localResults("").filter(function (r) { return r.kind === "other"; }).slice(0, 5);
-        if (!othersOnly.length) { box.hidden = true; box.innerHTML = ""; return; }
-        box.innerHTML = "";
-        var head = document.createElement("p");
-        head.className = "other-search-none";
-        head.textContent = "Other suggestions from other voters:";
-        box.appendChild(head);
-        othersOnly.forEach(function (r) { box.appendChild(resultButton(r)); });
+        var browse = localResults("");
+        var others = browse.filter(function (r) { return r.kind === "other"; }).slice(0, 5);
+        var suggested = browse.filter(function (r) { return r.kind === "suggested"; }).slice(0, 5);
+        if (others.length) {
+          box.appendChild(groupHead("💡 Other suggestions from other voters"));
+          others.forEach(function (r) { box.appendChild(resultButton(r)); });
+        }
+        if (suggested.length) {
+          box.appendChild(groupHead("🎮 Suggested VR multiplayer games"));
+          suggested.forEach(function (r) { box.appendChild(resultButton(r)); });
+        }
+        if (!others.length && !suggested.length) {
+          var start = document.createElement("p");
+          start.className = "other-search-none";
+          start.textContent = "Start typing a game name above and matching suggestions will appear here.";
+          box.appendChild(start);
+        }
         box.hidden = false;
         return;
       }
@@ -925,7 +974,6 @@
               (r.price ? " · " + r.price : "") + ", fills Other" });
         });
       }
-      box.innerHTML = "";
       if (!results.length) {
         var none = document.createElement("p");
         none.className = "other-search-none";
@@ -936,10 +984,23 @@
         box.hidden = false;
         return;
       }
-      results.slice(0, 12).forEach(function (r) { box.appendChild(resultButton(r)); });
+      var groups = [
+        ["poll", "Already in this poll (tap to pick it instead of Other)"],
+        ["dreamport", "🌌 Dreamport (tap to pick via Dreamport)"],
+        ["other", "💡 Other suggestions from other voters"],
+        ["suggested", "🎮 Suggested games (tap to fill Other)"],
+        ["steam", "Steam VR multiplayer (tap to fill Other)"]
+      ];
+      groups.forEach(function (g) {
+        var items = results.filter(function (r) { return r.kind === g[0]; }).slice(0, 6);
+        if (!items.length) return;
+        box.appendChild(groupHead(g[1]));
+        items.forEach(function (r) { box.appendChild(resultButton(r)); });
+      });
       box.hidden = false;
     }
     input.addEventListener("input", function () {
+      if (input.value.trim()) expanded = true;
       var q = norm(input.value);
       steamResults = []; steamQuery = "";
       render();
@@ -958,9 +1019,10 @@
         });
       }, 450);
     });
-    input.addEventListener("focus", render);
-    input.addEventListener("blur", function () { setTimeout(function () { box.hidden = true; }, 150); });
-    input.addEventListener("keydown", function (e) { if (e.key === "Escape") box.hidden = true; });
+    input.addEventListener("focus", syncToggle);
+    input.addEventListener("keydown", function (e) {
+      if (e.key === "Escape") { expanded = false; box.hidden = true; syncToggle(); }
+    });
     // Dreamport catalogue may arrive after typing starts; refresh
     // the results once it lands so Dreamport games appear too.
     if (!opts.getDreamport || !opts.getDreamport()) {
