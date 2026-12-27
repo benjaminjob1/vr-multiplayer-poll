@@ -23,6 +23,7 @@ const { json } = require("../lib/http");
 const S = require("../lib/state");
 const Notify = require("../lib/notify");
 const EmailSubs = require("../lib/email-subs");
+const { runBlobRecovery } = require("../lib/recovery");
 
 module.exports = async function handler(req, res) {
   if (req.method !== "GET") return json(res, 405, { error: "method-not-allowed" });
@@ -30,7 +31,8 @@ module.exports = async function handler(req, res) {
   const auth = req.headers && req.headers.authorization;
   if (secret && auth !== "Bearer " + secret) return json(res, 401, { error: "unauthorised" });
   const url = new URL(req.url, "http://localhost");
-  if (url.searchParams.get("job") === "next-week-open") {
+  if (url.searchParams.get("job") === "next-week-open" ||
+      url.searchParams.get("job") === "blob-recovery") {
     // Without CRON_SECRET, only accept Vercel's own cron calls.
     const fromVercelCron = !!(
       (req.headers && req.headers["x-vercel-cron-schedule"]) ||
@@ -38,11 +40,19 @@ module.exports = async function handler(req, res) {
     );
     if (!secret && !fromVercelCron) return json(res, 401, { error: "unauthorised" });
     try {
+      // One-time Blob recovery merge (27 Dec 2026 suspension): piggybacks
+      // this daily cron, no-ops while Blob is suspended and after its
+      // done-marker is written. A recovery failure must not block email.
+      let recovery = null;
+      try { recovery = await runBlobRecovery(); }
+      catch (e) { console.error("blob recovery failed", e); recovery = { status: "error" }; }
+      if (url.searchParams.get("job") === "blob-recovery")
+        return json(res, 200, { ok: true, job: "blob-recovery", recovery });
       // Monday in London only: the daily cron no-ops Tue–Sun, and a
       // stray call on any other day sends nothing.
-      if (S.londonDayOfWeek() !== 1) return json(res, 200, { ok: true, skipped: "not-monday-uk" });
+      if (S.londonDayOfWeek() !== 1) return json(res, 200, { ok: true, skipped: "not-monday-uk", recovery });
       const sent = await EmailSubs.processNextWeekOpen(S.nextSundayKey());
-      return json(res, 200, { ok: true, job: "next-week-open", sent });
+      return json(res, 200, { ok: true, job: "next-week-open", sent, recovery });
     } catch (e) {
       console.error("next-week-open cron failed", e);
       return json(res, 500, { error: "remind-failed" });

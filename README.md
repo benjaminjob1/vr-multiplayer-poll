@@ -219,3 +219,7 @@ resumes (~26 Jan 2027). Keys already recreated in Cloudflare (this
 week's poll state, new Dreamport accounts) will not auto-merge with
 the old Blob copies; merge manually then if needed. Do not delete
 the Blob stores.
+
+## Blob recovery merge (automatic, Jan 2027)
+
+The daily cron also runs `lib/recovery.js`: while the old Vercel Blob store is suspended it does nothing; once access resumes (~26 Jan 2027) it merges the newest pre-suspension week into the current Cloudflare state (current data wins conflicts; old voter names, owned games, Steam links, subscriptions, pending requests and, if never reset, the Manage passcode/Dreamport-admin link are restored), backs up both sides in Cloudflare, then writes a done-marker so it never repeats. Past-week votes are never merged into a new week.
