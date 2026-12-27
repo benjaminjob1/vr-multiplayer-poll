@@ -625,6 +625,20 @@
       .dreamport-heading a { color: var(--teal); text-decoration: none; }
       .dreamport-heading a:hover { text-decoration: underline; }
       .dreamport-options { display: grid; gap: 8px; margin-top: 10px; }
+      .dreamport-list {
+        display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        gap: 8px; max-height: 480px; overflow-y: auto; padding-right: 4px;
+        scrollbar-gutter: stable;
+      }
+      .dreamport-game { align-items: flex-start; }
+      .dreamport-game.is-picked { border-color: rgba(167, 139, 250, 0.8); }
+      .dreamport-game-main { flex: 1 1 100%; min-width: 0; }
+      .dreamport-game-name { font-weight: 800; color: var(--ink); overflow-wrap: anywhere; }
+      .dreamport-game-meta { font-size: 0.82rem; color: var(--ink-faint); margin-top: 2px; }
+      .dreamport-game .dreamport-check { flex: 1 1 auto; }
+      @media (max-width: 480px) {
+        .dreamport-list { grid-template-columns: 1fr; max-height: 420px; }
+      }
       .dreamport-row {
         display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
         border: 1px solid var(--line); border-radius: 10px;

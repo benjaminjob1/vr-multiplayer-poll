@@ -112,7 +112,7 @@
             <div class="req-form dreamport-panel" id="dreamport-panel">
               <div>
                 <div class="dreamport-heading"><a href="https://dreamport.benjob.me" target="_blank" rel="noopener">🌌 Dreamport (Somnium Space)</a></div>
-                <p class="vote-note" style="margin-top:6px;">Some games can also be played inside Somnium Space via Dreamport. Pick your games above, then tick Dreamport for any that offer it.</p>
+                <p class="vote-note" style="margin-top:6px;">All Dreamport games are listed below. Tick one to pick it via Dreamport: games in this week&rsquo;s poll are picked above, and the rest go in as your &ldquo;Other&rdquo; suggestion.</p>
                 <div class="dreamport-options" id="dreamport-options"></div>
               </div>
             </div>
@@ -651,63 +651,96 @@
             return;
           }
           if (!dreamportCatalogue) {
-            note("Loading the Dreamport list…", true);
+            note("Loading the Dreamport list\u2026", true);
             return;
           }
-          var picked = games.filter(function (g) { return selectedGames[g.line]; });
-          if (!picked.length) {
-            note("Pick a game above to see if it is on Dreamport.", true);
-            return;
-          }
-          var locked = hasVoted || !votingOpen || offline || !canVote;
-          var matched = [];
-          picked.forEach(function (g) {
+          // Drop a stored pick that no longer matches its poll line
+          // (for example the Other suggestion was retyped).
+          games.forEach(function (g) {
+            if (!dreamportPicks[g.line]) return;
             var match = VRPoll.isOtherOption(g.line)
               ? (otherSuggestion ? VRPoll.matchDreamport(dreamportCatalogue, otherSuggestion, null) : null)
               : VRPoll.matchDreamport(dreamportCatalogue, VRPoll.nameOf(g.line), g.links);
-            // A stored pick whose game no longer matches (the Other
-            // suggestion was retyped) is dropped, not carried along.
-            if (dreamportPicks[g.line] && (!match || match.id !== dreamportPicks[g.line])) {
+            if (!match || match.id !== dreamportPicks[g.line]) {
               delete dreamportPicks[g.line];
               delete dreamportPickNames[g.line];
             }
-            if (match) matched.push({ line: g.line, match: match });
           });
-          if (!matched.length) {
-            note("None of your picks are on Dreamport yet.", true);
-            return;
-          }
-          matched.forEach(function (entry) {
+          var locked = hasVoted || !votingOpen || offline || !canVote;
+          var otherGame = null;
+          games.forEach(function (g) { if (VRPoll.isOtherOption(g.line)) otherGame = g; });
+          var catalogue = dreamportCatalogue.slice().sort(function (a, b) {
+            return String(a.name || "").localeCompare(String(b.name || ""));
+          });
+          note(catalogue.length + " Dreamport game" + (catalogue.length === 1 ? "" : "s") + " listed. Scroll for all of them.", true);
+          var list = document.createElement("div");
+          list.className = "dreamport-list";
+          list.setAttribute("aria-label", "All Dreamport games");
+          catalogue.forEach(function (entry) {
+            var pollGame = null;
+            games.forEach(function (g) {
+              if (pollGame || VRPoll.isOtherOption(g.line)) return;
+              var match = VRPoll.matchDreamport([entry], VRPoll.nameOf(g.line), g.links);
+              if (match && match.id === entry.id) pollGame = g;
+            });
+            var viaOther = !pollGame && !!otherGame;
+            var line = pollGame ? pollGame.line : (otherGame ? otherGame.line : null);
+            var pickedVia = !!(line && selectedGames[line] && dreamportPicks[line] === entry.id);
             var row = document.createElement("div");
-            row.className = "dreamport-row";
+            row.className = "dreamport-row dreamport-game" + (pickedVia ? " is-picked" : "");
+            var main = document.createElement("div");
+            main.className = "dreamport-game-main";
+            var name = document.createElement("div");
+            name.className = "dreamport-game-name";
+            name.textContent = entry.name;
+            var meta = document.createElement("div");
+            meta.className = "dreamport-game-meta";
+            meta.textContent = (pollGame ? "In this week\u2019s poll" : (viaOther ? "Via Other suggestion" : "Not in this week\u2019s poll")) +
+              " \u00b7 " + (entry.kind === "flat2vr" || entry.status === "licensed" ? "Flat2VR licensed" : "Community");
+            main.appendChild(name);
+            main.appendChild(meta);
             var label = document.createElement("label");
             label.className = "dreamport-check";
             var check = document.createElement("input");
             check.type = "checkbox";
-            check.checked = dreamportPicks[entry.line] === entry.match.id;
-            check.disabled = locked;
+            check.checked = pickedVia;
+            check.disabled = locked || !line;
+            check.setAttribute("aria-label", "Pick " + entry.name + " via Dreamport");
             check.addEventListener("change", function () {
+              if (!line) return;
               if (check.checked) {
-                dreamportPicks[entry.line] = entry.match.id;
-                dreamportPickNames[entry.line] = entry.match.name;
+                selectedGames[line] = true;
+                if (viaOther) otherSuggestion = entry.name;
+                dreamportPicks[line] = entry.id;
+                dreamportPickNames[line] = entry.name;
               } else {
-                delete dreamportPicks[entry.line];
-                delete dreamportPickNames[entry.line];
+                delete dreamportPicks[line];
+                delete dreamportPickNames[line];
+                if (viaOther) {
+                  // The Other suggestion was this game, so unticking
+                  // clears it rather than leaving a stale suggestion.
+                  delete selectedGames[line];
+                  otherSuggestion = "";
+                  requestOther = false;
+                }
               }
               renderVoteOptions();
             });
             label.appendChild(check);
-            label.appendChild(document.createTextNode("Play " + entry.match.name + " via Dreamport"));
+            label.appendChild(document.createTextNode(pollGame ? "Pick via Dreamport" : (viaOther ? "Suggest via Other" : "Not in poll")));
             var view = document.createElement("a");
             view.className = "dreamport-view";
-            view.href = VRPoll.dreamportGameUrl(entry.match.id);
+            view.href = VRPoll.dreamportGameUrl(entry.id);
             view.target = "_blank";
             view.rel = "noopener";
-            view.textContent = "View on Dreamport ↗";
+            view.textContent = "View \u2197";
+            view.setAttribute("aria-label", "View " + entry.name + " on Dreamport");
+            row.appendChild(main);
             row.appendChild(label);
             row.appendChild(view);
-            box.appendChild(row);
+            list.appendChild(row);
           });
+          box.appendChild(list);
         }
         // Shared account box by the name field. Connecting goes to
         // Dreamport in this tab and comes back with a one-time code
