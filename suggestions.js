@@ -122,10 +122,10 @@
           },
           {
             name: "Population: One", emoji: "🪂",
-            tag: "Battle royale · squads of 3, up to 18 players",
+            tag: "Battle royale · squads of 3, War 12v12, Legions 6v6v6v6",
             blurb: "Climb anything, glide anywhere, build cover mid-fight — the VR battle royale, free on Quest. Steam stopped selling new copies in Dec 2025, so Quest is the way in now.",
             pollKeys: ["population"], pollExclude: [],
-            metaScore: 4.3, metaReviews: 16639, released: "2020-10-22", maxPlayers: 3,
+            metaScore: 4.3, metaReviews: 16639, released: "2020-10-22", maxPlayers: 24,
             links: [
               { label: "Meta Quest", url: "https://www.meta.com/experiences/population-one/2564158073609422/" }
             ]
@@ -299,7 +299,7 @@
             tag: "Survival co-op · up to 4 players",
             blurb: "The deepest survival game in VR — crafting, base-building and a 10–15 hour jungle story, a totally different genre for the list.",
             pollKeys: ["green hell"], pollExclude: [],
-            steamScore: 57, steamReviews: 1168, released: "2022-06-09", maxPlayers: 4,
+            steamScore: 58, steamReviews: 1172, released: "2022-06-09", maxPlayers: 4,
             crossNote: "4-player co-op is now live on Steam too (new Extended Edition — pick it at launch; the original Legacy edition stays single-player). Cross-play with Quest still unconfirmed.",
             links: [
               { label: "Steam", url: "https://store.steampowered.com/app/1782330/Green_Hell_VR/" },
@@ -444,10 +444,10 @@
           },
           {
             name: "Quake 3", emoji: "🚀",
-            tag: "🌌 Dreamport · arena FPS, multiplayer",
+            tag: "🌌 Dreamport · arena FPS · up to 16 players",
             blurb: "Quake III Arena inside Somnium Space via Dreamport. Community Dreamport, you need your own copy.",
             pollKeys: ["quake 3", "quake iii"], pollExclude: [],
-            steamScore: 95, steamReviews: 2108, released: "2007-08-03",
+            steamScore: 95, steamReviews: 2111, released: "2007-08-03", maxPlayers: 16,
             links: [
               { label: "Steam", url: "https://store.steampowered.com/app/2200/" },
             ]
@@ -502,10 +502,10 @@
           },
           {
             name: "Roboquest VR", emoji: "🤖",
-            tag: "🌌 Dreamport · Flat2VR licensed, co-op",
+            tag: "🌌 Dreamport · Flat2VR licensed · 2-player co-op",
             blurb: "Fast roguelite FPS in VR, a licensed Flat2VR Dreamport inside Somnium Space.",
             pollKeys: ["roboquest"], pollExclude: [],
-            steamScore: 89, steamReviews: 307, released: "2025-11-20",
+            steamScore: 87, steamReviews: 424, released: "2025-11-20", maxPlayers: 2,
             links: [
               { label: "Steam", url: "https://store.steampowered.com/app/3151760/" },
             ]
@@ -522,10 +522,10 @@
           },
           {
             name: "FlatOut 4 VR", emoji: "💥",
-            tag: "🌌 Dreamport · Flat2VR licensed, racing",
+            tag: "🌌 Dreamport · Flat2VR licensed, racing · up to 8 players",
             blurb: "Destruction racing in VR (FlatOut 4: Total Insanity VR), a licensed Flat2VR Dreamport inside Somnium Space.",
             pollKeys: ["flatout"], pollExclude: [],
-            steamScore: 88, steamReviews: 301, released: "2026-10-23",
+            steamScore: 85, steamReviews: 474, released: "2026-10-23", maxPlayers: 8,
             links: [
               { label: "Steam", url: "https://store.steampowered.com/app/3844750/" },
             ]
@@ -542,10 +542,10 @@
           },
           {
             name: "VRacer Hoverbike", emoji: "🏍️",
-            tag: "🌌 Dreamport · Flat2VR licensed, racing",
+            tag: "🌌 Dreamport · Flat2VR licensed, racing · up to 6 players, cross-platform with Quest",
             blurb: "Hoverbike racing in VR, a licensed Flat2VR Dreamport inside Somnium Space.",
             pollKeys: ["vracer", "hoverbike"], pollExclude: [],
-            steamScore: 88, steamReviews: 227, released: "2025-06-30",
+            steamScore: 89, steamReviews: 315, released: "2025-06-30", maxPlayers: 6,
             links: [
               { label: "Steam", url: "https://store.steampowered.com/app/668430/" },
             ]
@@ -565,7 +565,7 @@
             tag: "🌌 Dreamport · co-op zombies · up to 4 players",
             blurb: "Call of Duty: Black Ops III Zombies co-op for up to 4, inside Somnium Space via Dreamport. Community Dreamport, you need your own copy.",
             pollKeys: ["black ops iii", "black ops 3"], pollExclude: [],
-            steamScore: 90, steamReviews: 121809, released: "2015-11-05", maxPlayers: 4,
+            steamScore: 90, steamReviews: 121904, released: "2015-11-06", maxPlayers: 4,
             links: [
               { label: "Steam", url: "https://store.steampowered.com/app/311210/" },
             ]
@@ -585,7 +585,7 @@
             tag: "🌌 Dreamport · trucking, convoy multiplayer",
             blurb: "Relaxed trucking and convoys inside Somnium Space via Dreamport. Community Dreamport, you need your own copy.",
             pollKeys: ["euro truck"], pollExclude: [],
-            steamScore: 97, steamReviews: 149299, released: "2012-10-12",
+            steamScore: 97, steamReviews: 149436, released: "2012-10-18",
             links: [
               { label: "Steam", url: "https://store.steampowered.com/app/227300/" },
             ]

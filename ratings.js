@@ -181,8 +181,8 @@
     {
       "name": "Green Hell VR",
       "steamAppId": 1782330,
-      "steamScore": 57,
-      "steamReviews": 1168,
+      "steamScore": 58,
+      "steamReviews": 1172,
       "released": "2022-06-09"
     },
     {
@@ -273,7 +273,7 @@
       "name": "Quake 3",
       "steamAppId": 2200,
       "steamScore": 95,
-      "steamReviews": 2108,
+      "steamReviews": 2111,
       "released": "2007-08-03"
     },
     {
@@ -300,8 +300,8 @@
     {
       "name": "Roboquest VR",
       "steamAppId": 3151760,
-      "steamScore": 89,
-      "steamReviews": 307,
+      "steamScore": 87,
+      "steamReviews": 424,
       "released": "2025-11-20"
     },
     {
@@ -314,8 +314,8 @@
     {
       "name": "FlatOut 4 VR",
       "steamAppId": 3844750,
-      "steamScore": 88,
-      "steamReviews": 301,
+      "steamScore": 85,
+      "steamReviews": 474,
       "released": "2026-10-23"
     },
     {
@@ -328,8 +328,8 @@
     {
       "name": "VRacer Hoverbike",
       "steamAppId": 668430,
-      "steamScore": 88,
-      "steamReviews": 227,
+      "steamScore": 89,
+      "steamReviews": 315,
       "released": "2025-06-30"
     },
     {
@@ -343,8 +343,8 @@
       "name": "Black Ops III Zombies",
       "steamAppId": 311210,
       "steamScore": 90,
-      "steamReviews": 121809,
-      "released": "2015-11-05"
+      "steamReviews": 121904,
+      "released": "2015-11-06"
     },
     {
       "name": "Half-Life 2",
@@ -357,8 +357,8 @@
       "name": "Euro Truck Simulator 2",
       "steamAppId": 227300,
       "steamScore": 97,
-      "steamReviews": 149299,
-      "released": "2012-10-12"
+      "steamReviews": 149436,
+      "released": "2012-10-18"
     },
     {
       "name": "Jump Space",
