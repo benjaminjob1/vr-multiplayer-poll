@@ -31,6 +31,7 @@
 const { json, bearerToken } = require("../lib/http");
 const S = require("../lib/state");
 const EmailSubs = require("../lib/email-subs");
+const Dreamport = require("../lib/dreamport");
 
 
 // Email unsubscribe confirmation (Ben, 13 Dec 2026), folded into
@@ -93,6 +94,13 @@ async function handleUnsubscribe(req, res, url) {
 module.exports = async function handler(req, res) {
   const url = new URL(req.url, "http://localhost");
   if (url.searchParams.get("email-unsubscribe")) return handleUnsubscribe(req, res, url);
+  // Dreamport integration (27 Dec 2026), folded into this function
+  // to stay within the Hobby 12-serverless-function limit, like
+  // email unsubscribe above. See lib/dreamport.js.
+  const dreamport = url.searchParams.get("dreamport");
+  if (dreamport === "1" && req.method === "GET") return Dreamport.handleCatalogue(req, res);
+  if (dreamport === "exchange" && req.method === "POST") return Dreamport.handleExchange(req, res);
+  if (dreamport) return json(res, 405, { error: "method-not-allowed" });
   if (req.method !== "GET") return json(res, 405, { error: "method-not-allowed" });
   try {
     // Which week to serve: the current week by default, or next week
@@ -130,7 +138,7 @@ module.exports = async function handler(req, res) {
         : draft.filter((g) => !S.isOtherLine(g.line || ""));
     const myVote =
       deviceId && state.votes[deviceId]
-        ? { games: state.votes[deviceId].games, attendance: state.votes[deviceId].attendance, name: state.votes[deviceId].name || "", otherSuggestion: state.votes[deviceId].otherSuggestion || "" }
+        ? { games: state.votes[deviceId].games, attendance: state.votes[deviceId].attendance, name: state.votes[deviceId].name || "", otherSuggestion: state.votes[deviceId].otherSuggestion || "", dreamport: state.votes[deviceId].dreamport || [] }
         : (() => {
             // Anonymous voter ID (Ben, 5 Dec 2026): a code typed on a
             // browser with no vote of its own pulls that vote back.
@@ -141,7 +149,7 @@ module.exports = async function handler(req, res) {
             if (!anonHash) return null;
             const found = Object.values(state.votes || {}).find((v) => (v.anonHash || "") === anonHash);
             return found
-              ? { games: found.games, attendance: found.attendance, name: found.name || "", otherSuggestion: found.otherSuggestion || "" }
+              ? { games: found.games, attendance: found.attendance, name: found.name || "", otherSuggestion: found.otherSuggestion || "", dreamport: found.dreamport || [] }
               : null;
           })();
     // Name-vote retrieval (Ben, 6 Dec 2026): a name picked in the
@@ -159,7 +167,7 @@ module.exports = async function handler(req, res) {
         (v) => (v.name || "").trim().toLowerCase() === nameQuery.toLowerCase()
       );
       return found
-        ? { games: found.games, attendance: found.attendance, name: found.name || "", otherSuggestion: found.otherSuggestion || "" }
+        ? { games: found.games, attendance: found.attendance, name: found.name || "", otherSuggestion: found.otherSuggestion || "", dreamport: found.dreamport || [] }
         : null;
     })();
     // The caller's own email preferences, only when this device or

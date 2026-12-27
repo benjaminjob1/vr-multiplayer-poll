@@ -42,6 +42,16 @@ The games page lists suggested multiplayer VR titles, ranked with a Sort by drop
 
 Wherever a game appears, it shows the same details as the suggested cards: a tag with max player count, ownership, rating, blurb, ⚠️ warning notes (which replace the generic cross-platform line when one applies) and store links. This holds on the top Game details cards, Games we own, the request list, the vote and next-week options, and shared results — via a separate ▾ Details toggle that never votes when expanded. Search results stay store-only; nothing is invented for unknown games. A warning note's text shows on hover, and the per-game note (e.g. when a game's co-op or cross-play status changes) lives with that game's entry in `suggestions.js`.
 
+## Dreamport (Somnium Space)
+
+[Dreamport](https://dreamport.benjob.me) is the Somnium Space game catalogue. The poll links to it in the nav (🌌 Dreamport, new tab) and integrates in three places, all optional and none needed to vote:
+
+- **Play via Dreamport:** under the game options on the vote page, any picked game that is also on Dreamport (matched by Steam app id from its store links, then by name, including the Other suggestion text) gets a "Play <name> via Dreamport" tick box and a View on Dreamport link. Ticked picks are stored on the vote as `dreamport: [{ line, id, name }]` and the results show "🌌 N via Dreamport" under that game, with the names of voters who gave one. Game cards (games page top cards, next-week preview) show a 🌌 Dreamport badge and link for matched games.
+- **Shared account:** "Use my Dreamport account" by the name field goes to `https://dreamport.benjob.me/?connect=vrpoll` in the same tab. Dreamport sends the voter back with a one-time `?dreamport-code=`, which the page strips from the address bar at once and exchanges through `POST /api/state?dreamport=exchange { action: "exchange", code }`. Only `{ token, name }` is kept, in this browser's localStorage (`vrpoll.dreamport.v1`); it fills the voter name in when no name is chosen yet. The token is never stored server-side, never logged, and never sent to `/api/vote`. Disconnect forgets it in this browser only.
+- **Catalogue proxy:** Dreamport sends no CORS headers, so `GET /api/state?dreamport=1` fetches `https://dreamport.benjob.me/api/games` server-side and returns a slim catalogue (`id`, `name`, `steamAppId`, `multiplayer`, `kind`, `status`), CDN-cached for an hour. If Dreamport is unreachable it answers 502 and the vote page shows a browse link only; voting is unaffected.
+
+The proxy lives in `lib/dreamport.js` and is routed through `api/state.js` (`?dreamport=1` / `?dreamport=exchange`), folded in to stay within the Hobby 12-serverless-function limit, like email unsubscribe.
+
 ## How data works — shared backend
 
 State lives as JSON in a **Vercel Blob store** (`vr-poll-state`, private, OIDC credentials — no static token in the repo), one object per week keyed by the next-Sunday date, e.g. `state-<next-Sunday>.json`. Everyone who opens the site sees the same games, votes, results and requests.
@@ -56,6 +66,7 @@ State lives as JSON in a **Vercel Blob store** (`vr-poll-state`, private, OIDC c
 - `api/ratings.js` — GET `/api/ratings?appid=<id>` or `?name=<game name>`: cached rating data (Steam % positive, review count, release year) for a game, used by the cards and details panels.
 - `api/resolve.js` — GET `/api/resolve?link=<store URL>`: resolves a Steam or Meta Quest store link to the game's real name and details (the trailing numeric id is what the Meta store keys on; the slug is decoration). Used when a request or an owned-game add carries only one store link.
 - `api/steam.js` — Steam account linking for per-voter owned games (link, unlink, import — see Steam account linking below). Until `STEAM_API_KEY` is set it answers `steam-not-configured`.
+- `lib/dreamport.js` — Dreamport proxy (see Dreamport above), routed via `api/state.js`: `GET /api/state?dreamport=1` returns the slim Somnium catalogue, `POST /api/state?dreamport=exchange` `{ action: "exchange", code }` exchanges a one-time account handoff code. Nothing is stored or logged.
 - `lib/steam.js` — shared Steam lookup (public suggest + app-details endpoints) used by `/api/search` and `/api/request`: live search results, and finding a Steam page for a requested game name. Only Steam's top suggest match is used, and only when the name matches — nothing is guessed.
 - `lib/steamlink.js` — Steam OpenID account linking: verifies the Steam callback server-side (`check_authentication`) and HMAC-signs the voter/device binding. The site never sees a Steam password.
 - `lib/state.js` — state shape, next-Sunday logic (Europe/London), results counting, passcode hashing (scrypt) and manage tokens (HMAC, 12-hour expiry), and the read/modify/write logic.

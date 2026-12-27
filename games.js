@@ -20,6 +20,11 @@
   // this device only, to prefill the optional email field. The
   // server copy is what actually sends; deleting the vote clears both.
   var EMAIL_KEY = "vrpoll.email-notifications.v1";
+  // Dreamport shared account (27 Dec 2026): { token, name } only, in
+  // this browser only. The token is a Dreamport credential; it is
+  // never sent to the poll vote API or stored server-side here.
+  var DREAMPORT_KEY = "vrpoll.dreamport.v1";
+  var DREAMPORT_ORIGIN = "https://dreamport.benjob.me";
 
   var DEFAULT_GAMES = [
     {
@@ -127,6 +132,31 @@
       try { localStorage.removeItem(EMAIL_KEY); } catch (e) { delete memStore[EMAIL_KEY]; }
     }
   }
+  // Dreamport account in this browser: { token, name } or null.
+  // Anything else stored under the key is ignored, and only those
+  // two fields are ever written back.
+  function getDreamportAccount() {
+    try {
+      var parsed = JSON.parse(lsGet(DREAMPORT_KEY) || "null");
+      if (parsed && typeof parsed.token === "string" && parsed.token &&
+          typeof parsed.name === "string" && parsed.name.trim()) {
+        return { token: parsed.token, name: parsed.name.trim().slice(0, 80) };
+      }
+    } catch (e) {}
+    return null;
+  }
+  function setDreamportAccount(account) {
+    if (account && typeof account.token === "string" && account.token &&
+        typeof account.name === "string" && account.name.trim()) {
+      lsSet(DREAMPORT_KEY, JSON.stringify({
+        token: account.token,
+        name: account.name.trim().slice(0, 80)
+      }));
+    }
+  }
+  function clearDreamportAccount() {
+    try { localStorage.removeItem(DREAMPORT_KEY); } catch (e) { delete memStore[DREAMPORT_KEY]; }
+  }
   function cloneGames(list) {
     return (list || []).map(function (g) {
       return {
@@ -219,6 +249,10 @@
     // plus whether to also file it as a game request for next week.
     if (opts && typeof opts.otherSuggestion === "string") body.otherSuggestion = opts.otherSuggestion;
     if (opts && opts.requestOther === true) body.requestOther = true;
+    // Dreamport picks (27 Dec 2026): [{ line, id, name }] for picked
+    // lines the voter would play via Dreamport. Picks only; the
+    // Dreamport account token never goes to the vote API.
+    if (opts && Array.isArray(opts.dreamport)) body.dreamport = opts.dreamport;
     if (opts && opts.emailNotifications) body.emailNotifications = opts.emailNotifications;
     // Early voting (Ben, 29 Nov 2026): the Sunday key the vote
     // belongs to — the current week by default, next week's key from
@@ -657,6 +691,112 @@
     var n = owners.length;
     return "Owned by " + n + " of " + total + (n === 1 ? " voter" : " voters") + " — " + owners.join(", ");
   }
+
+  /* ---------- Dreamport (Somnium Space catalogue) ----------
+     The catalogue comes through /api/state?dreamport=1 (Dreamport itself
+     sends no CORS headers). The promise is cached for the page, so
+     the vote panel and the game cards share one fetch; a failed
+     fetch clears the cache so a later call can retry, and callers
+     carry on without Dreamport either way. Resolves to the proxy
+     body: { games: [{ id, name, steamAppId, multiplayer, kind,
+     status }], source }. */
+  var dreamportCataloguePromise = null;
+  function fetchDreamportCatalogue() {
+    if (!dreamportCataloguePromise) {
+      dreamportCataloguePromise = fetch("/api/state?dreamport=1", {
+        headers: { Accept: "application/json" }
+      }).then(function (r) {
+        if (!r.ok) throw new Error("dreamport-unavailable");
+        return r.json();
+      }).then(function (data) {
+        if (!data || !Array.isArray(data.games)) throw new Error("dreamport-unavailable");
+        return data;
+      }).catch(function (err) {
+        dreamportCataloguePromise = null;
+        throw err;
+      });
+    }
+    return dreamportCataloguePromise;
+  }
+  function dreamportGameUrl(id) {
+    return DREAMPORT_ORIGIN + "/?game=" + encodeURIComponent(id || "") + "#games-section";
+  }
+  // Plain name for matching: emoji, parentheticals and punctuation
+  // stripped, lower case, a trailing "VR" or "3D" dropped (the
+  // catalogue calls the Flat2VR titles "... VR", the poll may not).
+  function dreamportNormName(name) {
+    var t = String(name || "").toLowerCase().replace(/\([^)]*\)/g, " ");
+    t = t.replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
+    var words = t.split(" ").filter(Boolean);
+    while (words.length > 1 && (words[words.length - 1] === "vr" || words[words.length - 1] === "3d")) words.pop();
+    return words.join(" ");
+  }
+  // Names voters type that the catalogue spells differently, mapped
+  // by normalised name to the catalogue id. Only exact aliases; a
+  // near miss never guesses a game.
+  var DREAMPORT_ALIASES = {
+    "minecraft": "minecraft-java-edition",
+    "minecraft java": "minecraft-java-edition",
+    "minecraft java edition": "minecraft-java-edition",
+    "half life alyx": "half-life-alyx",
+    "hl alyx": "half-life-alyx",
+    "half life 2": "half-life-2",
+    "rec room": "rec-room",
+    "beat saber": "beat-saber",
+    "grand theft auto vice city": "gta-vice-city",
+    "gta vice city": "gta-vice-city",
+    "the elder scrolls v skyrim": "skyrim",
+    "elder scrolls v skyrim": "skyrim",
+    "skyrim special edition": "skyrim",
+    "halo master chief collection": "halo",
+    "halo mcc": "halo",
+    "wow": "world-of-warcraft",
+    "call of duty black ops 2": "black-ops-2",
+    "cod black ops 2": "black-ops-2",
+    "black ops ii": "black-ops-2",
+    "call of duty black ops iii zombies": "black-ops-iii-zombies",
+    "black ops 3 zombies": "black-ops-iii-zombies",
+    "black ops iii zombies": "black-ops-iii-zombies",
+    "quake iii arena": "quake-3",
+    "quake 3 arena": "quake-3",
+    "age of mythology retold": "age-of-mythology",
+    "ets2": "euro-truck-simulator-2",
+    "euro truck simulator 2": "euro-truck-simulator-2"
+  };
+  // Match one poll game (or an Other suggestion) to the catalogue:
+  // Steam app id from the store links first, then the normalised
+  // name against catalogue names, catalogue ids and the aliases
+  // above. Catalogue may be the proxy body or its games array.
+  // Returns the catalogue entry or null.
+  function matchDreamport(catalogue, name, links) {
+    var list = Array.isArray(catalogue) ? catalogue : (catalogue && catalogue.games) || [];
+    if (!list.length) return null;
+    var appId = suggAppIdFromLinks((links || []).map(function (l) {
+      return typeof l === "string" ? { url: l } : l;
+    }));
+    var i, g;
+    if (appId) {
+      for (i = 0; i < list.length; i++) {
+        g = list[i];
+        if (g && g.steamAppId != null && String(g.steamAppId) === String(appId)) return g;
+      }
+    }
+    var want = dreamportNormName(name);
+    if (!want) return null;
+    for (i = 0; i < list.length; i++) {
+      g = list[i];
+      if (!g) continue;
+      if (dreamportNormName(g.name) === want) return g;
+      if (dreamportNormName(String(g.id || "").replace(/-/g, " ")) === want) return g;
+    }
+    var aliasId = DREAMPORT_ALIASES[want];
+    if (aliasId) {
+      for (i = 0; i < list.length; i++) {
+        if (list[i] && list[i].id === aliasId) return list[i];
+      }
+    }
+    return null;
+  }
   function setSessionDate() {
     var info = nextSundayInfo();
     document.querySelectorAll("[data-session-date]").forEach(function (el) {
@@ -674,12 +814,16 @@
       { href: "next-week.html", label: "⏭️ Next week", key: "nextweek" },
       { href: "games.html", label: "🎮 Games", key: "games" },
       { href: "fallback.html", label: "💬 WhatsApp fallback", key: "fallback" },
-      { href: "manage.html", label: "⚙️ Manage", key: "manage" }
+      { href: "manage.html", label: "⚙️ Manage", key: "manage" },
+      // Dreamport is a separate site (the Somnium Space catalogue),
+      // so it opens in a new tab and never takes the poll away.
+      { href: DREAMPORT_ORIGIN, label: "🌌 Dreamport", key: "dreamport", external: true }
     ];
     pages.forEach(function (p) {
       var a = document.createElement("a");
       a.href = p.href;
       a.textContent = p.label;
+      if (p.external) { a.target = "_blank"; a.rel = "noopener"; }
       if (p.key === active) { a.className = "active"; a.setAttribute("aria-current", "page"); }
       nav.appendChild(a);
     });
@@ -692,6 +836,11 @@
      Callers pass the accurate wording for their page instead; the
      stored blurb stays the vote-page wording. "Other" is always
      pinned last, whatever order the games arrive in. */
+  // Dreamport catalogue for the card badges, loaded once in the
+  // background. Cards render straight away without it; when it
+  // arrives, each cards list re-renders once so matched games gain
+  // their badge and link. A failed fetch changes nothing.
+  var dreamportCardCatalogue = null;
   function renderCards(container, games, opts) {
     if (!container) return;
     var list = (games || []).slice();
@@ -771,6 +920,20 @@
           cb.className = "game-cross-badge";
           cb.textContent = "🌐 Cross-platform — " + headStores.join(" · ");
         }
+        // Dreamport badge on the head row (27 Dec 2026): this game
+        // can also be played inside Somnium Space via Dreamport.
+        // Plain badge here (the head is a button, so no link inside
+        // it); the link itself sits in the details below.
+        var dreamportMatch = (!isOtherOption(g.line) && dreamportCardCatalogue)
+          ? matchDreamport(dreamportCardCatalogue, nameOf(g.line), g.links)
+          : null;
+        var db = null;
+        if (dreamportMatch) {
+          db = document.createElement("span");
+          db.className = "game-dreamport-badge";
+          db.textContent = "🌌 Dreamport";
+          db.title = "Also playable inside Somnium Space via Dreamport";
+        }
         var ch = document.createElement("span");
         ch.className = "game-chevron";
         ch.textContent = "▾";
@@ -778,6 +941,7 @@
         head.appendChild(em);
         head.appendChild(nm);
         if (cb) head.appendChild(cb);
+        if (db) head.appendChild(db);
         head.appendChild(ch);
         head.addEventListener("click", function () {
           openCard = openCard === i ? -1 : i;
@@ -855,12 +1019,37 @@
           flag.textContent = storeLabelForKey(k) + " (no link)";
           wrap.appendChild(flag);
         });
+        if (dreamportMatch) {
+          var dWrap = det.querySelector(".game-links");
+          if (!dWrap) {
+            dWrap = document.createElement("div");
+            dWrap.className = "game-links";
+            det.appendChild(dWrap);
+          }
+          var da = document.createElement("a");
+          da.className = "dreamport-link";
+          da.href = dreamportGameUrl(dreamportMatch.id);
+          da.target = "_blank";
+          da.rel = "noopener";
+          da.textContent = "🌌 Dreamport (Somnium Space) ↗";
+          dWrap.appendChild(da);
+        }
         card.appendChild(head);
         card.appendChild(det);
         container.appendChild(card);
       });
     }
     render();
+    if (!dreamportCardCatalogue) {
+      var rerenderedForDreamport = false;
+      fetchDreamportCatalogue().then(function (data) {
+        dreamportCardCatalogue = data.games || [];
+        if (!rerenderedForDreamport && container.isConnected) {
+          rerenderedForDreamport = true;
+          render();
+        }
+      }).catch(function () { /* no badge, cards as they were */ });
+    }
   }
 
   /* ---------- Shared results bars ---------- */
@@ -893,7 +1082,7 @@
     container.innerHTML = "";
     if (!results) return;
     var voters = results.voters || 0;
-    function barRow(label, count, names, anonymous, withRating, badge) {
+    function barRow(label, count, names, anonymous, withRating, badge, dreamport) {
       var row = document.createElement("div");
       row.className = "result-bar-row" + (badge ? " result-bar-row--leader" : "");
       var top = document.createElement("div");
@@ -940,6 +1129,18 @@
         nm.className = "result-names";
         nm.textContent = text;
         row.appendChild(nm);
+      }
+      // Dreamport picks for this line (27 Dec 2026): how many of
+      // the voters above chose to play it via Dreamport, with the
+      // names of those who gave one.
+      if (dreamport && dreamport.count > 0) {
+        var dp = document.createElement("div");
+        dp.className = "result-dreamport";
+        var dpNames = [];
+        (dreamport.names || []).forEach(function (n) { if (dpNames.indexOf(n) === -1) dpNames.push(n); });
+        dp.textContent = "🌌 " + dreamport.count + " via Dreamport" +
+          (dpNames.length ? " · " + dpNames.join(" · ") : "");
+        row.appendChild(dp);
       }
       // Expandable details (Ben, 2 Dec 2026): the same ▾ Details
       // as the vote options — tag with player count, ownership,
@@ -1011,7 +1212,8 @@
     container.appendChild(gamesTitle);
     var gameCounts = (results.games || []).map(function (g) { return g.count || 0; });
     (results.games || []).forEach(function (g) {
-      container.appendChild(barRow(g.line, g.count, g.names, g.anonymous, true, leaderLabel(g.count || 0, gameCounts, voters)));
+      container.appendChild(barRow(g.line, g.count, g.names, g.anonymous, true, leaderLabel(g.count || 0, gameCounts, voters),
+        { count: g.dreamportCount || 0, names: g.dreamportNames || [] }));
       // "Other" suggestions, in the shared results for everyone to see
       // (Ben, 29 Nov 2026): the suggester's name when they gave one,
       // "Anonymous" otherwise. Also shown from results.otherSuggestions
@@ -1054,6 +1256,11 @@
       // results show under "Other" above.
       var mineText = "Your vote: " + myVote.games.join(", ") + " · " + myVote.attendance;
       if (myVote.otherSuggestion) mineText += " · Other: “" + myVote.otherSuggestion + "”";
+      if (Array.isArray(myVote.dreamport) && myVote.dreamport.length) {
+        mineText += " · 🌌 via Dreamport: " + myVote.dreamport.map(function (p) {
+          return p.name || p.id;
+        }).join(", ");
+      }
       mine.textContent = mineText;
       container.appendChild(mine);
     }
@@ -1124,6 +1331,18 @@
     leaderLabel: leaderLabel,
     findSuggestion: findSuggestion,
     suggestionOwners: suggestionOwners,
-    suggestionOwnershipText: suggestionOwnershipText
+    suggestionOwnershipText: suggestionOwnershipText,
+    DREAMPORT_ORIGIN: DREAMPORT_ORIGIN,
+    fetchDreamportCatalogue: fetchDreamportCatalogue,
+    matchDreamport: matchDreamport,
+    dreamportGameUrl: dreamportGameUrl,
+    getDreamportAccount: getDreamportAccount,
+    setDreamportAccount: setDreamportAccount,
+    clearDreamportAccount: clearDreamportAccount,
+    dreamportAccount: {
+      get: getDreamportAccount,
+      set: setDreamportAccount,
+      clear: clearDreamportAccount
+    }
   };
 })();

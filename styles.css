@@ -616,6 +616,36 @@
       .result-suggestions { display: grid; gap: 2px; margin-top: 4px; }
       .result-suggestion { font-size: 0.88rem; color: var(--ink-soft); word-break: break-word; }
       .other-suggestion { margin-top: 12px; }
+
+      /* Dreamport (27 Dec 2026): panel under the game options,
+         account box by the name field, badge on game cards and the
+         "via Dreamport" line in the results. */
+      .dreamport-panel { margin-top: 12px; }
+      .dreamport-heading { font-weight: 800; font-size: 1rem; }
+      .dreamport-heading a { color: var(--teal); text-decoration: none; }
+      .dreamport-heading a:hover { text-decoration: underline; }
+      .dreamport-options { display: grid; gap: 8px; margin-top: 10px; }
+      .dreamport-row {
+        display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+        border: 1px solid var(--line); border-radius: 10px;
+        background: var(--surface-2); padding: 10px 12px;
+      }
+      .dreamport-row .dreamport-check { flex: 1 1 200px; margin-top: 0; }
+      .dreamport-row:has(> .dreamport-check > input:disabled) { opacity: 0.55; }
+      .dreamport-view { color: var(--teal); font-weight: 700; font-size: 0.88rem; text-decoration: none; flex: none; }
+      .dreamport-view:hover { text-decoration: underline; }
+      .dreamport-browse { color: var(--teal); font-weight: 700; text-decoration: none; }
+      .dreamport-browse:hover { text-decoration: underline; }
+      .dreamport-account { margin-top: 12px; display: grid; gap: 8px; justify-items: start; }
+      .dreamport-account-name { font-weight: 700; color: var(--ink); }
+      .dreamport-account .vote-note { margin-top: 0; }
+      .game-dreamport-badge {
+        flex: none; max-width: 46%;
+        font-size: 0.8rem; font-weight: 700; color: #cdbcf5;
+        background: rgba(124, 92, 246, 0.16); border: 1px solid rgba(167, 139, 250, 0.55);
+        border-radius: 999px; padding: 3px 9px; text-align: center;
+      }
+      .result-dreamport { font-size: 0.88rem; font-weight: 700; color: #cdbcf5; margin-top: 4px; }
       /* Greyed out while "Other" is not picked (Ben, 29 Nov 2026):
          the box stays visible, but the input and request checkbox
          are disabled until then. The disabled state WAS being

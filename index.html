@@ -103,6 +103,19 @@
                 <label class="other-request-check"><input type="checkbox" id="other-request-check" /> Also request this for next week's poll</label>
               </div>
             </div>
+
+            <!-- Dreamport (27 Dec 2026): some picked games can also
+                 be played inside Somnium Space via Dreamport. The
+                 list is filled in by script from /api/state?dreamport=1;
+                 if that fails, only the browse link shows and
+                 voting carries on as normal. -->
+            <div class="req-form dreamport-panel" id="dreamport-panel">
+              <div>
+                <div class="dreamport-heading"><a href="https://dreamport.benjob.me" target="_blank" rel="noopener">🌌 Dreamport (Somnium Space)</a></div>
+                <p class="vote-note" style="margin-top:6px;">Some games can also be played inside Somnium Space via Dreamport. Pick your games above, then tick Dreamport for any that offer it.</p>
+                <div class="dreamport-options" id="dreamport-options"></div>
+              </div>
+            </div>
           </div>
 
           <div class="poll-block" id="playing-section" data-collapse="playing" data-collapse-default="open">
@@ -119,6 +132,10 @@
               <p class="vote-note" style="margin-top:6px;">Stay anonymous, pick a name, or type your own. Your name shows in the results only if you choose one — voting never requires it.</p>
               <p class="vote-note" id="named-vote-note" style="margin-top:6px;" hidden></p>
               <p class="vote-note" id="remembered-name-note" style="margin-top:6px;" hidden></p>
+              <!-- Dreamport shared account (27 Dec 2026): filled in
+                   by script. Connecting only fills the name in here;
+                   voting works without it. -->
+              <div class="dreamport-account" id="dreamport-account"></div>
             </div>
           </div>
 
@@ -295,6 +312,14 @@
         var namedVote = null;
         var editingVote = false;
         var namedLookupSeq = 0;
+        // Dreamport picks for this form: poll line -> catalogue id,
+        // with the catalogue name kept alongside for the summary.
+        // The catalogue itself loads in the background; until it
+        // arrives (or if it fails) the panel shows a browse link.
+        var dreamportPicks = {};
+        var dreamportPickNames = {};
+        var dreamportCatalogue = null;
+        var dreamportCatalogueFailed = false;
 
         /* ---------- Weekly reset countdown (UK time) ----------
            Votes reset every Sunday at midnight UK time (Monday 00:00
@@ -505,10 +530,12 @@
           selectedAttendance = vote.attendance || "";
           otherSuggestion = vote.otherSuggestion || "";
           requestOther = false;
+          setDreamportPicksFromVote(vote);
           if (note) {
             var picked = games.filter(function (g) { return selectedGames[g.line]; }).map(function (g) { return g.line; });
             note.textContent = (vote.name || "This name") + " already voted: " + picked.join(", ") + " · Playing: " + (vote.attendance || "—") +
               (vote.otherSuggestion ? " · Other: “" + vote.otherSuggestion + "”" : "") +
+              (dreamportNamesText() ? " · 🌌 via Dreamport: " + dreamportNamesText() : "") +
               " — change it below and vote again to update it.";
             note.hidden = false;
           }
@@ -522,6 +549,7 @@
           selectedAttendance = "";
           otherSuggestion = "";
           requestOther = false;
+          setDreamportPicksFromVote(null);
           renderVoteOptions();
           if (!name || hasVoted || offline || !votingOpen || !canVote) return;
           var seq = ++namedLookupSeq;
@@ -555,9 +583,224 @@
             if (!otherSuggestion) { requestOther = false; oc.checked = false; }
             oc.disabled = !otherSuggestion;
           }
+          renderDreamportPanel();
         });
         document.getElementById("other-request-check").addEventListener("change", function () {
           requestOther = !!this.checked;
+        });
+
+        /* Dreamport (27 Dec 2026): ticking a picked game here says
+           you would play it inside Somnium Space via Dreamport. The
+           picks ride along with the vote; the account below only
+           fills your name in. Neither is needed to vote. */
+        function setDreamportPicksFromVote(vote) {
+          dreamportPicks = {};
+          dreamportPickNames = {};
+          ((vote && vote.dreamport) || []).forEach(function (p) {
+            if (p && p.line && p.id) {
+              dreamportPicks[p.line] = p.id;
+              dreamportPickNames[p.line] = p.name || "";
+            }
+          });
+        }
+        function dreamportPickArray() {
+          return games.filter(function (g) {
+            return selectedGames[g.line] && dreamportPicks[g.line];
+          }).map(function (g) {
+            return { line: g.line, id: dreamportPicks[g.line], name: dreamportPickNames[g.line] || "" };
+          });
+        }
+        function dreamportNamesText() {
+          return dreamportPickArray().map(function (p) { return p.name || p.id; }).join(", ");
+        }
+        function pruneDreamportPicks() {
+          Object.keys(dreamportPicks).forEach(function (line) {
+            if (!selectedGames[line]) {
+              delete dreamportPicks[line];
+              delete dreamportPickNames[line];
+            }
+          });
+        }
+        function dreamportBrowseLink() {
+          var a = document.createElement("a");
+          a.className = "dreamport-browse";
+          a.href = VRPoll.DREAMPORT_ORIGIN;
+          a.target = "_blank";
+          a.rel = "noopener";
+          a.textContent = "Browse Dreamport ↗";
+          return a;
+        }
+        function renderDreamportPanel() {
+          var box = document.getElementById("dreamport-options");
+          if (!box) return;
+          pruneDreamportPicks();
+          box.innerHTML = "";
+          function note(text, withBrowse) {
+            var p = document.createElement("p");
+            p.className = "vote-note";
+            p.style.marginTop = "0";
+            p.textContent = text;
+            if (withBrowse) {
+              p.appendChild(document.createTextNode(" "));
+              p.appendChild(dreamportBrowseLink());
+            }
+            box.appendChild(p);
+          }
+          if (dreamportCatalogueFailed) {
+            note("The Dreamport list could not be loaded just now. You can still vote as normal.", true);
+            return;
+          }
+          if (!dreamportCatalogue) {
+            note("Loading the Dreamport list…", true);
+            return;
+          }
+          var picked = games.filter(function (g) { return selectedGames[g.line]; });
+          if (!picked.length) {
+            note("Pick a game above to see if it is on Dreamport.", true);
+            return;
+          }
+          var locked = hasVoted || !votingOpen || offline || !canVote;
+          var matched = [];
+          picked.forEach(function (g) {
+            var match = VRPoll.isOtherOption(g.line)
+              ? (otherSuggestion ? VRPoll.matchDreamport(dreamportCatalogue, otherSuggestion, null) : null)
+              : VRPoll.matchDreamport(dreamportCatalogue, VRPoll.nameOf(g.line), g.links);
+            // A stored pick whose game no longer matches (the Other
+            // suggestion was retyped) is dropped, not carried along.
+            if (dreamportPicks[g.line] && (!match || match.id !== dreamportPicks[g.line])) {
+              delete dreamportPicks[g.line];
+              delete dreamportPickNames[g.line];
+            }
+            if (match) matched.push({ line: g.line, match: match });
+          });
+          if (!matched.length) {
+            note("None of your picks are on Dreamport yet.", true);
+            return;
+          }
+          matched.forEach(function (entry) {
+            var row = document.createElement("div");
+            row.className = "dreamport-row";
+            var label = document.createElement("label");
+            label.className = "dreamport-check";
+            var check = document.createElement("input");
+            check.type = "checkbox";
+            check.checked = dreamportPicks[entry.line] === entry.match.id;
+            check.disabled = locked;
+            check.addEventListener("change", function () {
+              if (check.checked) {
+                dreamportPicks[entry.line] = entry.match.id;
+                dreamportPickNames[entry.line] = entry.match.name;
+              } else {
+                delete dreamportPicks[entry.line];
+                delete dreamportPickNames[entry.line];
+              }
+              renderVoteOptions();
+            });
+            label.appendChild(check);
+            label.appendChild(document.createTextNode("Play " + entry.match.name + " via Dreamport"));
+            var view = document.createElement("a");
+            view.className = "dreamport-view";
+            view.href = VRPoll.dreamportGameUrl(entry.match.id);
+            view.target = "_blank";
+            view.rel = "noopener";
+            view.textContent = "View on Dreamport ↗";
+            row.appendChild(label);
+            row.appendChild(view);
+            box.appendChild(row);
+          });
+        }
+        // Shared account box by the name field. Connecting goes to
+        // Dreamport in this tab and comes back with a one-time code
+        // (handled below); disconnecting only forgets the account
+        // in this browser.
+        function renderDreamportAccount() {
+          var box = document.getElementById("dreamport-account");
+          if (!box) return;
+          box.innerHTML = "";
+          var account = VRPoll.getDreamportAccount();
+          if (account) {
+            var who = document.createElement("span");
+            who.className = "dreamport-account-name";
+            who.textContent = "🌌 Dreamport account: " + account.name;
+            var disconnect = document.createElement("button");
+            disconnect.type = "button";
+            disconnect.className = "btn-ghost";
+            disconnect.textContent = "Disconnect";
+            disconnect.addEventListener("click", function () {
+              VRPoll.clearDreamportAccount();
+              renderDreamportAccount();
+              VRPoll.toast("Dreamport account disconnected in this browser");
+            });
+            box.appendChild(who);
+            box.appendChild(disconnect);
+            return;
+          }
+          var connect = document.createElement("button");
+          connect.type = "button";
+          connect.className = "btn-ghost";
+          connect.textContent = "Use my Dreamport account";
+          connect.addEventListener("click", function () {
+            window.location.href = VRPoll.DREAMPORT_ORIGIN + "/?connect=vrpoll";
+          });
+          var text = document.createElement("p");
+          text.className = "vote-note";
+          text.textContent = "The same account as Dreamport. It fills your name in here, and voting still works without it.";
+          box.appendChild(connect);
+          box.appendChild(text);
+        }
+        // Fill the name from the Dreamport account, only when no name
+        // is chosen yet and no vote is already in (a saved vote keeps
+        // the name it was cast with).
+        function prefillDreamportName() {
+          var account = VRPoll.getDreamportAccount();
+          if (!account || myVote || hasVoted || currentName()) return false;
+          setNameField(account.name);
+          updateAnonUI();
+          return true;
+        }
+        // Back from Dreamport with a one-time code: strip it from
+        // the address bar straight away, exchange it through the
+        // poll proxy, and keep only { token, name } in this browser.
+        function handleDreamportCode() {
+          var params;
+          try { params = new URLSearchParams(window.location.search); } catch (e) { return; }
+          var code = params.get("dreamport-code");
+          if (!code) return;
+          params.delete("dreamport-code");
+          var qs = params.toString();
+          try {
+            window.history.replaceState(null, "", window.location.pathname + (qs ? "?" + qs : "") + window.location.hash);
+          } catch (e) {}
+          fetch("/api/state?dreamport=exchange", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", Accept: "application/json" },
+            body: JSON.stringify({ action: "exchange", code: code })
+          }).then(function (r) {
+            return r.json().then(function (data) {
+              if (!r.ok) throw new Error("exchange-failed");
+              return data;
+            });
+          }).then(function (data) {
+            var name = data && data.user && typeof data.user.name === "string" ? data.user.name.trim() : "";
+            if (!data || typeof data.token !== "string" || !data.token || !name) {
+              throw new Error("exchange-failed");
+            }
+            VRPoll.setDreamportAccount({ token: data.token, name: name });
+            renderDreamportAccount();
+            if (state && prefillDreamportName()) lookupNamedVote(name);
+            VRPoll.toast("Dreamport account connected ✓");
+          }).catch(function () {
+            VRPoll.toast("Dreamport sign in did not work. You can still vote as normal.");
+          });
+        }
+        handleDreamportCode();
+        renderDreamportAccount();
+        VRPoll.fetchDreamportCatalogue().then(function (data) {
+          dreamportCatalogue = data.games || [];
+          renderDreamportPanel();
+        }).catch(function () {
+          dreamportCatalogueFailed = true;
+          renderDreamportPanel();
         });
 
         /* Next week's preview (Ben, 29 Nov 2026): the draft games for
@@ -828,6 +1071,9 @@
           if ((selectedAttendance || "") !== (saved.attendance || "")) return true;
           if (currentName() !== (saved.name || "")) return true;
           if ((otherSuggestion || "") !== (saved.otherSuggestion || "")) return true;
+          var savedDreamport = (saved.dreamport || []).map(function (p) { return p.line + "|" + p.id; }).sort().join("\n");
+          var formDreamport = dreamportPickArray().map(function (p) { return p.line + "|" + p.id; }).sort().join("\n");
+          if (formDreamport !== savedDreamport) return true;
           if (JSON.stringify(currentEmailNotifications()) !== JSON.stringify(savedEmailNotifications || { email: "", website: "", prefs: { confirm: true, newVotes: false, nextWeekOpen: false, allRequired: false } })) return true;
           return false;
         }
@@ -839,6 +1085,7 @@
           selectedAttendance = saved.attendance || "";
           otherSuggestion = saved.otherSuggestion || "";
           requestOther = false;
+          setDreamportPicksFromVote(saved);
           setNameField(saved.name || "");
           setEmailNotifications(savedEmailNotifications);
         }
@@ -1045,7 +1292,8 @@
           if (hasVoted) {
             var picked = games.filter(function (g) { return selectedGames[g.line]; }).map(function (g) { return g.line; });
             voteSummary.textContent = "You picked: " + picked.join(", ") + " · Playing: " + selectedAttendance +
-              (otherSuggestion ? " · Other: “" + otherSuggestion + "”" : "");
+              (otherSuggestion ? " · Other: “" + otherSuggestion + "”" : "") +
+              (dreamportNamesText() ? " · 🌌 via Dreamport: " + dreamportNamesText() : "");
           }
           voteNote.textContent = !votingOpen
             ? "Voting closed at Sunday 12:00 UK — results below are final."
@@ -1055,6 +1303,7 @@
                 ? "Voting is paused while the shared poll can't be reached."
                 : "One vote per device — or one per name, or one anonymous voter ID — you can change it any time before Sunday 12:00 UK.";
           updateAnonUI();
+          renderDreamportPanel();
           applyMediaToOptions();
         }
 
@@ -1122,6 +1371,7 @@
           selectedAttendance = "";
           otherSuggestion = "";
           requestOther = false;
+          setDreamportPicksFromVote(myVote);
           if (myVote) {
             myVote.games.forEach(function (g) { selectedGames[g] = true; });
             selectedAttendance = myVote.attendance || "";
@@ -1135,7 +1385,12 @@
           buildNameField();
           setNameField(myVote ? myVote.name || "" : VRPoll.getRememberedName());
           updateRememberedNote();
+          renderDreamportAccount();
+          // A connected Dreamport account fills the name in when
+          // nothing else has; a remembered name already there wins.
+          var dreamportPrefilled = !myVote && prefillDreamportName();
           if (!myVote && VRPoll.getRememberedName()) lookupNamedVote(VRPoll.getRememberedName());
+          else if (dreamportPrefilled) lookupNamedVote(currentName());
           document.getElementById("vote-loading").hidden = true;
           document.getElementById("vote-offline").hidden = !offline;
           document.getElementById("vote-body").hidden = false;
@@ -1218,8 +1473,10 @@
             return;
           }
           voteBtn.disabled = true;
-          VRPoll.submitVote(picked, selectedAttendance, currentName(), { otherSuggestion: suggestion, requestOther: requestOther && otherPicked, emailNotifications: emailNotifications }).then(function (data) {
-            myVote = { games: picked, attendance: selectedAttendance, name: (data.myVote && data.myVote.name) || currentName(), otherSuggestion: suggestion };
+          var dreamport = dreamportPickArray();
+          VRPoll.submitVote(picked, selectedAttendance, currentName(), { otherSuggestion: suggestion, requestOther: requestOther && otherPicked, emailNotifications: emailNotifications, dreamport: dreamport }).then(function (data) {
+            myVote = { games: picked, attendance: selectedAttendance, name: (data.myVote && data.myVote.name) || currentName(), otherSuggestion: suggestion, dreamport: (data.myVote && data.myVote.dreamport) || dreamport };
+            setDreamportPicksFromVote(myVote);
             selectedName = myVote.name;
             if (myVote.name) { VRPoll.setRememberedName(myVote.name); updateRememberedNote(); }
             hasVoted = true;
@@ -1294,6 +1551,7 @@
             selectedAttendance = "";
             otherSuggestion = "";
             requestOther = false;
+            setDreamportPicksFromVote(null);
             // The anonymous code belonged to the deleted vote; a
             // remembered name stays remembered unless forgotten.
             if (wasAnonymous) VRPoll.clearAnonToken();
@@ -1364,6 +1622,7 @@
           var name = currentName();
           var text = (name ? name + " — " : "") + "Sunday VR (" + VRPoll.nextSundayInfo().dateStr + ") — I'm playing: " + selectedAttendance + ", games: " + picked.join(", ");
           if (otherSuggestion) text += " · Other: “" + otherSuggestion + "”";
+          if (dreamportNamesText()) text += " · 🌌 via Dreamport: " + dreamportNamesText();
           VRPoll.copyText(text, document.getElementById("btn-share-vote"));
         });
 
@@ -1389,7 +1648,8 @@
           (results.games || []).forEach(function (g) {
             var who = whoList(g.names, g.anonymous);
             var badge = VRPoll.leaderLabel(g.count || 0, gameCounts, voters);
-            parts.push(g.line + " — " + g.count + (badge ? " " + badge : "") + (who.length ? " (" + who.join(", ") + ")" : ""));
+            parts.push(g.line + " — " + g.count + (badge ? " " + badge : "") + (who.length ? " (" + who.join(", ") + ")" : "") +
+              (g.dreamportCount ? " · 🌌 " + g.dreamportCount + " via Dreamport" : ""));
           });
           if (results.otherSuggestions && results.otherSuggestions.length) {
             parts.push("Other suggestions: " + results.otherSuggestions.map(function (s) {

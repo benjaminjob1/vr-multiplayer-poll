@@ -1,5 +1,13 @@
 /* POST /api/vote { deviceId, games: [lines], attendance, name?, token?,
-     otherSuggestion?, requestOther?, week?, anonToken? }
+     otherSuggestion?, requestOther?, week?, anonToken?, dreamport? }
+   `dreamport` is an optional list of { line, id, name } picks saying
+   the voter would play that picked line inside Somnium Space via
+   Dreamport (27 Dec 2026); it is cleaned against the picked lines
+   (see cleanDreamportPicks in lib/state.js) and stored on the vote.
+   A client that sends no dreamport field at all (the next-week page,
+   an older cached page) keeps the previous vote's picks for lines
+   still picked; sending an empty list clears them. No Dreamport
+   account token is ever sent here or stored.
    One vote per device, changeable any time before Sunday 12:00 UK —
    and one vote per name when a name is given (Ben, 5 Dec 2026): a
    named vote from a new device adopts and replaces any earlier vote
@@ -312,14 +320,28 @@ module.exports = async function handler(req, res) {
     const keptAnonHash = !name && effectivePrev ? S.cleanAnonHash(effectivePrev.anonHash) : "";
     const newAnonToken = !name && !keptAnonHash ? S.makeAnonToken() : null;
     const storedAnonHash = name ? "" : keptAnonHash || (newAnonToken ? S.hashAnonToken(newAnonToken) : "");
+    // Dreamport picks for this vote (27 Dec 2026): cleaned against
+    // the lines picked. No dreamport field at all keeps the previous
+    // vote's picks for lines still picked (next-week page and older
+    // cached pages send none); an explicit list, even an empty one,
+    // replaces them.
+    const dreamport = Array.isArray(body.dreamport)
+      ? S.cleanDreamportPicks(body.dreamport, picked, otherSuggestion)
+      : effectivePrev
+        ? S.cleanDreamportPicks(effectivePrev.dreamport, picked, otherSuggestion)
+        : [];
     const sameGames =
       effectivePrev &&
       effectivePrev.games.length === picked.length &&
       picked.every((l) => effectivePrev.games.includes(l));
+    const prevDreamport = effectivePrev
+      ? S.cleanDreamportPicks(effectivePrev.dreamport, effectivePrev.games, effectivePrev.otherSuggestion)
+      : [];
     const isChanged =
       !!effectivePrev &&
       !(sameGames && effectivePrev.attendance === body.attendance && (effectivePrev.name || "") === name &&
-        S.cleanOtherSuggestion(effectivePrev.otherSuggestion) === otherSuggestion);
+        S.cleanOtherSuggestion(effectivePrev.otherSuggestion) === otherSuggestion &&
+        JSON.stringify(prevDreamport) === JSON.stringify(dreamport));
     const wasAllNotified = state.state.allVotesNotified === true;
     const wasInVoterNames = (state.state.voterNames || []).some(
       (n) => String(n).trim().toLowerCase() === name.toLowerCase()
@@ -380,7 +402,7 @@ module.exports = async function handler(req, res) {
           }
         }
       }
-      s.votes[deviceId] = { games: picked, attendance: body.attendance, name, otherSuggestion, anonHash: storedAnonHash, updatedAt: new Date().toISOString() };
+      s.votes[deviceId] = { games: picked, attendance: body.attendance, name, otherSuggestion, dreamport, anonHash: storedAnonHash, updatedAt: new Date().toISOString() };
       // A first-time custom name joins the voter list in the same
       // write as the vote (Ben, 29 Nov 2026): the voter is then a
       // listed voter next time — and pickable as a Required voter.
@@ -435,7 +457,7 @@ module.exports = async function handler(req, res) {
     try {
       const recipients = S.cleanEmails((updated.notifications && updated.notifications.emails) || []) || [];
       const results = S.computeResults(updated);
-      const myVote = { games: picked, attendance: body.attendance, name, otherSuggestion };
+      const myVote = { games: picked, attendance: body.attendance, name, otherSuggestion, dreamport };
       const allRequiredNow = updated.allVotesNotified && !wasAllNotified;
       const subs = S.cleanEmailSubscriptions(updated.emailSubscriptions);
       const adminSet = new Set(recipients);
@@ -599,7 +621,7 @@ module.exports = async function handler(req, res) {
       week,
       results: resultsVisible ? S.computeResults(updated) : null,
       resultsHidden: !resultsVisible,
-      myVote: { games: picked, attendance: body.attendance, name, otherSuggestion },
+      myVote: { games: picked, attendance: body.attendance, name, otherSuggestion, dreamport },
       // A freshly issued anonymous voter ID, when this vote got one
       // (first anonymous vote, or replacing one that never had a
       // code). The client shows it once and stores it locally; the
