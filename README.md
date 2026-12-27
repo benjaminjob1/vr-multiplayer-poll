@@ -204,3 +204,18 @@ Every page has a language selector (🌐 Language, under the nav). English is th
 - **Email notifications need `RESEND_API_KEY`** (see Email notifications above). Optional: `RESEND_FROM` (sender address), `CRON_SECRET` (protects `/api/remind`). **Steam linking needs `STEAM_API_KEY`** (see Steam account linking above). Add them in Vercel → Settings → Environment Variables, then redeploy.
 - **Do not commit or push `.env.local`, `.vercel/` or `node_modules/`** — they hold real credentials / local state and are gitignored. The five image files (`preview.jpg`, `icon-192.png`, `icon-512.png`, `apple-touch-icon.png`, `favicon-32.png`) live in the repo root, so GitHub-triggered redeploys keep them.
 - Local run: `npm install`, then `vercel dev` (needs the Blob env vars in `.env.local`, which is gitignored — never commit it).
+
+
+## Storage (27 Dec 2026)
+
+State lives in Cloudflare D1 via the `benjob-state` Worker
+(https://benjob-state.benjamin-job.workers.dev), free tier, signed
+requests (`CF_STATE_URL` / `CF_STATE_NS` / `CF_STATE_PRIVATE_KEY`
+env). This replaced Vercel Blob after the Hobby Blob advanced
+operations quota suspended every store for ~30 days. The old Blob
+stores are untouched: on a Cloudflare miss the code tries one Blob
+read and imports it, so unrecreated keys recover when Blob access
+resumes (~26 Jan 2027). Keys already recreated in Cloudflare (this
+week's poll state, new Dreamport accounts) will not auto-merge with
+the old Blob copies; merge manually then if needed. Do not delete
+the Blob stores.
