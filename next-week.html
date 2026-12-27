@@ -93,6 +93,7 @@
             <div class="poll-q" id="vote-q1">🎮 What VR game?</div>
             <div class="poll-mode">Multiple answers — tap everything you'd play</div>
             <div class="vote-options" id="vote-options-1" role="group" aria-label="Choose VR games"></div>
+            <div class="dreamport-picks" id="dreamport-picks" hidden></div>
 
             <!-- "Other" suggestion (Ben, 29 Nov 2026): always shown,
                  but greyed out until the "Other" option is picked.
@@ -104,7 +105,7 @@
               <div>
                 <label for="other-suggestion-input">Search any game (for “Other”)</label>
                 <input id="other-suggestion-input" type="text" maxlength="120" placeholder="Search poll, Dreamport, suggested or Steam games…" autocomplete="off" />
-                <p class="vote-note" style="margin-top:6px;">Shows in the shared results next to your vote — with your name if you gave one, anonymous otherwise.</p>
+                <p class="vote-note" style="margin-top:6px;">Searches the poll, 🌌 Dreamport, other voters' Other suggestions, suggested games and Steam. Dreamport picks appear in the first question above, counted separately.</p>
                 <label class="other-request-check"><input type="checkbox" id="other-request-check" /> Also request this for the following week's poll</label>
               </div>
             </div>
@@ -565,6 +566,11 @@
         VRPoll.attachGameSearch(document.getElementById("other-suggestion-input"), {
           getGames: function () { return games; },
           getDreamport: function () { return dreamportCatalogue; },
+          getOtherSuggestions: function () {
+            var list = (state && state.results && state.results.otherSuggestions) || [];
+            var mine = myVote && myVote.otherSuggestion ? myVote.otherSuggestion.trim().toLowerCase() : "";
+            return list.filter(function (o) { return !mine || String(o.suggestion || "").trim().toLowerCase() !== mine; });
+          },
           onSelect: function (r) {
             var oLine2 = otherLine();
             if (r.kind === "poll") {
@@ -592,7 +598,48 @@
         });
         VRPoll.fetchDreamportCatalogue().then(function (data) {
           dreamportCatalogue = data.games || [];
-        }).catch(function () { dreamportCatalogue = []; });
+          renderDreamportPicks();
+        }).catch(function () { dreamportCatalogue = []; renderDreamportPicks(); });
+        var dreamportExpanded = {};
+        function renderDreamportPicks() {
+          var box = document.getElementById("dreamport-picks");
+          if (!box) return;
+          var ids = Object.keys(dreamportPicks);
+          box.innerHTML = ""; box.hidden = !ids.length;
+          if (!ids.length) return;
+          var note = document.createElement("p");
+          note.className = "vote-note dreamport-picks-note";
+          note.textContent = "🌌 Your Dreamport pick" + (ids.length === 1 ? "" : "s") + " in this question, counted separately from the normal game. Search below to add more.";
+          box.appendChild(note);
+          var byId = {};
+          (dreamportCatalogue || []).forEach(function (e) { byId[e.id] = e; });
+          ids.sort(function(a,b){return String(dreamportPicks[a].name||a).localeCompare(String(dreamportPicks[b].name||b));}).forEach(function (id) {
+            var entry = byId[id] || { id: id, name: dreamportPicks[id].name || id };
+            var row = document.createElement("div");
+            row.className = "dreamport-row dreamport-game is-picked";
+            var main = document.createElement("div"); main.className = "dreamport-game-main";
+            var name = document.createElement("div"); name.className = "dreamport-game-name";
+            name.textContent = "🌌 " + entry.name + " via Dreamport"; main.appendChild(name);
+            var direct = document.createElement("a"); direct.className = "dreamport-direct";
+            direct.href = VRPoll.dreamportGameUrl(entry.id); direct.target = "_blank"; direct.rel = "noopener";
+            direct.textContent = "🌌 Open " + entry.name + " on Dreamport ↗"; main.appendChild(direct);
+            var open = !!dreamportExpanded[id];
+            var toggle = document.createElement("button"); toggle.type = "button"; toggle.className = "vote-details-toggle";
+            toggle.setAttribute("aria-expanded", open ? "true" : "false");
+            toggle.textContent = open ? "▴ Hide details" : "▾ Details";
+            toggle.addEventListener("click", function(){ dreamportExpanded[id]=!dreamportExpanded[id]; renderDreamportPicks(); });
+            main.appendChild(toggle);
+            if (open) { var extra = VRPoll.dreamportDetailsEl(entry, { directLink: false }); if (extra) main.appendChild(extra); }
+            row.appendChild(main);
+            var label = document.createElement("label"); label.className = "dreamport-check";
+            var check = document.createElement("input"); check.type = "checkbox"; check.checked = true;
+            check.disabled = hasVoted || !votingOpen || offline || !canVote;
+            check.setAttribute("aria-label", "Pick " + entry.name + " via Dreamport");
+            check.addEventListener("change", function(){ if(!check.checked) delete dreamportPicks[id]; renderVoteOptions(); });
+            label.appendChild(check); label.appendChild(document.createTextNode("Pick via Dreamport"));
+            row.appendChild(label); box.appendChild(row);
+          });
+        }
         document.getElementById("other-request-check").addEventListener("change", function () {
           requestOther = !!this.checked;
         });
@@ -1049,6 +1096,7 @@
                 ? "Voting is paused while the shared poll can't be reached."
                 : "One vote per device — or one per name, or one anonymous voter ID — you can change it any time before " + closeLabel + ".";
           updateAnonUI();
+          renderDreamportPicks();
           applyMediaToOptions();
         }
 

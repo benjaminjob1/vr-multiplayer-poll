@@ -88,6 +88,11 @@
             <div class="poll-q" id="vote-q1">🎮 What VR game?</div>
             <div class="poll-mode">Multiple answers — tap everything you'd play</div>
             <div class="vote-options" id="vote-options-1" role="group" aria-label="Choose VR games"></div>
+            <!-- Dreamport picks live in this same first question
+                 (Ben, 27 Dec 2026), not in a separate panel. They are
+                 found through the Other search below and appear here
+                 with the other options, counted separately. -->
+            <div class="dreamport-picks" id="dreamport-picks" hidden></div>
 
             <!-- "Other" suggestion (Ben, 29 Nov 2026): always shown,
                  but greyed out until the "Other" option is picked.
@@ -99,25 +104,8 @@
               <div>
                 <label for="other-suggestion-input">Search any game (for “Other”)</label>
                 <input id="other-suggestion-input" type="text" maxlength="120" placeholder="Search poll, Dreamport, suggested or Steam games…" autocomplete="off" />
-                <p class="vote-note" style="margin-top:6px;">Searches this week's poll, 🌌 Dreamport, suggested games and Steam. Picking a poll or Dreamport result selects that option; anything else fills Other. Free text works too. Shows in the shared results next to your vote.</p>
+                <p class="vote-note" style="margin-top:6px;">Searches this week's poll, 🌌 Dreamport, other voters' Other suggestions, suggested games and Steam. Picking a poll or Dreamport result adds that option to the first question above; an Other suggestion fills Other with the same wording. Free text works too.</p>
                 <label class="other-request-check"><input type="checkbox" id="other-request-check" /> Also request this for next week's poll</label>
-              </div>
-            </div>
-
-            <!-- Dreamport (27 Dec 2026): separate voting options
-                 to play a game inside Somnium Space via Dreamport,
-                 distinct from the normal option for the same game
-                 above and counted separately. The list is filled
-                 in by script from /api/state?dreamport=1; if that
-                 fails, only the browse link shows and voting
-                 carries on as normal. -->
-            <div class="req-form dreamport-panel" id="dreamport-panel">
-              <div>
-                <div class="dreamport-heading"><a href="https://dreamport.benjob.me" target="_blank" rel="noopener">🌌 Dreamport (Somnium Space)</a></div>
-                <p class="vote-note" style="margin-top:6px;">These are separate options, counted apart from the normal games above. Ticking one here does <strong>not</strong> pick the normal game above, and picking a game above does not pick it here. Happy with either way of playing? Tick both. You can also vote for Dreamport options only.</p>
-                <label for="dreamport-search">Search Dreamport games</label>
-                <input id="dreamport-search" type="search" placeholder="Search Dreamport…" autocomplete="off" />
-                <div class="dreamport-options" id="dreamport-options"></div>
               </div>
             </div>
           </div>
@@ -325,7 +313,6 @@
         var dreamportCatalogue = null;
         var dreamportCatalogueFailed = false;
         var dreamportExpanded = {};
-        var dreamportSearch = "";
         var dreamportMedia = {};
 
         /* ---------- Weekly reset countdown (UK time) ----------
@@ -598,6 +585,11 @@
         VRPoll.attachGameSearch(document.getElementById("other-suggestion-input"), {
           getGames: function () { return games; },
           getDreamport: function () { return dreamportCatalogue; },
+          getOtherSuggestions: function () {
+            var list = (state && state.results && state.results.otherSuggestions) || [];
+            var mine = myVote && myVote.otherSuggestion ? myVote.otherSuggestion.trim().toLowerCase() : "";
+            return list.filter(function (o) { return !mine || String(o.suggestion || "").trim().toLowerCase() !== mine; });
+          },
           onSelect: function (r) {
             var oLine2 = otherLine();
             if (r.kind === "poll") {
@@ -622,10 +614,6 @@
             }
             return false;
           }
-        });
-        document.getElementById("dreamport-search").addEventListener("input", function () {
-          dreamportSearch = this.value;
-          renderDreamportPanel();
         });
         document.getElementById("other-request-check").addEventListener("change", function () {
           requestOther = !!this.checked;
@@ -664,7 +652,7 @@
           return a;
         }
         function renderDreamportPanel() {
-          var box = document.getElementById("dreamport-options");
+          var box = document.getElementById("dreamport-picks");
           if (!box) return;
           box.innerHTML = "";
           function note(text, withBrowse) {
@@ -678,34 +666,20 @@
             }
             box.appendChild(p);
           }
-          if (dreamportCatalogueFailed) {
-            note("The Dreamport list could not be loaded just now. You can still vote as normal.", true);
-            return;
-          }
-          if (!dreamportCatalogue) {
-            note("Loading the Dreamport list\u2026", true);
-            return;
-          }
-          var catalogueIds = {};
-          dreamportCatalogue.forEach(function (entry) { catalogueIds[entry.id] = true; });
-          Object.keys(dreamportPicks).forEach(function (id) {
-            if (!catalogueIds[id]) delete dreamportPicks[id];
-          });
+          var pickIds = Object.keys(dreamportPicks);
+          box.hidden = !pickIds.length;
+          if (!pickIds.length) return;
           var locked = hasVoted || !votingOpen || offline || !canVote;
-          var allCatalogue = dreamportCatalogue.slice().sort(function (a, b) {
-            return String(a.name || "").localeCompare(String(b.name || ""));
-          });
-          var q = dreamportSearch.trim().toLowerCase();
-          var catalogue = q ? allCatalogue.filter(function (entry) {
-            return entry.name.toLowerCase().indexOf(q) !== -1 || dreamportPicks[entry.id];
-          }) : allCatalogue;
-          note((q ? catalogue.length + " of " + allCatalogue.length : allCatalogue.length) +
-            " Dreamport game" + (allCatalogue.length === 1 ? "" : "s") +
-            " listed, each with the same details as the normal games above." +
-            (q ? " Picked games stay shown while searching." : " Scroll for all of them, or search above."), true);
+          var byId = {};
+          (dreamportCatalogue || []).forEach(function (entry) { byId[entry.id] = entry; });
+          var catalogue = pickIds.map(function (id) {
+            return byId[id] || { id: id, name: dreamportPicks[id].name || id };
+          }).sort(function (a, b) { return String(a.name || "").localeCompare(String(b.name || "")); });
+          note("🌌 Your Dreamport pick" + (catalogue.length === 1 ? "" : "s") +
+            " in this question, counted separately from the normal game. Search below to add more.", true);
           var list = document.createElement("div");
           list.className = "dreamport-list";
-          list.setAttribute("aria-label", "All Dreamport games");
+          list.setAttribute("aria-label", "Your Dreamport picks");
           catalogue.forEach(function (entry) {
             var pollGame = null;
             var variantGame = null;

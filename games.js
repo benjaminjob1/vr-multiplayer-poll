@@ -750,6 +750,29 @@
      result is { kind: poll|dreamport|suggested|steam, name, line?,
      entry? }; onSelect returns true when it handled the pick,
      otherwise the name is filled into the input. */
+
+  /* Other duplicate warning (Ben, 27 Dec 2026): free text in Other
+     should not duplicate a game already in the poll. Strong matches
+     only (exact after normalising, one name containing the other, or
+     a close typo), so a distinct sequel is warned about, not blocked. */
+  function otherDuplicateMatch(text, games) {
+    var q = suggNormName(String(text || "").replace(/\bvia dreamport\b/gi, " "));
+    if (q.length < 4) return null;
+    function edit(a,b){var dp=Array.from({length:b.length+1},function(_,i){return i;});for(var i=1;i<=a.length;i++){var prev=dp[0];dp[0]=i;for(var j=1;j<=b.length;j++){var t=dp[j];dp[j]=Math.min(dp[j]+1,dp[j-1]+1,prev+(a[i-1]===b[j-1]?0:1));prev=t;}}return dp[b.length];}
+    var best=null;
+    (games||[]).forEach(function(g){
+      if(!g||isOtherOption(g.line))return;
+      var name=nameOf(g.line).replace(/\bvia dreamport\b/gi," ").replace(/[\p{Extended_Pictographic}\uFE0F]/gu," ").replace(/\s+/g," ").trim();
+      var n=suggNormName(name); if(!n)return;
+      var score=0;
+      if(q===n)score=100;
+      else if(q.indexOf(n)!==-1)score=92;
+      else if(n.indexOf(q)!==-1 && q.length>=Math.max(5,Math.ceil(n.length*0.6)))score=88;
+      else if(Math.min(q.length,n.length)>=5){var ratio=1-edit(q,n)/Math.max(q.length,n.length);if(ratio>=0.8)score=Math.round(ratio*100);}
+      if(score&&(!best||score>best.score))best={game:g,line:g.line,name:name,score:score,exact:score===100};
+    });
+    return best;
+  }
   function attachGameSearch(input, opts) {
     if (!input || input.dataset.gameSearch) return;
     input.dataset.gameSearch = "1";
@@ -759,6 +782,28 @@
     box.setAttribute("role", "listbox");
     box.hidden = true;
     input.parentNode.insertBefore(box, input.nextSibling);
+    var warn = document.createElement("div");
+    warn.className = "other-duplicate-warning";
+    warn.setAttribute("role", "alert");
+    warn.hidden = true;
+    input.parentNode.insertBefore(warn, box.nextSibling);
+    function renderDuplicateWarning() {
+      var dup = otherDuplicateMatch(input.value, (opts.getGames && opts.getGames()) || []);
+      warn.innerHTML = "";
+      if (!dup || input.disabled) { warn.hidden = true; return null; }
+      var msg = document.createElement("span");
+      msg.textContent = "⚠️ This looks like “" + dup.name + "”, already in this poll. Pick that option in the first question instead of using Other, so votes are not split.";
+      var pick = document.createElement("button");
+      pick.type = "button"; pick.className = "btn-ghost other-duplicate-pick";
+      pick.textContent = "Pick " + dup.name + " instead";
+      pick.addEventListener("click", function () {
+        if (opts.onSelect && opts.onSelect({ kind: "poll", name: dup.name, line: dup.line })) {
+          input.value = ""; warn.hidden = true; box.hidden = true;
+        }
+      });
+      warn.appendChild(msg); warn.appendChild(pick); warn.hidden = false;
+      return dup;
+    }
     var seq = 0, timer = null, steamResults = [], steamQuery = "";
     function norm(t) { return String(t || "").toLowerCase().replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim(); }
     function matches(q, name) {
@@ -782,6 +827,23 @@
           sub: "🌌 Dreamport separate option, tap to pick via Dreamport" });
         seen[norm(entry.name)] = true;
       });
+      // Others' Other suggestions (Ben, 27 Dec 2026): reuse the
+      // exact wording so the same Other game groups together.
+      var otherGroups = {};
+      ((opts.getOtherSuggestions && opts.getOtherSuggestions()) || []).forEach(function (o) {
+        var name = String((o && (o.suggestion || o.name)) || "").trim();
+        if (!name || (q && !matches(q, name))) return;
+        var key = norm(name);
+        if (!otherGroups[key]) otherGroups[key] = { name: name, voters: [] };
+        otherGroups[key].voters.push(o.anonymous || !o.name ? "Anonymous" : o.name);
+      });
+      Object.keys(otherGroups).forEach(function (key) {
+        if (seen[key]) return;
+        seen[key] = true;
+        var grp = otherGroups[key];
+        out.push({ kind: "other", name: grp.name,
+          sub: "Other suggestion from " + grp.voters.join(", ") + ", tap to use the same Other" });
+      });
       if (typeof SUGGESTIONS !== "undefined" && Array.isArray(SUGGESTIONS)) {
         SUGGESTIONS.forEach(function (sugg) {
           if (!sugg || seen[norm(sugg.name)] || !matches(q, sugg.name)) return;
@@ -792,9 +854,45 @@
       }
       return out.slice(0, 10);
     }
+    function resultButton(r) {
+        var b = document.createElement("button");
+        b.type = "button";
+        b.className = "other-search-item";
+        b.setAttribute("role", "option");
+        var t = document.createElement("span");
+        t.className = "other-search-name";
+        t.textContent = (r.kind === "dreamport" ? "🌌 " : r.kind === "other" ? "💡 " : "") + r.name;
+        var sub = document.createElement("span");
+        sub.className = "other-search-sub";
+        var dupForResult = r.kind !== "poll" ? otherDuplicateMatch(r.name, (opts.getGames && opts.getGames()) || []) : null;
+        sub.textContent = r.sub + (dupForResult ? " · ⚠️ Already in this poll as “" + dupForResult.name + "”, pick that instead of Other" : "");
+        b.appendChild(t); b.appendChild(sub);
+        b.addEventListener("mousedown", function (e) { e.preventDefault(); });
+        b.addEventListener("click", function () {
+          box.hidden = true;
+          if (opts.onSelect && opts.onSelect(r)) return;
+          input.value = r.name;
+          input.dispatchEvent(new Event("input", { bubbles: true }));
+          input.focus();
+        });
+        return b;
+    }
     function render() {
       var q = norm(input.value);
-      if (q.length < 2 || input.disabled) { box.hidden = true; box.innerHTML = ""; return; }
+      renderDuplicateWarning();
+      if (input.disabled) { box.hidden = true; box.innerHTML = ""; return; }
+      if (q.length < 2) {
+        var othersOnly = localResults("").filter(function (r) { return r.kind === "other"; }).slice(0, 5);
+        if (!othersOnly.length) { box.hidden = true; box.innerHTML = ""; return; }
+        box.innerHTML = "";
+        var head = document.createElement("p");
+        head.className = "other-search-none";
+        head.textContent = "Other suggestions from other voters:";
+        box.appendChild(head);
+        othersOnly.forEach(function (r) { box.appendChild(resultButton(r)); });
+        box.hidden = false;
+        return;
+      }
       var results = localResults(q);
       if (steamQuery === q) {
         steamResults.forEach(function (r) {
@@ -815,28 +913,7 @@
         box.hidden = false;
         return;
       }
-      results.slice(0, 12).forEach(function (r) {
-        var b = document.createElement("button");
-        b.type = "button";
-        b.className = "other-search-item";
-        b.setAttribute("role", "option");
-        var t = document.createElement("span");
-        t.className = "other-search-name";
-        t.textContent = (r.kind === "dreamport" ? "🌌 " : "") + r.name;
-        var sub = document.createElement("span");
-        sub.className = "other-search-sub";
-        sub.textContent = r.sub;
-        b.appendChild(t); b.appendChild(sub);
-        b.addEventListener("mousedown", function (e) { e.preventDefault(); });
-        b.addEventListener("click", function () {
-          box.hidden = true;
-          if (opts.onSelect && opts.onSelect(r)) return;
-          input.value = r.name;
-          input.dispatchEvent(new Event("input", { bubbles: true }));
-          input.focus();
-        });
-        box.appendChild(b);
-      });
+      results.slice(0, 12).forEach(function (r) { box.appendChild(resultButton(r)); });
       box.hidden = false;
     }
     input.addEventListener("input", function () {
@@ -1630,6 +1707,7 @@
     dreamportGameUrl: dreamportGameUrl,
     dreamportDetailsEl: dreamportDetailsEl,
     attachGameSearch: attachGameSearch,
+    otherDuplicateMatch: otherDuplicateMatch,
     getDreamportAccount: getDreamportAccount,
     setDreamportAccount: setDreamportAccount,
     clearDreamportAccount: clearDreamportAccount,
