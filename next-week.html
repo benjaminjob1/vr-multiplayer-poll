@@ -102,8 +102,8 @@
                  becomes available once a suggestion is typed in. -->
             <div class="req-form other-suggestion" id="other-suggestion">
               <div>
-                <label for="other-suggestion-input">Your suggestion (for “Other”)</label>
-                <input id="other-suggestion-input" type="text" maxlength="120" placeholder="e.g. Walkabout Mini Golf" autocomplete="off" />
+                <label for="other-suggestion-input">Search any game (for “Other”)</label>
+                <input id="other-suggestion-input" type="text" maxlength="120" placeholder="Search poll, Dreamport, suggested or Steam games…" autocomplete="off" />
                 <p class="vote-note" style="margin-top:6px;">Shows in the shared results next to your vote — with your name if you gave one, anonymous otherwise.</p>
                 <label class="other-request-check"><input type="checkbox" id="other-request-check" /> Also request this for the following week's poll</label>
               </div>
@@ -292,6 +292,8 @@
         var selectedName = "";
         var otherSuggestion = "";
         var requestOther = false;
+        var dreamportPicks = {};
+        var dreamportCatalogue = null;
         var namedVote = null;
         var editingVote = false;
         var namedLookupSeq = 0;
@@ -560,6 +562,37 @@
             oc.disabled = !otherSuggestion;
           }
         });
+        VRPoll.attachGameSearch(document.getElementById("other-suggestion-input"), {
+          getGames: function () { return games; },
+          getDreamport: function () { return dreamportCatalogue; },
+          onSelect: function (r) {
+            var oLine2 = otherLine();
+            if (r.kind === "poll") {
+              selectedGames[r.line] = true;
+              if (oLine2) delete selectedGames[oLine2];
+              otherSuggestion = ""; requestOther = false;
+              renderVoteOptions();
+              VRPoll.toast("Picked " + r.name + " from the poll ✓");
+              return true;
+            }
+            if (r.kind === "dreamport") {
+              var variant = games.filter(function (g) {
+                return VRPoll.isDreamportVariant(g) && g.dreamportId === r.entry.id;
+              })[0];
+              if (variant) selectedGames[variant.line] = true;
+              else dreamportPicks[r.entry.id] = { line: "", name: r.entry.name };
+              if (oLine2) delete selectedGames[oLine2];
+              otherSuggestion = ""; requestOther = false;
+              renderVoteOptions();
+              VRPoll.toast("Picked " + r.name + " via Dreamport 🌌");
+              return true;
+            }
+            return false;
+          }
+        });
+        VRPoll.fetchDreamportCatalogue().then(function (data) {
+          dreamportCatalogue = data.games || [];
+        }).catch(function () { dreamportCatalogue = []; });
         document.getElementById("other-request-check").addEventListener("change", function () {
           requestOther = !!this.checked;
         });
@@ -1162,7 +1195,10 @@
         });
         function castVote() {
           var picked = games.filter(function (g) { return selectedGames[g.line]; }).map(function (g) { return g.line; });
-          if (!picked.length) { VRPoll.toast("Pick at least one game first"); return; }
+          var dreamport = Object.keys(dreamportPicks).map(function (id) {
+            return { line: dreamportPicks[id].line || "", id: id, name: dreamportPicks[id].name || id };
+          });
+          if (!picked.length && !dreamport.length) { VRPoll.toast("Pick at least one game first"); return; }
           if (!selectedAttendance) { VRPoll.toast("Say if you're playing first"); return; }
           var oLine = otherLine();
           var otherPicked = oLine && !!selectedGames[oLine];
@@ -1177,7 +1213,7 @@
           voteBtn.disabled = true;
           // The vote belongs to next week — pass its key so the server
           // stores it in next week's blob, not this week's.
-          VRPoll.submitVote(picked, selectedAttendance, currentName(), { otherSuggestion: suggestion, requestOther: requestOther && otherPicked, week: nextWeek, emailNotifications: emailNotifications }).then(function (data) {
+          VRPoll.submitVote(picked, selectedAttendance, currentName(), { otherSuggestion: suggestion, requestOther: requestOther && otherPicked, week: nextWeek, emailNotifications: emailNotifications, dreamport: dreamport }).then(function (data) {
             myVote = { games: picked, attendance: selectedAttendance, name: (data.myVote && data.myVote.name) || currentName(), otherSuggestion: suggestion, dreamport: (data.myVote && data.myVote.dreamport) || [] };
             selectedName = myVote.name;
             if (myVote.name) { VRPoll.setRememberedName(myVote.name); updateRememberedNote(); }
@@ -1201,7 +1237,7 @@
         }
         voteBtn.addEventListener("click", function () {
           var picked = games.filter(function (g) { return selectedGames[g.line]; });
-          if (!picked.length) { VRPoll.toast("Pick at least one game first"); return; }
+          if (!picked.length && !Object.keys(dreamportPicks).length) { VRPoll.toast("Pick at least one game first"); return; }
           if (!selectedAttendance) { VRPoll.toast("Say if you're playing first"); return; }
           if (!currentName()) { showAnonWarning(); return; }
           hideAnonWarning();

@@ -97,9 +97,9 @@
                  available once a suggestion is typed in. -->
             <div class="req-form other-suggestion" id="other-suggestion">
               <div>
-                <label for="other-suggestion-input">Your suggestion (for “Other”)</label>
-                <input id="other-suggestion-input" type="text" maxlength="120" placeholder="e.g. Walkabout Mini Golf" autocomplete="off" />
-                <p class="vote-note" style="margin-top:6px;">Shows in the shared results next to your vote — with your name if you gave one, anonymous otherwise.</p>
+                <label for="other-suggestion-input">Search any game (for “Other”)</label>
+                <input id="other-suggestion-input" type="text" maxlength="120" placeholder="Search poll, Dreamport, suggested or Steam games…" autocomplete="off" />
+                <p class="vote-note" style="margin-top:6px;">Searches this week's poll, 🌌 Dreamport, suggested games and Steam. Picking a poll or Dreamport result selects that option; anything else fills Other. Free text works too. Shows in the shared results next to your vote.</p>
                 <label class="other-request-check"><input type="checkbox" id="other-request-check" /> Also request this for next week's poll</label>
               </div>
             </div>
@@ -115,6 +115,8 @@
               <div>
                 <div class="dreamport-heading"><a href="https://dreamport.benjob.me" target="_blank" rel="noopener">🌌 Dreamport (Somnium Space)</a></div>
                 <p class="vote-note" style="margin-top:6px;">These are separate options, counted apart from the normal games above. Ticking one here does <strong>not</strong> pick the normal game above, and picking a game above does not pick it here. Happy with either way of playing? Tick both. You can also vote for Dreamport options only.</p>
+                <label for="dreamport-search">Search Dreamport games</label>
+                <input id="dreamport-search" type="search" placeholder="Search Dreamport…" autocomplete="off" />
                 <div class="dreamport-options" id="dreamport-options"></div>
               </div>
             </div>
@@ -323,6 +325,7 @@
         var dreamportCatalogue = null;
         var dreamportCatalogueFailed = false;
         var dreamportExpanded = {};
+        var dreamportSearch = "";
         var dreamportMedia = {};
 
         /* ---------- Weekly reset countdown (UK time) ----------
@@ -589,6 +592,41 @@
           }
           renderDreamportPanel();
         });
+        // Other search (Ben, 27 Dec 2026): any game, including
+        // Dreamport. Poll/Dreamport picks select that option and
+        // unpick Other; suggested/Steam fills the Other box.
+        VRPoll.attachGameSearch(document.getElementById("other-suggestion-input"), {
+          getGames: function () { return games; },
+          getDreamport: function () { return dreamportCatalogue; },
+          onSelect: function (r) {
+            var oLine2 = otherLine();
+            if (r.kind === "poll") {
+              selectedGames[r.line] = true;
+              if (oLine2) delete selectedGames[oLine2];
+              otherSuggestion = ""; requestOther = false;
+              renderVoteOptions();
+              VRPoll.toast("Picked " + r.name + " from this week's poll ✓");
+              return true;
+            }
+            if (r.kind === "dreamport") {
+              var variant = games.filter(function (g) {
+                return VRPoll.isDreamportVariant(g) && g.dreamportId === r.entry.id;
+              })[0];
+              if (variant) selectedGames[variant.line] = true;
+              else dreamportPicks[r.entry.id] = { line: "", name: r.entry.name };
+              if (oLine2) delete selectedGames[oLine2];
+              otherSuggestion = ""; requestOther = false;
+              renderVoteOptions();
+              VRPoll.toast("Picked " + r.name + " via Dreamport 🌌");
+              return true;
+            }
+            return false;
+          }
+        });
+        document.getElementById("dreamport-search").addEventListener("input", function () {
+          dreamportSearch = this.value;
+          renderDreamportPanel();
+        });
         document.getElementById("other-request-check").addEventListener("change", function () {
           requestOther = !!this.checked;
         });
@@ -654,11 +692,17 @@
             if (!catalogueIds[id]) delete dreamportPicks[id];
           });
           var locked = hasVoted || !votingOpen || offline || !canVote;
-          var catalogue = dreamportCatalogue.slice().sort(function (a, b) {
+          var allCatalogue = dreamportCatalogue.slice().sort(function (a, b) {
             return String(a.name || "").localeCompare(String(b.name || ""));
           });
-          note(catalogue.length + " Dreamport game" + (catalogue.length === 1 ? "" : "s") +
-            " listed, each with the same details as the normal games above. Scroll for all of them.", true);
+          var q = dreamportSearch.trim().toLowerCase();
+          var catalogue = q ? allCatalogue.filter(function (entry) {
+            return entry.name.toLowerCase().indexOf(q) !== -1 || dreamportPicks[entry.id];
+          }) : allCatalogue;
+          note((q ? catalogue.length + " of " + allCatalogue.length : allCatalogue.length) +
+            " Dreamport game" + (allCatalogue.length === 1 ? "" : "s") +
+            " listed, each with the same details as the normal games above." +
+            (q ? " Picked games stay shown while searching." : " Scroll for all of them, or search above."), true);
           var list = document.createElement("div");
           list.className = "dreamport-list";
           list.setAttribute("aria-label", "All Dreamport games");

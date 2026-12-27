@@ -647,6 +647,12 @@
       .dreamport-extra-head { font-weight: 800; color: var(--ink); margin: 8px 0 0; }
       .dreamport-extra p { margin: 6px 0 0; color: var(--ink-soft); font-size: 0.95rem; word-break: break-word; }
       .dreamport-extra-links { margin-top: 8px; }
+      .other-search-results { display: grid; gap: 6px; margin-top: 8px; }
+      .other-search-item { display: grid; gap: 2px; text-align: left; width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--card, transparent); color: var(--ink); cursor: pointer; min-height: 44px; }
+      .other-search-name { font-weight: 800; }
+      .other-search-sub { font-size: 0.85rem; color: var(--ink-faint); }
+      .other-search-none { margin: 0; color: var(--ink-soft); font-size: 0.9rem; }
+      #dreamport-search { width: 100%; margin-top: 6px; }
       @media (max-width: 480px) {
         .dreamport-list { grid-template-columns: 1fr; max-height: 420px; }
       }

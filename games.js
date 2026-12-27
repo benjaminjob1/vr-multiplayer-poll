@@ -739,6 +739,134 @@
     return DREAMPORT_ORIGIN + "/?game=" + encodeURIComponent(id || "") + "#games-section";
   }
 
+/* Other game search (Ben, 27 Dec 2026): typing in the Other box
+     searches every game we know about, not just free text: this
+     week's poll options, the Dreamport catalogue (separate
+     options), the suggested games, and live Steam results for
+     anything else. Picking a poll/Dreamport result selects that
+     option; picking a suggested/Steam result fills the Other box
+     with its exact name. Free text still works as before.
+     opts: { getGames, getDreamport, onSelect(result) } where
+     result is { kind: poll|dreamport|suggested|steam, name, line?,
+     entry? }; onSelect returns true when it handled the pick,
+     otherwise the name is filled into the input. */
+  function attachGameSearch(input, opts) {
+    if (!input || input.dataset.gameSearch) return;
+    input.dataset.gameSearch = "1";
+    opts = opts || {};
+    var box = document.createElement("div");
+    box.className = "other-search-results";
+    box.setAttribute("role", "listbox");
+    box.hidden = true;
+    input.parentNode.insertBefore(box, input.nextSibling);
+    var seq = 0, timer = null, steamResults = [], steamQuery = "";
+    function norm(t) { return String(t || "").toLowerCase().replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim(); }
+    function matches(q, name) {
+      var n = norm(name);
+      return n.indexOf(q) !== -1 || q.split(" ").every(function (w) { return n.indexOf(w) !== -1; });
+    }
+    function localResults(q) {
+      var out = [], seen = {};
+      ((opts.getGames && opts.getGames()) || []).forEach(function (g) {
+        if (!g || isOtherOption(g.line)) return;
+        var name = nameOf(g.line);
+        if (!matches(q, name)) return;
+        seen[norm(name)] = true;
+        out.push({ kind: "poll", name: name, line: g.line,
+          sub: isDreamportVariant(g) ? "🌌 Dreamport option in this week's poll" : "In this week's poll, tap to pick it" });
+      });
+      var catalogue = (opts.getDreamport && opts.getDreamport()) || [];
+      catalogue.forEach(function (entry) {
+        if (!entry || !matches(q, entry.name)) return;
+        out.push({ kind: "dreamport", name: entry.name, entry: entry,
+          sub: "🌌 Dreamport separate option, tap to pick via Dreamport" });
+        seen[norm(entry.name)] = true;
+      });
+      if (typeof SUGGESTIONS !== "undefined" && Array.isArray(SUGGESTIONS)) {
+        SUGGESTIONS.forEach(function (sugg) {
+          if (!sugg || seen[norm(sugg.name)] || !matches(q, sugg.name)) return;
+          seen[norm(sugg.name)] = true;
+          out.push({ kind: "suggested", name: sugg.name,
+            sub: "Suggested game" + (sugg.tag ? " · " + sugg.tag : "") + ", fills Other" });
+        });
+      }
+      return out.slice(0, 10);
+    }
+    function render() {
+      var q = norm(input.value);
+      if (q.length < 2 || input.disabled) { box.hidden = true; box.innerHTML = ""; return; }
+      var results = localResults(q);
+      if (steamQuery === q) {
+        steamResults.forEach(function (r) {
+          if (results.some(function (x) { return norm(x.name) === norm(r.name); })) return;
+          results.push({ kind: "steam", name: r.name,
+            sub: "Steam" + (r.steamScore != null ? " · " + r.steamScore + "% positive" : "") +
+              (r.price ? " · " + r.price : "") + ", fills Other" });
+        });
+      }
+      box.innerHTML = "";
+      if (!results.length) {
+        var none = document.createElement("p");
+        none.className = "other-search-none";
+        none.textContent = steamQuery === q
+          ? "No matches found. You can still type any game name as free text."
+          : "Searching Steam for more games…";
+        box.appendChild(none);
+        box.hidden = false;
+        return;
+      }
+      results.slice(0, 12).forEach(function (r) {
+        var b = document.createElement("button");
+        b.type = "button";
+        b.className = "other-search-item";
+        b.setAttribute("role", "option");
+        var t = document.createElement("span");
+        t.className = "other-search-name";
+        t.textContent = (r.kind === "dreamport" ? "🌌 " : "") + r.name;
+        var sub = document.createElement("span");
+        sub.className = "other-search-sub";
+        sub.textContent = r.sub;
+        b.appendChild(t); b.appendChild(sub);
+        b.addEventListener("mousedown", function (e) { e.preventDefault(); });
+        b.addEventListener("click", function () {
+          box.hidden = true;
+          if (opts.onSelect && opts.onSelect(r)) return;
+          input.value = r.name;
+          input.dispatchEvent(new Event("input", { bubbles: true }));
+          input.focus();
+        });
+        box.appendChild(b);
+      });
+      box.hidden = false;
+    }
+    input.addEventListener("input", function () {
+      var q = norm(input.value);
+      steamResults = []; steamQuery = "";
+      render();
+      if (timer) clearTimeout(timer);
+      if (q.length < 3) return;
+      var mySeq = ++seq;
+      timer = setTimeout(function () {
+        searchStores(input.value.trim()).then(function (data) {
+          if (mySeq !== seq) return;
+          steamResults = (data && data.steam) || [];
+          steamQuery = q;
+          render();
+        }).catch(function () {
+          if (mySeq !== seq) return;
+          steamResults = []; steamQuery = q; render();
+        });
+      }, 450);
+    });
+    input.addEventListener("focus", render);
+    input.addEventListener("blur", function () { setTimeout(function () { box.hidden = true; }, 150); });
+    input.addEventListener("keydown", function (e) { if (e.key === "Escape") box.hidden = true; });
+    // Dreamport catalogue may arrive after typing starts; refresh
+    // the results once it lands so Dreamport games appear too.
+    if (!opts.getDreamport || !opts.getDreamport()) {
+      fetchDreamportCatalogue().then(function () { render(); }).catch(function () {});
+    }
+  }
   /* Extra Dreamport details (Ben, 27 Dec 2026): the expanded
      details for a Dreamport option carry everything the Dreamport
      card itself shows (type, platforms, avatar/comfort/mod risk,
@@ -1501,6 +1629,7 @@
     matchDreamport: matchDreamport,
     dreamportGameUrl: dreamportGameUrl,
     dreamportDetailsEl: dreamportDetailsEl,
+    attachGameSearch: attachGameSearch,
     getDreamportAccount: getDreamportAccount,
     setDreamportAccount: setDreamportAccount,
     clearDreamportAccount: clearDreamportAccount,
