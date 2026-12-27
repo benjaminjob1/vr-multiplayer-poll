@@ -92,7 +92,7 @@
         <div class="card-head" style="margin-top:4px;">
           <h2 id="suggested-title">Suggested multiplayer VR games</h2>
         </div>
-        <p class="card-sub">Real multiplayer VR games worth a Sunday — each one checked on the stores, with its full store page linked. Tap “Request this game” to put one in the request form below. Sorted by Recommended — the share of voters who own it first, then rating, newness and group-size fit together — showing the top 10, expand to see all of them.</p>
+        <p class="card-sub">Real multiplayer VR games worth a Sunday — each one checked on the stores, with its full store page linked. Tap “Request this game” to put one in the request form below. Sorted by Recommended — the share of voters who own it first, then rating, newness and group-size fit together — showing the top 10, expand to see all of them. A 🌌 Dreamport badge means the game is also in the Dreamport (Somnium Space) catalogue, with a link on its card.</p>
         <p class="suggested-countdown" id="suggested-countdown">⏱ Next refresh in … — Sunday ~12:00</p>
         <p class="suggested-countdown" id="suggested-datacheck-countdown">⏱ Game info next re-checked in … — Wednesday ~12:00 · ratings, player counts &amp; details only — the list itself doesn't change</p>
         <div class="vote-actions" style="margin-top:8px;">
@@ -280,6 +280,57 @@
         var online = true;
         var canRequest = true;
 
+        /* Dreamport (27 Dec 2026): the Somnium Space catalogue,
+           fetched once in the background through games.js. The
+           suggested cards below are a custom render (not
+           VRPoll.renderCards, which already badges the top game
+           cards), so they match against this catalogue themselves
+           and show the same 🌌 Dreamport badge plus a link to the
+           game's Dreamport card. Requests and owned rows get the
+           same badge and link. Until the catalogue arrives (or if
+           it never does) everything renders exactly as before, with
+           no badge guessed. */
+        var dreamportCatalogue = null;
+        function dreamportMatchFor(name, links) {
+          if (!dreamportCatalogue || typeof VRPoll.matchDreamport !== "function") return null;
+          try {
+            return VRPoll.matchDreamport(dreamportCatalogue, name, links);
+          } catch (e) {
+            return null;
+          }
+        }
+        function dreamportBadgeEl() {
+          var badge = document.createElement("span");
+          badge.className = "game-dreamport-badge";
+          badge.textContent = "🌌 Dreamport";
+          badge.title = "Also playable inside Somnium Space via Dreamport";
+          return badge;
+        }
+        function dreamportLinkEl(match) {
+          var a = document.createElement("a");
+          a.className = "dreamport-link";
+          a.href = VRPoll.dreamportGameUrl(match.id);
+          a.target = "_blank";
+          a.rel = "noopener";
+          a.title = "Also playable inside Somnium Space via Dreamport";
+          a.textContent = "🌌 Dreamport (Somnium Space) ↗";
+          return a;
+        }
+        function loadDreamportCatalogue() {
+          if (typeof VRPoll.fetchDreamportCatalogue !== "function") return;
+          VRPoll.fetchDreamportCatalogue().then(function (data) {
+            dreamportCatalogue = (data && data.games) || [];
+            // Re-render the custom lists so matched games gain
+            // their badge and link. The top game cards re-render
+            // themselves inside VRPoll.renderCards. An owned-game
+            // edit in progress is left alone rather than clobbered;
+            // its row picks the badge up on the next render.
+            renderRequests();
+            renderSuggestions(lastPollLines);
+            if (!document.querySelector(".owned-edit-link")) renderOwned();
+          }).catch(function () { /* no badge, lists as they were */ });
+        }
+
         function updateRequestForm() {
           var disabled = !online || !canRequest;
           disabledNote.hidden = online && canRequest;
@@ -318,8 +369,13 @@
             badge.className = "status-badge status-" + (r.status || "pending");
             badge.textContent = STATUS_LABELS[r.status] || "Pending";
             head.appendChild(badge);
-            li.appendChild(head);
             var rlinks = VRPoll.requestLinks(r);
+            // Dreamport badge (27 Dec 2026): this requested game is
+            // also in the Dreamport (Somnium Space) catalogue. The
+            // link itself sits with the store links below.
+            var rdreamport = dreamportMatchFor(r.name, rlinks);
+            if (rdreamport) head.appendChild(dreamportBadgeEl());
+            li.appendChild(head);
             // Tag with player count (Ben, 2 Dec 2026): same details
             // as the suggested cards, looked up by name. A request
             // for a game that isn't one of the 28 suggestions shows
@@ -374,6 +430,7 @@
               a.textContent = (l.label || "Store") + " ↗";
               li.appendChild(a);
             });
+            if (rdreamport) li.appendChild(dreamportLinkEl(rdreamport));
             VRPoll.unlinkedPlatformKeysForGame(rgame).forEach(function (k) {
               var flag = document.createElement("span");
               flag.className = "platform-flag";
@@ -469,6 +526,12 @@
           // any render that uses them (suggestions, owned list).
           benPicksOrder = (Array.isArray(s.benPicksOrder) && s.benPicksOrder.length) ? s.benPicksOrder.slice() : null;
           manageUnlocked = s.isAdmin === true;
+          // This week's poll games as last seen (27 Dec 2026): the
+          // admin "Add to poll" button on a suggested card builds
+          // its set-games list from these, preserving every existing
+          // game and inserting the new one before "Other". Cloned
+          // so later edits to a render list never mutate it.
+          currentPollGames = VRPoll.cloneGames(s.games);
           updateRequestForm();
           requests = s.requests || [];
           renderRequests();
@@ -754,6 +817,15 @@
               VRPoll.bindStoreLink(a, l.url);
               row.appendChild(a);
             });
+          }
+          // Dreamport badge + link (27 Dec 2026): this owned game
+          // is also in the Dreamport (Somnium Space) catalogue.
+          var odreamport = dreamportMatchFor(g.name, links);
+          if (odreamport) {
+            row.appendChild(document.createTextNode(" "));
+            row.appendChild(dreamportBadgeEl());
+            row.appendChild(document.createTextNode(" "));
+            row.appendChild(dreamportLinkEl(odreamport));
           }
           // Rating line (Ben, 29 Nov 2026): the same line as the
           // suggested cards — from the shared ratings data, or
@@ -2033,6 +2105,14 @@
         var suggestedOpen = 0;
         var suggestedMedia = {};
         var lastPollLines = [];
+        // This week's poll games from the last applyState (cloned
+        // line/tag/blurb/links/platforms), for the admin direct
+        // "Add to poll" below. Empty until the first state load,
+        // when Manage cannot be unlocked yet either.
+        var currentPollGames = [];
+        // Name of the suggested game an admin add is in flight for,
+        // so a re-render mid-add cannot offer a second tap.
+        var addingToPollName = "";
         /* Expand/collapse for the suggested list: collapsed shows only the
            top 10 in the current sort order; expanded shows all 28 in
            the same order. Default is collapsed. */
@@ -2098,6 +2178,120 @@
             var t = (line || "").toLowerCase();
             if (!s.pollKeys.some(function (k) { return t.indexOf(k) !== -1; })) return false;
             return !s.pollExclude.some(function (x) { return t.indexOf(x) !== -1; });
+          });
+        }
+        /* Admin direct add (27 Dec 2026): with Manage unlocked in
+           this browser (state isAdmin), a suggested card offers
+           "Add to poll" next to "Request this game" and puts the
+           game straight into this week's poll, no request needed.
+           The existing games are preserved exactly as stored and
+           the new game is inserted before "Other". State is
+           re-fetched first and the list built from that fresh copy,
+           so a change made elsewhere since this page loaded is
+           never overwritten by a stale list; currentPollGames (from
+           applyState) is what the card render and the in-poll check
+           use between refreshes. */
+        function suggestionAlreadyInPoll(s, games) {
+          if (suggestionInPoll(s, (games || []).map(function (g) { return g.line || ""; }))) return true;
+          var appId = steamAppIdFromLinks(s.links);
+          var want = normGameName(s.name);
+          return (games || []).some(function (g) {
+            if (appId && steamAppIdFromLinks(g.links) === appId) return true;
+            return normGameName(VRPoll.nameOf(g.line)) === want;
+          });
+        }
+        function addSuggestionToPoll(s, btn) {
+          if (addingToPollName) return;
+          if (!manageUnlocked) {
+            VRPoll.toast("Manage is locked — unlock it to add games to the poll");
+            return;
+          }
+          if (!online) {
+            VRPoll.toast("Can't add to the poll right now — the shared list is unreachable");
+            return;
+          }
+          if (suggestionAlreadyInPoll(s, currentPollGames)) {
+            VRPoll.toast("“" + s.name + "” is already in this week's poll");
+            renderSuggestions(lastPollLines);
+            return;
+          }
+          addingToPollName = s.name;
+          if (btn) {
+            btn.disabled = true;
+            btn.textContent = "Adding…";
+          }
+          function done() {
+            addingToPollName = "";
+            if (btn) {
+              btn.disabled = false;
+              btn.textContent = "Add to poll";
+            }
+          }
+          VRPoll.fetchState().then(function (fresh) {
+            // The unlock may have expired since this page loaded:
+            // sync from the fresh state and stop, rather than
+            // sending a set-games the server will refuse.
+            if (fresh.isAdmin !== true) {
+              applyState(fresh, false);
+              done();
+              VRPoll.toast("Manage is locked — unlock it to add games to the poll");
+              return null;
+            }
+            var games = VRPoll.cloneGames(fresh.games);
+            if (suggestionAlreadyInPoll(s, games)) {
+              applyState(fresh, false);
+              done();
+              VRPoll.toast("“" + s.name + "” is already in this week's poll");
+              return null;
+            }
+            // The server caps a poll at 12 games (cleanGames in
+            // lib/state.js); say so plainly instead of failing.
+            if (games.length >= 12) {
+              applyState(fresh, false);
+              done();
+              VRPoll.toast("This week's poll is full (12 games) — remove one in Manage first");
+              return null;
+            }
+            var entry = {
+              line: s.name + (s.emoji ? " " + s.emoji : ""),
+              tag: s.tag || "",
+              blurb: s.blurb || "",
+              links: (s.links || []).map(function (l) {
+                return { label: l.label || "", url: l.url || "" };
+              }),
+              platforms: []
+            };
+            var otherAt = -1;
+            games.forEach(function (g, i) {
+              if (otherAt === -1 && VRPoll.isOtherOption(g.line)) otherAt = i;
+            });
+            if (otherAt === -1) games.push(entry);
+            else games.splice(otherAt, 0, entry);
+            return VRPoll.manageCall("set-games", { games: games }, VRPoll.manageToken());
+          }).then(function (result) {
+            if (!result) return;
+            // Refresh from the server so the top cards, the
+            // in-poll note and currentPollGames all show the game
+            // as saved, not as hoped. The in-flight guard stays on
+            // until the refresh lands, so the card cannot be tapped
+            // again in between.
+            return refreshOwnedFromServer().then(function (ok) {
+              done();
+              VRPoll.toast(ok
+                ? "“" + s.name + "” added to this week's poll ✓"
+                : "“" + s.name + "” added to this week's poll ✓ — tap Refresh to see it here");
+            });
+          }).catch(function (err) {
+            done();
+            if (err && (err.status === 401 || err.message === "unauthorised")) {
+              manageUnlocked = false;
+              renderSuggestions(lastPollLines);
+              VRPoll.toast("Manage is locked — unlock it to add games to the poll");
+            } else if (err && err.message === "bad-games") {
+              VRPoll.toast("Couldn't add it — this week's poll may be full (12 games max)");
+            } else {
+              VRPoll.toast("Couldn't add it to the poll — try again");
+            }
           });
         }
         /* ---------- Ownership counts for suggestions ----------
@@ -2423,6 +2617,12 @@
               ? "Separate versions — Pavlov VR (Steam/PC) and Pavlov Shack (Quest) are different games and don't play together."
               : s.crossNote);
           }
+          // Dreamport badge on the head row (27 Dec 2026), same as
+          // the top game cards: this game is also in the Dreamport
+          // (Somnium Space) catalogue. Plain badge here (the head
+          // is a button, so no link inside it); the link itself
+          // sits in the details below.
+          var dreamportMatch = dreamportMatchFor(s.name, s.links);
           var ch = document.createElement("span");
           ch.className = "game-chevron";
           ch.textContent = "▾";
@@ -2430,6 +2630,7 @@
           head.appendChild(em);
           head.appendChild(nm);
           if (wb) head.appendChild(wb);
+          if (dreamportMatch) head.appendChild(dreamportBadgeEl());
           head.appendChild(ch);
           head.addEventListener("click", function () {
             suggestedOpen = suggestedOpen === i ? -1 : i;
@@ -2482,6 +2683,7 @@
             VRPoll.bindStoreLink(a, l.url);
             wrap.appendChild(a);
           });
+          if (dreamportMatch) wrap.appendChild(dreamportLinkEl(dreamportMatch));
           if (inPoll) {
             var note = document.createElement("p");
             note.className = "game-cross";
@@ -2495,6 +2697,21 @@
             reqBtn.disabled = !canRequest;
             reqBtn.addEventListener("click", function () { prefillRequest(s.name, s.links[0] ? s.links[0].url : ""); });
             wrap.appendChild(reqBtn);
+            // Admin direct add (27 Dec 2026): Manage unlocked in
+            // this browser (state isAdmin) can put the game
+            // straight into this week's poll, no request needed.
+            // Request stays alongside it for everyone else's flow.
+            if (manageUnlocked) {
+              var addBtn = document.createElement("button");
+              addBtn.type = "button";
+              addBtn.className = "btn-copy";
+              var addingThis = addingToPollName === s.name;
+              addBtn.textContent = addingThis ? "Adding…" : "Add to poll";
+              addBtn.disabled = !!addingToPollName;
+              addBtn.title = "Add this game straight to this week's poll (Manage is unlocked)";
+              addBtn.addEventListener("click", function () { addSuggestionToPoll(s, addBtn); });
+              wrap.appendChild(addBtn);
+            }
           }
           det.appendChild(wrap);
           card.appendChild(head);
@@ -2832,6 +3049,10 @@
 
         VRPoll.renderCards(document.getElementById("game-list"), enrichTopGames(VRPoll.DEFAULT_GAMES), { otherBlurb: "Something else? Pick Other 💬 on the vote page and type your suggestion there — it shows in the results with your vote." });
         renderSuggestions(VRPoll.DEFAULT_GAMES.map(function (g) { return g.line || ""; }));
+        // Dreamport catalogue in the background: the suggested,
+        // request and owned lists re-render with 🌌 Dreamport
+        // badges and links when it arrives (see loadDreamportCatalogue).
+        loadDreamportCatalogue();
         VRPoll.fetchState().then(function (s) {
           applyState(s, false);
           stampSuggestionsFresh();

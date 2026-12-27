@@ -275,8 +275,29 @@
         <p class="card-sub">Edit a game's poll line, short label, details and store links. Press Save to update the poll for everyone.</p>
         <div id="manage-locked" class="locked-note">🔒 Unlock Manage above to change anything.</div>
         <div id="game-edit-list"></div>
+        <!-- Add from the Games tab suggestions or the Dreamport
+             catalogue (27 Dec 2026): search, pick, and the game is
+             inserted prefilled above Other. Nothing is saved until
+             "Save changes for everyone" is pressed. The blank
+             "+ Add a game" below still works for anything else. -->
+        <div class="existing-picker req-form" id="add-picker">
+          <div>
+            <label for="add-picker-search">Add from Games suggestions or 🌌 Dreamport</label>
+            <input id="add-picker-search" type="search" placeholder="Search suggestions and Dreamport…" autocomplete="off" />
+          </div>
+          <div>
+            <label for="add-picker-select">Pick a game</label>
+            <select id="add-picker-select">
+              <option value="">Loading suggestions and Dreamport…</option>
+            </select>
+          </div>
+          <div class="edit-actions" style="margin-top:0;">
+            <button class="btn-add" id="btn-add-picked" type="button" disabled>+ Add chosen game</button>
+          </div>
+          <p class="manage-note" id="add-picker-note" style="margin-top:0;">The chosen game is added prefilled above Other. Check it, then press Save changes for everyone to put it in the poll.</p>
+        </div>
         <div class="edit-actions">
-          <button class="btn-add" id="btn-add-game" type="button">+ Add a game</button>
+          <button class="btn-add" id="btn-add-game" type="button">+ Add a game (blank)</button>
           <button class="btn-reset" id="btn-reset-games" type="button">Reset to defaults</button>
           <button class="btn-vote" id="btn-save-games" type="button">Save changes for everyone</button>
         </div>
@@ -331,6 +352,10 @@
 
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+    <!-- suggestions.js first: it defines the global SUGGESTIONS list
+         (Games tab suggestions) that games.js helpers and the
+         add-a-game picker below read. -->
+    <script src="suggestions.js"></script>
     <script src="games.js"></script>
     <script src="i18n.js"></script>
     <script src="sections.js"></script>
@@ -407,9 +432,15 @@
           document.querySelectorAll("#game-edit-list input, #game-edit-list textarea, #game-edit-list button").forEach(function (el) {
             el.disabled = !editable;
           });
-          ["btn-add-game", "btn-reset-games", "btn-save-games", "btn-draft-current"].forEach(function (id) {
+          ["btn-add-game", "btn-reset-games", "btn-save-games", "btn-draft-current", "add-picker-search", "add-picker-select"].forEach(function (id) {
             document.getElementById(id).disabled = !editable;
           });
+          // The picker's Add button also needs a game chosen, so
+          // renderPickerOptions owns its disabled state (and the
+          // "already in the poll" marks, which change as games are
+          // added or removed). Guarded: this runs before the picker
+          // is built on first load.
+          if (typeof pickerEntries !== "undefined" && pickerEntries) renderPickerOptions();
           document.querySelectorAll("#req-list button").forEach(function (el) {
             el.disabled = !editable;
           });
@@ -1208,11 +1239,243 @@
           setUnlocked(unlocked);
         }
 
+        /* ---------- Add from suggestions / Dreamport ----------
+           The picker combines the Games tab suggestions (global
+           SUGGESTIONS from suggestions.js, loaded before games.js)
+           with the Dreamport catalogue (VRPoll.fetchDreamportCatalogue,
+           the same proxy the vote page uses). Each entry is labelled
+           with its source, 🌌 for Dreamport. Adding inserts a
+           prefilled game above Other in the editor only: the admin
+           checks it and presses Save, like any other edit. */
+        var pickerEntries = [];
+        var pickerDreamport = [];
+        var pickerDreamportState = "loading"; // loading | ready | failed
+        var pickerSearch = document.getElementById("add-picker-search");
+        var pickerSelect = document.getElementById("add-picker-select");
+        var pickerAddBtn = document.getElementById("btn-add-picked");
+        var pickerNote = document.getElementById("add-picker-note");
+
+        function pickerNorm(name) {
+          var t = String(name || "").toLowerCase().replace(/\([^)]*\)/g, " ");
+          t = t.replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
+          var words = t.split(" ").filter(Boolean);
+          while (words.length > 1 && (words[words.length - 1] === "vr" || words[words.length - 1] === "3d")) words.pop();
+          return words.join(" ");
+        }
+        function pickerSteamAppId(links) {
+          var id = null;
+          (links || []).forEach(function (l) {
+            if (id) return;
+            var m = String((l && l.url) || "").match(/store\.steampowered\.com\/app\/(\d+)/);
+            if (m) id = m[1];
+          });
+          return id;
+        }
+        function pickerPlatforms(links) {
+          var keys = [];
+          (links || []).forEach(function (l) {
+            var k = VRPoll.storeKeyForUrl(l.url);
+            if (k !== "other" && keys.indexOf(k) === -1) keys.push(k);
+          });
+          return VRPoll.cleanPlatforms(keys);
+        }
+        function pickerAddLink(links, label, url) {
+          if (!url) return;
+          if (links.some(function (l) { return l.url === url; })) return;
+          // Same Steam game, different URL shape (a suggestion link
+          // carries the title slug, a catalogue link is bare): one
+          // Steam link is enough.
+          var appId = pickerSteamAppId([{ url: url }]);
+          if (appId && pickerSteamAppId(links) === appId) return;
+          links.push({ label: label, url: url });
+        }
+        // Prefilled editor game for one suggestion. If Dreamport has
+        // the same game, its 🌌 link rides along too.
+        function pickerGameFromSuggestion(s) {
+          var links = (s.links || []).filter(function (l) { return l && l.url; })
+            .map(function (l) { return { label: l.label || "Store", url: l.url }; });
+          var match = VRPoll.matchDreamport(pickerDreamport, s.name, links);
+          if (match) pickerAddLink(links, "🌌 Dreamport", VRPoll.dreamportGameUrl(match.id));
+          return {
+            line: s.name + " " + (s.emoji || "🎲"),
+            tag: s.tag || "",
+            blurb: s.blurb || "",
+            links: links,
+            platforms: pickerPlatforms(links)
+          };
+        }
+        // Prefilled editor game for one Dreamport catalogue entry.
+        // The catalogue is slim (id, name, steamAppId, multiplayer,
+        // kind, status), so a matching Games suggestion supplies the
+        // emoji, tag, blurb and store links when there is one; the
+        // Steam link (from steamAppId) and the 🌌 Dreamport link are
+        // always added where available.
+        function pickerGameFromDreamport(d) {
+          var steamLink = d.steamAppId
+            ? { label: "Steam", url: "https://store.steampowered.com/app/" + d.steamAppId + "/" }
+            : null;
+          var sugg = VRPoll.findSuggestion(d.name, steamLink ? [steamLink] : []);
+          var links = sugg ? (sugg.links || []).filter(function (l) { return l && l.url; })
+            .map(function (l) { return { label: l.label || "Store", url: l.url }; }) : [];
+          if (steamLink) pickerAddLink(links, steamLink.label, steamLink.url);
+          pickerAddLink(links, "🌌 Dreamport", VRPoll.dreamportGameUrl(d.id));
+          var kind = d.kind === "flat2vr" || d.status === "licensed" ? "Flat2VR" : "Somnium Space";
+          var multi = d.multiplayer && d.multiplayer !== "unknown" ? d.multiplayer : "";
+          return {
+            line: d.name + " " + (sugg && sugg.emoji ? sugg.emoji : "🌌"),
+            tag: sugg && sugg.tag ? sugg.tag
+              : "🌌 Dreamport · " + kind + (multi ? " · " + multi : ""),
+            blurb: sugg && sugg.blurb ? sugg.blurb
+              : "Play " + d.name + " in Somnium Space, from the 🌌 Dreamport catalogue" +
+                (multi ? " (" + multi + ")" : "") + ". Check Dreamport for the details before Sunday.",
+            links: links,
+            platforms: pickerPlatforms(links)
+          };
+        }
+        function buildPickerEntries() {
+          pickerEntries = [];
+          if (typeof SUGGESTIONS !== "undefined" && Array.isArray(SUGGESTIONS)) {
+            SUGGESTIONS.forEach(function (s) {
+              if (!s || !s.name) return;
+              pickerEntries.push({
+                source: "suggestion", name: s.name, sugg: s, dreamport: null,
+                label: (s.emoji || "🎲") + " " + s.name + " · Games suggestion",
+                search: pickerNorm(s.name + " " + (s.tag || "")) + " games suggestion",
+                game: pickerGameFromSuggestion(s)
+              });
+            });
+          }
+          pickerDreamport.forEach(function (d) {
+            if (!d || !d.id || !d.name) return;
+            var game = pickerGameFromDreamport(d);
+            pickerEntries.push({
+              source: "dreamport", name: d.name, sugg: null, dreamport: d,
+              label: "🌌 " + d.name + " · Dreamport",
+              search: pickerNorm(d.name + " " + game.tag) + " dreamport somnium",
+              game: game
+            });
+          });
+        }
+        // Already in the editor? Same normalised name, same Steam app,
+        // same Dreamport id in a link, or the same underlying Games
+        // suggestion (the poll line may shorten its name, e.g.
+        // "Battlemarked (Demeo x D&D)").
+        function pickerAlreadyInPoll(entry) {
+          var want = pickerNorm(entry.name);
+          var wantApp = pickerSteamAppId(entry.game.links);
+          return games.some(function (g) {
+            if (VRPoll.isOtherOption(g.line)) return false;
+            if (pickerNorm(VRPoll.nameOf(g.line)) === want) return true;
+            if (wantApp && pickerSteamAppId(g.links) === wantApp) return true;
+            if (entry.dreamport && VRPoll.matchDreamport([entry.dreamport], VRPoll.nameOf(g.line), g.links)) return true;
+            var existingSugg = VRPoll.findSuggestion(VRPoll.nameOf(g.line), g.links);
+            if (existingSugg && entry.sugg && existingSugg === entry.sugg) return true;
+            if (existingSugg && entry.source === "dreamport" &&
+                VRPoll.findSuggestion(entry.name, entry.game.links) === existingSugg) return true;
+            return false;
+          });
+        }
+        function renderPickerOptions() {
+          if (!pickerSelect) return;
+          var keep = pickerSelect.value;
+          var query = pickerNorm(pickerSearch ? pickerSearch.value : "");
+          var terms = query ? query.split(" ") : [];
+          var groups = [
+            { source: "suggestion", label: "🎮 Games tab suggestions" },
+            { source: "dreamport", label: "🌌 Dreamport catalogue" }
+          ];
+          var counts = { suggestion: 0, dreamport: 0 };
+          pickerEntries.forEach(function (e) { counts[e.source]++; });
+          pickerSelect.innerHTML = "";
+          var head = document.createElement("option");
+          head.value = "";
+          head.textContent = pickerDreamportState === "loading"
+            ? "Pick a game… (" + counts.suggestion + " suggestions, Dreamport loading)"
+            : "Pick a game… (" + counts.suggestion + " suggestions + " + counts.dreamport + " 🌌 Dreamport)";
+          pickerSelect.appendChild(head);
+          var shown = 0;
+          groups.forEach(function (group) {
+            var optgroup = document.createElement("optgroup");
+            optgroup.label = group.label;
+            pickerEntries.forEach(function (entry, i) {
+              if (entry.source !== group.source) return;
+              if (terms.length && !terms.every(function (t) { return entry.search.indexOf(t) !== -1; })) return;
+              var o = document.createElement("option");
+              o.value = String(i);
+              o.textContent = entry.label + (pickerAlreadyInPoll(entry) ? " (already in the poll)" : "");
+              optgroup.appendChild(o);
+              shown++;
+            });
+            if (optgroup.children.length) pickerSelect.appendChild(optgroup);
+          });
+          if (!shown) {
+            head.textContent = "No games match that search";
+          }
+          // Keep the current pick across re-renders (lock toggles,
+          // editor re-renders) when it is still in the list.
+          pickerSelect.value = keep;
+          if (pickerSelect.value !== keep) pickerSelect.value = "";
+          pickerAddBtn.disabled = !canEdit() || pickerSelect.value === "";
+          if (pickerNote) {
+            pickerNote.textContent = pickerDreamportState === "failed"
+              ? "The 🌌 Dreamport catalogue did not load, so only Games suggestions are listed. Reload to retry. Added games still need Save changes for everyone."
+              : "The chosen game is added prefilled above Other. Check it, then press Save changes for everyone to put it in the poll.";
+          }
+        }
+        function insertBeforeOther(game) {
+          var at = games.length;
+          for (var i = 0; i < games.length; i++) {
+            if (VRPoll.isOtherOption(games[i].line)) { at = i; break; }
+          }
+          games.splice(at, 0, game);
+          return at;
+        }
+        // The shared poll holds at most 12 options including Other
+        // (lib/state.js cleanGames), so refuse rather than let Save fail.
+        function editorFull() {
+          if (games.length < 12) return false;
+          VRPoll.toast("The poll holds at most 12 options including Other. Remove one first.");
+          return true;
+        }
+        pickerSearch.addEventListener("input", renderPickerOptions);
+        pickerSelect.addEventListener("change", function () {
+          pickerAddBtn.disabled = !canEdit() || pickerSelect.value === "";
+        });
+        pickerAddBtn.addEventListener("click", function () {
+          if (!canEdit()) { VRPoll.toast("Unlock Manage above first"); return; }
+          var entry = pickerEntries[Number(pickerSelect.value)];
+          if (!entry) { VRPoll.toast("Pick a game from the list first"); return; }
+          if (pickerAlreadyInPoll(entry)) {
+            VRPoll.toast(entry.name + " is already in the poll, so it was not added again");
+            return;
+          }
+          if (editorFull()) return;
+          // Deep-copy so editing the inserted game never edits the
+          // picker entry (adding it again after a remove stays clean).
+          var game = JSON.parse(JSON.stringify(entry.game));
+          insertBeforeOther(game);
+          renderEditor();
+          VRPoll.toast(entry.name + " added above Other. Check it, then press Save changes for everyone.");
+        });
+        buildPickerEntries();
+        renderPickerOptions();
+        VRPoll.fetchDreamportCatalogue().then(function (data) {
+          pickerDreamport = (data && data.games) || [];
+          pickerDreamportState = "ready";
+          buildPickerEntries();
+          renderPickerOptions();
+        }).catch(function () {
+          pickerDreamportState = "failed";
+          renderPickerOptions();
+        });
+
         document.getElementById("btn-add-game").addEventListener("click", function () {
+          if (editorFull()) return;
           // A new game starts with one empty link row already showing
           // (the editor's "+ Add a link" adds more) — a game can
-          // carry several store links, e.g. Steam + Meta.
-          games.push({ line: "", tag: "", blurb: "", links: [{ label: "", url: "" }], platforms: [] });
+          // carry several store links, e.g. Steam + Meta. It goes
+          // above Other, like a picked game.
+          insertBeforeOther({ line: "", tag: "", blurb: "", links: [{ label: "", url: "" }], platforms: [] });
           renderEditor();
         });
         document.getElementById("btn-reset-games").addEventListener("click", function () {
