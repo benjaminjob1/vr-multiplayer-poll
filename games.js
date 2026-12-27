@@ -249,8 +249,8 @@
     // plus whether to also file it as a game request for next week.
     if (opts && typeof opts.otherSuggestion === "string") body.otherSuggestion = opts.otherSuggestion;
     if (opts && opts.requestOther === true) body.requestOther = true;
-    // Dreamport picks (27 Dec 2026): [{ line, id, name }] for picked
-    // lines the voter would play via Dreamport. Picks only; the
+    // Dreamport picks (27 Dec 2026): [{ line, id, name }], each a
+    // separate option counted apart from the normal game. Picks only; the
     // Dreamport account token never goes to the vote API.
     if (opts && Array.isArray(opts.dreamport)) body.dreamport = opts.dreamport;
     if (opts && opts.emailNotifications) body.emailNotifications = opts.emailNotifications;
@@ -1082,7 +1082,7 @@
     container.innerHTML = "";
     if (!results) return;
     var voters = results.voters || 0;
-    function barRow(label, count, names, anonymous, withRating, badge, dreamport) {
+    function barRow(label, count, names, anonymous, withRating, badge) {
       var row = document.createElement("div");
       row.className = "result-bar-row" + (badge ? " result-bar-row--leader" : "");
       var top = document.createElement("div");
@@ -1129,18 +1129,6 @@
         nm.className = "result-names";
         nm.textContent = text;
         row.appendChild(nm);
-      }
-      // Dreamport picks for this line (27 Dec 2026): how many of
-      // the voters above chose to play it via Dreamport, with the
-      // names of those who gave one.
-      if (dreamport && dreamport.count > 0) {
-        var dp = document.createElement("div");
-        dp.className = "result-dreamport";
-        var dpNames = [];
-        (dreamport.names || []).forEach(function (n) { if (dpNames.indexOf(n) === -1) dpNames.push(n); });
-        dp.textContent = "🌌 " + dreamport.count + " via Dreamport" +
-          (dpNames.length ? " · " + dpNames.join(" · ") : "");
-        row.appendChild(dp);
       }
       // Expandable details (Ben, 2 Dec 2026): the same ▾ Details
       // as the vote options — tag with player count, ownership,
@@ -1210,10 +1198,14 @@
     gamesTitle.className = "result-bar-group-title";
     gamesTitle.textContent = "🎮 What VR game?";
     container.appendChild(gamesTitle);
-    var gameCounts = (results.games || []).map(function (g) { return g.count || 0; });
+    // Dreamport options are separate rows with their own counts
+    // (Ben, 27 Dec 2026), and they compete for the lead on equal
+    // terms with the normal options.
+    var dreamportRows = results.dreamport || [];
+    var gameCounts = (results.games || []).map(function (g) { return g.count || 0; })
+      .concat(dreamportRows.map(function (d) { return d.count || 0; }));
     (results.games || []).forEach(function (g) {
-      container.appendChild(barRow(g.line, g.count, g.names, g.anonymous, true, leaderLabel(g.count || 0, gameCounts, voters),
-        { count: g.dreamportCount || 0, names: g.dreamportNames || [] }));
+      container.appendChild(barRow(g.line, g.count, g.names, g.anonymous, true, leaderLabel(g.count || 0, gameCounts, voters)));
       // "Other" suggestions, in the shared results for everyone to see
       // (Ben, 29 Nov 2026): the suggester's name when they gave one,
       // "Anonymous" otherwise. Also shown from results.otherSuggestions
@@ -1232,6 +1224,10 @@
         });
         container.appendChild(sWrap);
       }
+    });
+    dreamportRows.forEach(function (d) {
+      container.appendChild(barRow("🌌 " + d.name + " via Dreamport", d.count, d.names, d.anonymous, false,
+        leaderLabel(d.count || 0, gameCounts, voters)));
     });
     var attTitle = document.createElement("div");
     attTitle.className = "result-bar-group-title";
@@ -1254,7 +1250,7 @@
       // Your own vote, with your Other suggestion if you gave one —
       // this is the "my vote" view of the same suggestion the shared
       // results show under "Other" above.
-      var mineText = "Your vote: " + myVote.games.join(", ") + " · " + myVote.attendance;
+      var mineText = "Your vote: " + ((myVote.games || []).join(", ") || "no normal game") + " · " + myVote.attendance;
       if (myVote.otherSuggestion) mineText += " · Other: “" + myVote.otherSuggestion + "”";
       if (Array.isArray(myVote.dreamport) && myVote.dreamport.length) {
         mineText += " · 🌌 via Dreamport: " + myVote.dreamport.map(function (p) {

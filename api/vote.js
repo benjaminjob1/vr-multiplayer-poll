@@ -1,12 +1,13 @@
 /* POST /api/vote { deviceId, games: [lines], attendance, name?, token?,
      otherSuggestion?, requestOther?, week?, anonToken?, dreamport? }
-   `dreamport` is an optional list of { line, id, name } picks saying
-   the voter would play that picked line inside Somnium Space via
-   Dreamport (27 Dec 2026); it is cleaned against the picked lines
-   (see cleanDreamportPicks in lib/state.js) and stored on the vote.
+   `dreamport` is an optional list of { line, id, name } picks: each
+   is a separate voting option to play that game inside Somnium
+   Space via Dreamport (27 Dec 2026), distinct from the normal
+   option for the same game and counted separately. A vote may
+   consist of Dreamport picks alone (games may be empty then).
    A client that sends no dreamport field at all (the next-week page,
-   an older cached page) keeps the previous vote's picks for lines
-   still picked; sending an empty list clears them. No Dreamport
+   an older cached page) keeps the previous vote's picks; sending an
+   empty list clears them. No Dreamport
    account token is ever sent here or stored.
    One vote per device, changeable any time before Sunday 12:00 UK —
    and one vote per name when a name is given (Ben, 5 Dec 2026): a
@@ -248,7 +249,7 @@ module.exports = async function handler(req, res) {
       return json(res, 500, { error: "vote-delete-failed" });
     }
   }
-  if (!Array.isArray(body.games) || body.games.length < 1) {
+  if (!Array.isArray(body.games)) {
     return json(res, 400, { error: "pick-a-game" });
   }
   if (!S.ATTENDANCE.includes(body.attendance)) {
@@ -268,7 +269,9 @@ module.exports = async function handler(req, res) {
       .filter((l) => typeof l === "string")
       .map((l) => S.normaliseOtherLine(l))
       .filter((l) => validLines.has(l));
-    if (!picked.length) return json(res, 400, { error: "pick-a-game" });
+    // No normal game picked is fine only when the vote carries
+    // Dreamport picks instead (separate options); that is checked
+    // below once the picks are cleaned.
     // "Other" is admin-gated (Ben, 29 Nov 2026): when the toggle is
     // off, a vote that includes it is refused — the option is hidden
     // from the poll, so a stale client must not be able to vote it.
@@ -320,22 +323,25 @@ module.exports = async function handler(req, res) {
     const keptAnonHash = !name && effectivePrev ? S.cleanAnonHash(effectivePrev.anonHash) : "";
     const newAnonToken = !name && !keptAnonHash ? S.makeAnonToken() : null;
     const storedAnonHash = name ? "" : keptAnonHash || (newAnonToken ? S.hashAnonToken(newAnonToken) : "");
-    // Dreamport picks for this vote (27 Dec 2026): cleaned against
-    // the lines picked. No dreamport field at all keeps the previous
-    // vote's picks for lines still picked (next-week page and older
-    // cached pages send none); an explicit list, even an empty one,
-    // replaces them.
+    // Dreamport picks for this vote (27 Dec 2026): separate
+    // options, independent of the normal lines picked. No
+    // dreamport field at all keeps the previous vote's picks
+    // (next-week page and older cached pages send none); an
+    // explicit list, even an empty one, replaces them.
     const dreamport = Array.isArray(body.dreamport)
-      ? S.cleanDreamportPicks(body.dreamport, picked, otherSuggestion)
+      ? S.cleanDreamportPicks(body.dreamport)
       : effectivePrev
-        ? S.cleanDreamportPicks(effectivePrev.dreamport, picked, otherSuggestion)
+        ? S.cleanDreamportPicks(effectivePrev.dreamport)
         : [];
+    if (!picked.length && !dreamport.length) {
+      return json(res, 400, { error: "pick-a-game" });
+    }
     const sameGames =
       effectivePrev &&
       effectivePrev.games.length === picked.length &&
       picked.every((l) => effectivePrev.games.includes(l));
     const prevDreamport = effectivePrev
-      ? S.cleanDreamportPicks(effectivePrev.dreamport, effectivePrev.games, effectivePrev.otherSuggestion)
+      ? S.cleanDreamportPicks(effectivePrev.dreamport)
       : [];
     const isChanged =
       !!effectivePrev &&

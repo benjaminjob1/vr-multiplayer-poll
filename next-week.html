@@ -1178,7 +1178,7 @@
           // The vote belongs to next week — pass its key so the server
           // stores it in next week's blob, not this week's.
           VRPoll.submitVote(picked, selectedAttendance, currentName(), { otherSuggestion: suggestion, requestOther: requestOther && otherPicked, week: nextWeek, emailNotifications: emailNotifications }).then(function (data) {
-            myVote = { games: picked, attendance: selectedAttendance, name: (data.myVote && data.myVote.name) || currentName(), otherSuggestion: suggestion };
+            myVote = { games: picked, attendance: selectedAttendance, name: (data.myVote && data.myVote.name) || currentName(), otherSuggestion: suggestion, dreamport: (data.myVote && data.myVote.dreamport) || [] };
             selectedName = myVote.name;
             if (myVote.name) { VRPoll.setRememberedName(myVote.name); updateRememberedNote(); }
             hasVoted = true;
@@ -1347,11 +1347,17 @@
           }
           var parts = [];
           parts.push("Sunday VR — " + dateStr + " results (" + voters + (voters === 1 ? " voter" : " voters") + "):");
-          var gameCounts = (results.games || []).map(function (g) { return g.count || 0; });
+          var gameCounts = (results.games || []).map(function (g) { return g.count || 0; })
+            .concat((results.dreamport || []).map(function (d) { return d.count || 0; }));
           (results.games || []).forEach(function (g) {
             var who = whoList(g.names, g.anonymous);
             var badge = VRPoll.leaderLabel(g.count || 0, gameCounts, voters);
             parts.push(g.line + " — " + g.count + (badge ? " " + badge : "") + (who.length ? " (" + who.join(", ") + ")" : ""));
+          });
+          (results.dreamport || []).forEach(function (d) {
+            var who = whoList(d.names, d.anonymous);
+            var badge = VRPoll.leaderLabel(d.count || 0, gameCounts, voters);
+            parts.push("🌌 " + d.name + " via Dreamport — " + d.count + (badge ? " " + badge : "") + (who.length ? " (" + who.join(", ") + ")" : ""));
           });
           if (results.otherSuggestions && results.otherSuggestions.length) {
             parts.push("Other suggestions: " + results.otherSuggestions.map(function (s) {

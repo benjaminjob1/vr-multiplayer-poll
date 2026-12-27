@@ -586,6 +586,7 @@ module.exports = async function handler(req, res) {
           games: v.games || [],
           attendance: v.attendance || "",
           otherSuggestion: v.otherSuggestion || "",
+          dreamport: S.cleanDreamportPicks(v.dreamport),
           anonymous: !(v.name || ""),
           hasAnonCode: !!S.cleanAnonHash(v.anonHash),
           emailNotifications: sub
@@ -631,8 +632,10 @@ module.exports = async function handler(req, res) {
         await S.syncEmailSubscriptionsToOtherWeek(targetWeek, removed.emailSubscriptions);
         return json(res, 200, { ok: true, deleted: true, week: targetWeek });
       }
-      // edit-vote: same field validation as casting a vote.
-      if (!Array.isArray(body.games) || body.games.length < 1) {
+      // edit-vote: same field validation as casting a vote. A
+      // Dreamport-only vote may keep no normal games; its Dreamport
+      // picks are preserved untouched by this edit.
+      if (!Array.isArray(body.games)) {
         return json(res, 400, { error: "pick-a-game" });
       }
       if (!S.ATTENDANCE.includes(body.attendance)) {
@@ -643,7 +646,9 @@ module.exports = async function handler(req, res) {
         .filter((l) => typeof l === "string")
         .map((l) => S.normaliseOtherLine(l))
         .filter((l) => validLines.has(l));
-      if (!picked.length) return json(res, 400, { error: "pick-a-game" });
+      if (!picked.length && !S.cleanDreamportPicks(existing.dreamport).length) {
+        return json(res, 400, { error: "pick-a-game" });
+      }
       const name = S.cleanVoterName(body.name) || "";
       // One named vote per name: renaming onto a name that already
       // has a different vote is refused, never silently merged.
