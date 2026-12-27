@@ -8,7 +8,7 @@
    to its plain text form — never a broken image. No keys, nothing paid. */
 "use strict";
 
-const { get, put } = require("@vercel/blob");
+const { get, put } = require("../lib/cfstore");
 const { json } = require("../lib/http");
 
 const UA = "SundayVR-Poll/1.0 (+https://vr-multiplayer-poll.vercel.app/)";
