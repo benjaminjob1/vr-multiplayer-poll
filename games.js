@@ -159,14 +159,31 @@
   }
   function cloneGames(list) {
     return (list || []).map(function (g) {
-      return {
+      var out = {
         line: g.line || "",
         tag: g.tag || "",
         blurb: g.blurb || "",
         links: (g.links || []).map(function (l) { return { label: l.label || "", url: l.url || "" }; }),
         platforms: cleanPlatforms(g.platforms)
       };
+      if (g.variant === "dreamport") {
+        out.variant = "dreamport";
+        if (g.dreamportId) out.dreamportId = String(g.dreamportId);
+      }
+      return out;
     });
+  }
+  // Dreamport variant poll entry (27 Dec 2026): added from the Games
+  // tab / Manage as the Dreamport way to play, separate from the
+  // normal entry. Recognised by its variant field, or by the
+  // "via Dreamport" line for entries added before the field existed.
+  function isDreamportVariant(g) {
+    if (!g) return false;
+    if (g.variant === "dreamport") return true;
+    return /\bvia dreamport\b/i.test(String(g.line || ""));
+  }
+  function dreamportVariantLine(name) {
+    return String(name || "").trim() + " via Dreamport 🌌";
   }
 
   /* ---------- Shared state API ---------- */
@@ -931,8 +948,10 @@
         if (dreamportMatch) {
           db = document.createElement("span");
           db.className = "game-dreamport-badge";
-          db.textContent = "🌌 Dreamport";
-          db.title = "Also playable inside Somnium Space via Dreamport";
+          db.textContent = isDreamportVariant(g) ? "🌌 Dreamport option" : "🌌 Dreamport";
+          db.title = isDreamportVariant(g)
+            ? "This option is played inside Somnium Space via Dreamport"
+            : "Also playable inside Somnium Space via Dreamport";
         }
         var ch = document.createElement("span");
         ch.className = "game-chevron";
@@ -1019,7 +1038,7 @@
           flag.textContent = storeLabelForKey(k) + " (no link)";
           wrap.appendChild(flag);
         });
-        if (dreamportMatch) {
+        if (dreamportMatch && !(g.links || []).some(function (l) { return l.url === dreamportGameUrl(dreamportMatch.id); })) {
           var dWrap = det.querySelector(".game-links");
           if (!dWrap) {
             dWrap = document.createElement("div");
@@ -1270,6 +1289,8 @@
     nextWeekKeyFrom: nextWeekKeyFrom,
     poll2Question: poll2Question,
     cloneGames: cloneGames,
+    isDreamportVariant: isDreamportVariant,
+    dreamportVariantLine: dreamportVariantLine,
     getDeviceId: getDeviceId,
     getAnonToken: getAnonToken,
     setAnonToken: setAnonToken,

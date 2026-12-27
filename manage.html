@@ -301,6 +301,14 @@
               <option value="">Loading suggestions and Dreamport…</option>
             </select>
           </div>
+          <div id="add-picker-variant-wrap" hidden>
+            <label for="add-picker-variant">Add as</label>
+            <select id="add-picker-variant">
+              <option value="normal">Normal option</option>
+              <option value="dreamport">🌌 Dreamport option</option>
+              <option value="both">Both (separate options)</option>
+            </select>
+          </div>
           <div class="edit-actions" style="margin-top:0;">
             <button class="btn-add" id="btn-add-picked" type="button" disabled>+ Add chosen game</button>
           </div>
@@ -1378,6 +1386,8 @@
         var pickerSelect = document.getElementById("add-picker-select");
         var pickerAddBtn = document.getElementById("btn-add-picked");
         var pickerNote = document.getElementById("add-picker-note");
+        var pickerVariantWrap = document.getElementById("add-picker-variant-wrap");
+        var pickerVariant = document.getElementById("add-picker-variant");
 
         function pickerNorm(name) {
           var t = String(name || "").toLowerCase().replace(/\([^)]*\)/g, " ");
@@ -1456,13 +1466,34 @@
             platforms: pickerPlatforms(links)
           };
         }
+        // One poll entry for a picker choice (Ben, 27 Dec 2026): a
+        // game that is both normal and Dreamport can be added as
+        // the normal option, the 🌌 Dreamport option, or both.
+        function pickerGameForMode(entry, mode) {
+          var base = JSON.parse(JSON.stringify(entry.game));
+          if (mode !== "dreamport") return base;
+          var d = entry.dreamport;
+          if (d) pickerAddLink(base.links, "🌌 Dreamport", VRPoll.dreamportGameUrl(d.id));
+          base.line = VRPoll.dreamportVariantLine(entry.name);
+          base.tag = ("🌌 Dreamport · Somnium Space" + (base.tag ? " · " + base.tag : "")).slice(0, 80);
+          base.blurb = ("Play " + entry.name + " inside Somnium Space via Dreamport, with the group around you. " +
+            "Separate option from the normal " + entry.name + " — tick both if you are happy with either. " +
+            (base.blurb || "")).slice(0, 500);
+          base.variant = "dreamport";
+          if (d) base.dreamportId = d.id;
+          return base;
+        }
+        function pickerHasBoth(entry) {
+          return !!(entry.dreamport && (entry.sugg || entry.source === "suggestion"));
+        }
         function buildPickerEntries() {
           pickerEntries = [];
           if (typeof SUGGESTIONS !== "undefined" && Array.isArray(SUGGESTIONS)) {
             SUGGESTIONS.forEach(function (s) {
               if (!s || !s.name) return;
               pickerEntries.push({
-                source: "suggestion", name: s.name, sugg: s, dreamport: null,
+                source: "suggestion", name: s.name, sugg: s,
+                dreamport: VRPoll.matchDreamport(pickerDreamport, s.name, s.links),
                 label: (s.emoji || "🎲") + " " + s.name + " · Games suggestion",
                 search: pickerNorm(s.name + " " + (s.tag || "")) + " games suggestion",
                 game: pickerGameFromSuggestion(s)
@@ -1473,31 +1504,77 @@
             if (!d || !d.id || !d.name) return;
             var game = pickerGameFromDreamport(d);
             pickerEntries.push({
-              source: "dreamport", name: d.name, sugg: null, dreamport: d,
+              source: "dreamport", name: d.name,
+              sugg: VRPoll.findSuggestion(d.name, game.links), dreamport: d,
               label: "🌌 " + d.name + " · Dreamport",
               search: pickerNorm(d.name + " " + game.tag) + " dreamport somnium",
               game: game
             });
           });
         }
-        // Already in the editor? Same normalised name, same Steam app,
-        // same Dreamport id in a link, or the same underlying Games
-        // suggestion (the poll line may shorten its name, e.g.
-        // "Battlemarked (Demeo x D&D)").
-        function pickerAlreadyInPoll(entry) {
+        // Which variants are already in the editor? Same normalised
+        // name, same Steam app, same Dreamport id, or the same
+        // underlying Games suggestion — split by variant, so a
+        // normal entry never blocks adding the 🌌 Dreamport one.
+        function pickerVariantState(entry) {
+          var state = { normal: false, dreamport: false };
           var want = pickerNorm(entry.name);
           var wantApp = pickerSteamAppId(entry.game.links);
-          return games.some(function (g) {
-            if (VRPoll.isOtherOption(g.line)) return false;
-            if (pickerNorm(VRPoll.nameOf(g.line)) === want) return true;
-            if (wantApp && pickerSteamAppId(g.links) === wantApp) return true;
-            if (entry.dreamport && VRPoll.matchDreamport([entry.dreamport], VRPoll.nameOf(g.line), g.links)) return true;
+          games.forEach(function (g) {
+            if (VRPoll.isOtherOption(g.line)) return;
+            var matches = false;
+            if (entry.dreamport && g.dreamportId === entry.dreamport.id) matches = true;
+            if (pickerNorm(VRPoll.nameOf(g.line).replace(/\bvia dreamport\b/i, " ")) === want) matches = true;
+            if (wantApp && pickerSteamAppId(g.links) === wantApp) matches = true;
+            if (entry.dreamport && VRPoll.matchDreamport([entry.dreamport],
+                VRPoll.nameOf(g.line).replace(/\bvia dreamport\b/i, " "), g.links)) matches = true;
             var existingSugg = VRPoll.findSuggestion(VRPoll.nameOf(g.line), g.links);
-            if (existingSugg && entry.sugg && existingSugg === entry.sugg) return true;
-            if (existingSugg && entry.source === "dreamport" &&
-                VRPoll.findSuggestion(entry.name, entry.game.links) === existingSugg) return true;
-            return false;
+            if (existingSugg && entry.sugg && existingSugg === entry.sugg) matches = true;
+            if (!matches) return;
+            if (VRPoll.isDreamportVariant(g)) state.dreamport = true;
+            else state.normal = true;
           });
+          return state;
+        }
+        function pickerInPollLabel(entry) {
+          var st = pickerVariantState(entry);
+          if (st.normal && st.dreamport) return " (both options in the poll)";
+          if (st.normal) return pickerHasBoth(entry) ? " (normal in the poll)" : " (already in the poll)";
+          if (st.dreamport) return " (🌌 Dreamport in the poll)";
+          return "";
+        }
+        // The Add-as choice for the picked game: only missing
+        // variants are offered, both only when both are missing.
+        function renderPickerVariant() {
+          if (!pickerVariantWrap || !pickerVariant) return;
+          var entry = pickerEntries[Number(pickerSelect.value)];
+          if (!entry || !pickerHasBoth(entry)) {
+            pickerVariantWrap.hidden = true;
+            return;
+          }
+          var st = pickerVariantState(entry);
+          var keep = pickerVariant.value;
+          pickerVariant.innerHTML = "";
+          function opt(value, label) {
+            var o = document.createElement("option");
+            o.value = value;
+            o.textContent = label;
+            pickerVariant.appendChild(o);
+          }
+          if (!st.normal && !st.dreamport) {
+            opt("normal", "Normal option");
+            opt("dreamport", "🌌 Dreamport option");
+            opt("both", "Both (separate options)");
+          } else if (!st.normal) {
+            opt("normal", "Normal option (🌌 Dreamport already in)");
+          } else if (!st.dreamport) {
+            opt("dreamport", "🌌 Dreamport option (normal already in)");
+          } else {
+            opt("both", "Both options already in the poll");
+          }
+          pickerVariant.value = keep;
+          if (!pickerVariant.value) pickerVariant.selectedIndex = 0;
+          pickerVariantWrap.hidden = false;
         }
         function renderPickerOptions() {
           if (!pickerSelect) return;
@@ -1526,7 +1603,7 @@
               if (terms.length && !terms.every(function (t) { return entry.search.indexOf(t) !== -1; })) return;
               var o = document.createElement("option");
               o.value = String(i);
-              o.textContent = entry.label + (pickerAlreadyInPoll(entry) ? " (already in the poll)" : "");
+              o.textContent = entry.label + pickerInPollLabel(entry);
               optgroup.appendChild(o);
               shown++;
             });
@@ -1540,10 +1617,11 @@
           pickerSelect.value = keep;
           if (pickerSelect.value !== keep) pickerSelect.value = "";
           pickerAddBtn.disabled = !canEdit() || pickerSelect.value === "";
+          renderPickerVariant();
           if (pickerNote) {
             pickerNote.textContent = pickerDreamportState === "failed"
               ? "The 🌌 Dreamport catalogue did not load, so only Games suggestions are listed. Reload to retry. Added games still need Save changes for everyone."
-              : "The chosen game is added prefilled above Other. Check it, then press Save changes for everyone to put it in the poll.";
+              : "The chosen game is added prefilled above Other. A game that is both normal and 🌌 Dreamport can be added as one or both. Check it, then press Save changes for everyone.";
           }
         }
         function insertBeforeOther(game) {
@@ -1556,30 +1634,37 @@
         }
         // The shared poll holds at most 12 options including Other
         // (lib/state.js cleanGames), so refuse rather than let Save fail.
-        function editorFull() {
-          if (games.length < 12) return false;
-          VRPoll.toast("The poll holds at most 12 options including Other. Remove one first.");
+        function editorFull(extra) {
+          if (games.length + (extra || 1) <= 12) return false;
+          VRPoll.toast((extra || 1) > 1
+            ? "Adding both needs 2 free slots — the poll holds at most 12 options including Other. Remove one first."
+            : "The poll holds at most 12 options including Other. Remove one first.");
           return true;
         }
         pickerSearch.addEventListener("input", renderPickerOptions);
         pickerSelect.addEventListener("change", function () {
           pickerAddBtn.disabled = !canEdit() || pickerSelect.value === "";
+          renderPickerVariant();
         });
         pickerAddBtn.addEventListener("click", function () {
           if (!canEdit()) { VRPoll.toast("Unlock Manage above first"); return; }
           var entry = pickerEntries[Number(pickerSelect.value)];
           if (!entry) { VRPoll.toast("Pick a game from the list first"); return; }
-          if (pickerAlreadyInPoll(entry)) {
-            VRPoll.toast(entry.name + " is already in the poll, so it was not added again");
+          var st = pickerVariantState(entry);
+          var mode = pickerHasBoth(entry) && pickerVariant ? pickerVariant.value : (entry.source === "dreamport" ? "dreamport" : "normal");
+          var wanted = mode === "both" ? ["normal", "dreamport"] : [mode];
+          var toAdd = wanted.filter(function (m) { return !st[m]; });
+          if (!toAdd.length) {
+            VRPoll.toast(entry.name + pickerInPollLabel(entry) + ", so it was not added again");
             return;
           }
-          if (editorFull()) return;
-          // Deep-copy so editing the inserted game never edits the
-          // picker entry (adding it again after a remove stays clean).
-          var game = JSON.parse(JSON.stringify(entry.game));
-          insertBeforeOther(game);
+          if (editorFull(toAdd.length)) return;
+          toAdd.forEach(function (m) { insertBeforeOther(pickerGameForMode(entry, m)); });
           renderEditor();
-          VRPoll.toast(entry.name + " added above Other. Check it, then press Save changes for everyone.");
+          renderPickerOptions();
+          VRPoll.toast(entry.name + (toAdd.length > 1 ? " (normal + 🌌 Dreamport)" :
+            toAdd[0] === "dreamport" ? " via Dreamport" : "") +
+            " added above Other. Check it, then press Save changes for everyone.");
         });
         buildPickerEntries();
         renderPickerOptions();

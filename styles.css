@@ -636,6 +636,11 @@
       .dreamport-game-name { font-weight: 800; color: var(--ink); overflow-wrap: anywhere; }
       .dreamport-game-meta { font-size: 0.82rem; color: var(--ink-faint); margin-top: 2px; }
       .dreamport-game .dreamport-check { flex: 1 1 auto; }
+      .dreamport-cover-link { display: block; margin-bottom: 8px; }
+      .dreamport-cover { display: block; width: 100%; max-width: 280px; aspect-ratio: 460 / 215; object-fit: cover; border-radius: 8px; }
+      .dreamport-game-main .vote-stores { margin-top: 6px; }
+      .dreamport-game-main .vote-details-toggle { margin-top: 8px; }
+      .dreamport-facts { color: #cdbcf5 !important; }
       @media (max-width: 480px) {
         .dreamport-list { grid-template-columns: 1fr; max-height: 420px; }
       }

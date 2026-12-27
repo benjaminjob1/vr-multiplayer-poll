@@ -322,6 +322,8 @@
         var dreamportPicks = {};
         var dreamportCatalogue = null;
         var dreamportCatalogueFailed = false;
+        var dreamportExpanded = {};
+        var dreamportMedia = {};
 
         /* ---------- Weekly reset countdown (UK time) ----------
            Votes reset every Sunday at midnight UK time (Monday 00:00
@@ -623,6 +625,10 @@
           a.textContent = "Browse Dreamport ↗";
           return a;
         }
+        function dreamportFact(label, value) {
+          if (value === null || value === undefined || value === "" || value === "unknown") return "";
+          return label + ": " + value;
+        }
         function renderDreamportPanel() {
           var box = document.getElementById("dreamport-options");
           if (!box) return;
@@ -646,9 +652,6 @@
             note("Loading the Dreamport list\u2026", true);
             return;
           }
-          // Drop a stored pick whose game has left the catalogue.
-          // (While the catalogue is still loading or failed, picks
-          // are kept as they are, so a vote is never silently lost.)
           var catalogueIds = {};
           dreamportCatalogue.forEach(function (entry) { catalogueIds[entry.id] = true; });
           Object.keys(dreamportPicks).forEach(function (id) {
@@ -658,58 +661,218 @@
           var catalogue = dreamportCatalogue.slice().sort(function (a, b) {
             return String(a.name || "").localeCompare(String(b.name || ""));
           });
-          note(catalogue.length + " Dreamport game" + (catalogue.length === 1 ? "" : "s") + " listed. Scroll for all of them.", true);
+          note(catalogue.length + " Dreamport game" + (catalogue.length === 1 ? "" : "s") +
+            " listed, each with the same details as the normal games above. Scroll for all of them.", true);
           var list = document.createElement("div");
           list.className = "dreamport-list";
           list.setAttribute("aria-label", "All Dreamport games");
           catalogue.forEach(function (entry) {
             var pollGame = null;
+            var variantGame = null;
             games.forEach(function (g) {
-              if (pollGame || VRPoll.isOtherOption(g.line)) return;
-              var match = VRPoll.matchDreamport([entry], VRPoll.nameOf(g.line), g.links);
-              if (match && match.id === entry.id) pollGame = g;
+              if (VRPoll.isOtherOption(g.line)) return;
+              var match = (g.dreamportId && g.dreamportId === entry.id)
+                ? entry
+                : VRPoll.matchDreamport([entry], VRPoll.nameOf(g.line).replace(/\bvia dreamport\b/i, " "), g.links);
+              if (!match || match.id !== entry.id) return;
+              if (VRPoll.isDreamportVariant(g)) variantGame = g;
+              else if (!pollGame) pollGame = g;
             });
+            // Already a poll option above (added as normal +
+            // Dreamport, or Dreamport only): picking it there is
+            // the one Dreamport vote, so no second tick here that
+            // would split the count. Any older panel pick for it
+            // is dropped from the form for the same reason.
+            if (variantGame && dreamportPicks[entry.id]) delete dreamportPicks[entry.id];
             var line = pollGame ? pollGame.line : "";
             var pickedVia = !!dreamportPicks[entry.id];
+            var steamLink = entry.steamAppId
+              ? { label: "Steam", url: "https://store.steampowered.com/app/" + entry.steamAppId + "/" }
+              : null;
+            var sugg = VRPoll.findSuggestion(entry.name, steamLink ? [steamLink] : []);
+            var links = sugg && sugg.links && sugg.links.length
+              ? sugg.links.filter(function (l) { return l && l.url; })
+              : (steamLink ? [steamLink] : []);
             var row = document.createElement("div");
             row.className = "dreamport-row dreamport-game" + (pickedVia ? " is-picked" : "");
             var main = document.createElement("div");
             main.className = "dreamport-game-main";
+            if (entry.image) {
+              var coverLink = document.createElement("a");
+              coverLink.className = "dreamport-cover-link";
+              coverLink.href = VRPoll.dreamportGameUrl(entry.id);
+              coverLink.target = "_blank";
+              coverLink.rel = "noopener";
+              coverLink.title = "View " + entry.name + " on Dreamport";
+              var cover = document.createElement("img");
+              cover.className = "dreamport-cover";
+              cover.src = entry.image;
+              cover.alt = entry.name + " cover art";
+              cover.loading = "lazy";
+              cover.addEventListener("error", function () { coverLink.remove(); });
+              coverLink.appendChild(cover);
+              main.appendChild(coverLink);
+            }
             var name = document.createElement("div");
             name.className = "dreamport-game-name";
-            name.textContent = entry.name;
+            name.textContent = "🌌 " + entry.name + " via Dreamport";
             var meta = document.createElement("div");
             meta.className = "dreamport-game-meta";
-            meta.textContent = (pollGame ? "Also in this week\u2019s poll as a separate normal option" : "Separate Dreamport option, not in this week\u2019s poll") +
-              " \u00b7 " + (entry.kind === "flat2vr" || entry.status === "licensed" ? "Flat2VR licensed" : "Community");
+            meta.textContent = (variantGame
+              ? "In this week's poll above as a separate option — pick it there"
+              : pollGame ? "Also in this week\u2019s poll as a separate normal option"
+              : "Separate Dreamport option, not in this week\u2019s poll") +
+              " \u00b7 " + (entry.kind === "flat2vr" || entry.status === "licensed" ? "Flat2VR licensed" : "Community") +
+              (entry.multiplayer && entry.multiplayer !== "unknown" ? " \u00b7 " + entry.multiplayer : "");
             main.appendChild(name);
             main.appendChild(meta);
-            var label = document.createElement("label");
-            label.className = "dreamport-check";
-            var check = document.createElement("input");
-            check.type = "checkbox";
-            check.checked = pickedVia;
-            check.disabled = locked;
-            check.setAttribute("aria-label", "Pick " + entry.name + " via Dreamport");
-            check.addEventListener("change", function () {
-              if (check.checked) {
-                dreamportPicks[entry.id] = { line: line, name: entry.name };
-              } else {
-                delete dreamportPicks[entry.id];
+            // Store links + cross-platform badge, same as a normal
+            // vote option.
+            if (links.length) {
+              var srow = document.createElement("div");
+              srow.className = "vote-stores";
+              var stores = VRPoll.distinctStoreNames(links);
+              if (stores.length > 1) {
+                var badge = document.createElement("span");
+                badge.className = "cross-badge";
+                badge.textContent = "🌐 Cross-platform";
+                srow.appendChild(badge);
               }
-              renderVoteOptions();
+              links.forEach(function (l) {
+                var sa = document.createElement("a");
+                sa.href = l.url;
+                sa.target = "_blank";
+                sa.rel = "noopener";
+                sa.textContent = (l.label || "Store") + " ↗";
+                VRPoll.bindStoreLink(sa, l.url);
+                srow.appendChild(sa);
+              });
+              main.appendChild(srow);
+            }
+            // Rating line, same as a normal vote option.
+            if (window.GameRatings) GameRatings.fill(main, entry.name, links);
+            // Expandable full details (Ben, 27 Dec 2026): the same
+            // set as the normal games — tag, ownership, blurb,
+            // warning — plus the Dreamport facts. Expanding never
+            // picks or unpicks the option.
+            var warnText = sugg && sugg.separateVersions
+              ? "Separate versions — Pavlov VR (Steam/PC) and Pavlov Shack (Quest) are different games and don't play together."
+              : (sugg && sugg.crossNote ? sugg.crossNote : "");
+            var detOpen = !!dreamportExpanded[entry.id];
+            var detToggle = document.createElement("button");
+            detToggle.type = "button";
+            detToggle.className = "vote-details-toggle";
+            detToggle.setAttribute("aria-expanded", detOpen ? "true" : "false");
+            detToggle.textContent = (detOpen ? "▴ Hide details" : "▾ Details") + (warnText ? " ⚠️" : "");
+            if (warnText) detToggle.title = "Warning: " + warnText;
+            detToggle.addEventListener("click", function () {
+              dreamportExpanded[entry.id] = !dreamportExpanded[entry.id];
+              renderDreamportPanel();
             });
-            label.appendChild(check);
-            label.appendChild(document.createTextNode("Pick via Dreamport"));
+            main.appendChild(detToggle);
+            if (detOpen) {
+              var det = document.createElement("div");
+              det.className = "vote-details";
+              var detTag = sugg ? sugg.tag : "";
+              if (detTag) {
+                var dtg = document.createElement("span");
+                dtg.className = "game-tag";
+                dtg.textContent = detTag;
+                det.appendChild(dtg);
+              }
+              if (sugg && voterNames.length > 0) {
+                var detOwners = VRPoll.suggestionOwners(sugg, ownedGames);
+                var detOwn = document.createElement("p");
+                detOwn.className = "game-cross";
+                detOwn.textContent = "👥 " + VRPoll.suggestionOwnershipText(detOwners, voterNames.length);
+                det.appendChild(detOwn);
+              }
+              var detBlurb = (sugg && sugg.blurb) ||
+                ("Play " + entry.name + " inside Somnium Space via Dreamport, with the group around you.");
+              var dbp = document.createElement("p");
+              dbp.textContent = detBlurb;
+              det.appendChild(dbp);
+              if (sugg && sugg.separateVersions) {
+                var dsep = document.createElement("p");
+                dsep.className = "game-cross";
+                dsep.textContent = "⚠️ Separate versions — Pavlov VR (Steam/PC) and Pavlov Shack (Quest) are different games and don't play together.";
+                det.appendChild(dsep);
+              } else if (sugg && sugg.crossNote) {
+                var dcn = document.createElement("p");
+                dcn.className = "game-cross";
+                dcn.textContent = "⚠️ " + sugg.crossNote;
+                det.appendChild(dcn);
+              }
+              var facts = [
+                dreamportFact("Dreamport", entry.kind === "flat2vr" || entry.status === "licensed"
+                  ? "Flat2VR licensed" : "Community, you need your own copy"),
+                dreamportFact("Multiplayer", entry.multiplayer),
+                dreamportFact("Avatar ready", entry.avatarReady),
+                dreamportFact("Comfort", entry.comfort),
+                dreamportFact("Controller", entry.controller),
+                dreamportFact("Play style", entry.playStyle),
+                dreamportFact("Age rating", entry.ageRating ? entry.ageRating + "+" : ""),
+                dreamportFact("Install size", entry.installSizeGB ? entry.installSizeGB + " GB" : ""),
+                dreamportFact("Download size", entry.downloadSizeGB ? entry.downloadSizeGB + " GB" : ""),
+                dreamportFact("Price", typeof entry.price === "number"
+                  ? "£" + entry.price.toFixed(2) + (entry.discount ? " (" + entry.discount + "% off)" : "") : ""),
+                dreamportFact("Requirements", entry.requirements)
+              ].filter(Boolean);
+              if (facts.length) {
+                var fp = document.createElement("p");
+                fp.className = "dreamport-facts";
+                fp.textContent = "🌌 " + facts.join(" · ");
+                det.appendChild(fp);
+              }
+              // Trailer/details link, fetched only once a Dreamport
+              // option is expanded, same media route as normal games.
+              var media = dreamportMedia[entry.id];
+              if (!media) {
+                dreamportMedia[entry.id] = { found: false, pending: true };
+                VRPoll.fetchMedia({ line: entry.name, links: links }).then(function (m) {
+                  dreamportMedia[entry.id] = m;
+                  if (dreamportExpanded[entry.id]) renderDreamportPanel();
+                }).catch(function () { dreamportMedia[entry.id] = { found: false }; });
+              } else if (media.found && media.trailer && media.trailer.url) {
+                var tr = document.createElement("a");
+                tr.className = "vote-trailer";
+                tr.href = media.trailer.url;
+                tr.target = "_blank";
+                tr.rel = "noopener";
+                tr.textContent = "▶ " + VRPoll.storePageLabel(media.trailer.url) + " — details, pictures & trailer ↗";
+                VRPoll.bindStoreLink(tr, media.trailer.url);
+                det.appendChild(tr);
+              }
+              main.appendChild(det);
+            }
+            row.appendChild(main);
+            if (!variantGame) {
+              var label = document.createElement("label");
+              label.className = "dreamport-check";
+              var check = document.createElement("input");
+              check.type = "checkbox";
+              check.checked = pickedVia;
+              check.disabled = locked;
+              check.setAttribute("aria-label", "Pick " + entry.name + " via Dreamport");
+              check.addEventListener("change", function () {
+                if (check.checked) {
+                  dreamportPicks[entry.id] = { line: line, name: entry.name };
+                } else {
+                  delete dreamportPicks[entry.id];
+                }
+                renderVoteOptions();
+              });
+              label.appendChild(check);
+              label.appendChild(document.createTextNode("Pick via Dreamport"));
+              row.appendChild(label);
+            }
             var view = document.createElement("a");
             view.className = "dreamport-view";
             view.href = VRPoll.dreamportGameUrl(entry.id);
             view.target = "_blank";
             view.rel = "noopener";
-            view.textContent = "View \u2197";
+            view.textContent = "View ↗";
             view.setAttribute("aria-label", "View " + entry.name + " on Dreamport");
-            row.appendChild(main);
-            row.appendChild(label);
             row.appendChild(view);
             list.appendChild(row);
           });

@@ -92,7 +92,7 @@
         <div class="card-head" style="margin-top:4px;">
           <h2 id="suggested-title">Suggested games</h2>
         </div>
-        <p class="card-sub">Multiplayer VR games worth a Sunday, plus every game in the 🌌 Dreamport (Somnium Space) catalogue, Half-Life 2 included. Some Dreamport games are single-player, played together or watched as a group inside Somnium. Tap “Request this game” to put one in the request form below. Sorted by Recommended, the share of voters who own it first, then rating, newness and group-size fit together, showing the top 10, expand to see all of them. A 🌌 Dreamport badge means the game is in the Dreamport catalogue, with a link on its card. New Dreamport games appear here automatically.</p>
+        <p class="card-sub">Multiplayer VR games worth a Sunday, plus every game in the 🌌 Dreamport (Somnium Space) catalogue, Half-Life 2 included. Some Dreamport games are single-player, played together or watched as a group inside Somnium. Tap “Request this game” to put one in the request form below. Sorted by Recommended, the share of voters who own it first, then rating, newness and group-size fit together, showing the top 10, expand to see all of them. A 🌌 Dreamport badge means the game is in the Dreamport catalogue, with a link on its card. With Manage unlocked, a game that is both can be added as the normal option, the 🌌 Dreamport option, or both. New Dreamport games appear here automatically.</p>
         <p class="suggested-countdown" id="suggested-countdown">⏱ Next refresh in … — Sunday ~12:00</p>
         <p class="suggested-countdown" id="suggested-datacheck-countdown">⏱ Game info next re-checked in … — Wednesday ~12:00 · ratings, player counts &amp; details only. Dreamport games are added automatically</p>
         <div class="vote-actions" style="margin-top:8px;">
@@ -2222,23 +2222,64 @@
            this browser (state isAdmin), a suggested card offers
            "Add to poll" next to "Request this game" and puts the
            game straight into this week's poll, no request needed.
-           The existing games are preserved exactly as stored and
-           the new game is inserted before "Other". State is
-           re-fetched first and the list built from that fresh copy,
-           so a change made elsewhere since this page loaded is
-           never overwritten by a stale list; currentPollGames (from
-           applyState) is what the card render and the in-poll check
-           use between refreshes. */
-        function suggestionAlreadyInPoll(s, games) {
-          if (suggestionInPoll(s, (games || []).map(function (g) { return g.line || ""; }))) return true;
+           A game that is both a normal game and a Dreamport game
+           offers the choice (Ben, 27 Dec 2026): add the normal
+           option, the 🌌 Dreamport option, or both as separate
+           poll options. Whichever is already in the poll is noted
+           on the card and only the missing one is offered. The
+           existing games are preserved exactly as stored and new
+           games are inserted before "Other". State is re-fetched
+           first and the list built from that fresh copy, so a
+           change made elsewhere since this page loaded is never
+           overwritten by a stale list. */
+        function gameMatchesSuggestion(s, g, match) {
+          if (match && g.dreamportId && g.dreamportId === match.id) return true;
+          if (suggestionInPoll(s, [g.line || ""])) return true;
           var appId = steamAppIdFromLinks(s.links);
+          if (appId && steamAppIdFromLinks(g.links) === appId) return true;
           var want = normGameName(s.name);
-          return (games || []).some(function (g) {
-            if (appId && steamAppIdFromLinks(g.links) === appId) return true;
-            return normGameName(VRPoll.nameOf(g.line)) === want;
-          });
+          var got = normGameName(VRPoll.nameOf(g.line).replace(/\bvia dreamport\b/i, " "));
+          return got === want;
         }
-        function addSuggestionToPoll(s, btn) {
+        function suggestionVariantState(s, games, match) {
+          var state = { normal: false, dreamport: false };
+          (games || []).forEach(function (g) {
+            if (!gameMatchesSuggestion(s, g, match)) return;
+            if (VRPoll.isDreamportVariant(g)) state.dreamport = true;
+            else state.normal = true;
+          });
+          return state;
+        }
+        function suggestionEntry(s, mode, match) {
+          var links = (s.links || []).map(function (l) {
+            return { label: l.label || "", url: l.url || "" };
+          });
+          if (match && !links.some(function (l) { return l.url === VRPoll.dreamportGameUrl(match.id); })) {
+            links.push({ label: "🌌 Dreamport", url: VRPoll.dreamportGameUrl(match.id) });
+          }
+          if (mode === "dreamport") {
+            return {
+              line: VRPoll.dreamportVariantLine(s.name),
+              tag: ("🌌 Dreamport · Somnium Space" + (s.tag ? " · " + s.tag : "")).slice(0, 80),
+              blurb: ("Play " + s.name + " inside Somnium Space via Dreamport, with the group around you. " +
+                "Separate option from the normal " + s.name + " — tick both if you are happy with either. " +
+                (s.blurb || "")).slice(0, 500),
+              links: links,
+              platforms: [],
+              variant: "dreamport",
+              dreamportId: match ? match.id : undefined
+            };
+          }
+          return {
+            line: s.name + (s.emoji ? " " + s.emoji : ""),
+            tag: s.tag || "",
+            blurb: s.blurb || "",
+            links: links,
+            platforms: []
+          };
+        }
+        function addSuggestionToPoll(s, btn, mode, match) {
+          mode = mode || "normal";
           if (addingToPollName) return;
           if (!manageUnlocked) {
             VRPoll.toast("Manage is locked — unlock it to add games to the poll");
@@ -2248,11 +2289,11 @@
             VRPoll.toast("Can't add to the poll right now — the shared list is unreachable");
             return;
           }
-          if (suggestionAlreadyInPoll(s, currentPollGames)) {
-            VRPoll.toast("“" + s.name + "” is already in this week's poll");
-            renderSuggestions(lastPollLines);
-            return;
-          }
+          var wanted = mode === "both" ? ["normal", "dreamport"] : [mode];
+          var label = mode === "both" ? "“" + s.name + "” (normal + 🌌 Dreamport)"
+            : mode === "dreamport" ? "“" + s.name + " via Dreamport”"
+            : "“" + s.name + "”";
+          var btnLabel = btn ? btn.textContent : "";
           addingToPollName = s.name;
           if (btn) {
             btn.disabled = true;
@@ -2262,13 +2303,10 @@
             addingToPollName = "";
             if (btn) {
               btn.disabled = false;
-              btn.textContent = "Add to poll";
+              btn.textContent = btnLabel || "Add to poll";
             }
           }
           VRPoll.fetchState().then(function (fresh) {
-            // The unlock may have expired since this page loaded:
-            // sync from the fresh state and stop, rather than
-            // sending a set-games the server will refuse.
             if (fresh.isAdmin !== true) {
               applyState(fresh, false);
               done();
@@ -2276,48 +2314,40 @@
               return null;
             }
             var games = VRPoll.cloneGames(fresh.games);
-            if (suggestionAlreadyInPoll(s, games)) {
+            var state = suggestionVariantState(s, games, match);
+            var toAdd = wanted.filter(function (m) { return !state[m]; });
+            if (!toAdd.length) {
               applyState(fresh, false);
               done();
-              VRPoll.toast("“" + s.name + "” is already in this week's poll");
+              VRPoll.toast(label + " is already in this week's poll");
               return null;
             }
             // The server caps a poll at 12 games (cleanGames in
             // lib/state.js); say so plainly instead of failing.
-            if (games.length >= 12) {
+            // Adding both needs two free slots.
+            if (games.length + toAdd.length > 12) {
               applyState(fresh, false);
               done();
-              VRPoll.toast("This week's poll is full (12 games) — remove one in Manage first");
+              VRPoll.toast(toAdd.length > 1
+                ? "Adding both needs 2 free slots — this week's poll has " + Math.max(0, 12 - games.length) + " (12 max). Remove one in Manage first"
+                : "This week's poll is full (12 games) — remove one in Manage first");
               return null;
             }
-            var entry = {
-              line: s.name + (s.emoji ? " " + s.emoji : ""),
-              tag: s.tag || "",
-              blurb: s.blurb || "",
-              links: (s.links || []).map(function (l) {
-                return { label: l.label || "", url: l.url || "" };
-              }),
-              platforms: []
-            };
             var otherAt = -1;
             games.forEach(function (g, i) {
               if (otherAt === -1 && VRPoll.isOtherOption(g.line)) otherAt = i;
             });
-            if (otherAt === -1) games.push(entry);
-            else games.splice(otherAt, 0, entry);
+            var entries = toAdd.map(function (m) { return suggestionEntry(s, m, match); });
+            if (otherAt === -1) games = games.concat(entries);
+            else games.splice.apply(games, [otherAt, 0].concat(entries));
             return VRPoll.manageCall("set-games", { games: games }, VRPoll.manageToken());
           }).then(function (result) {
             if (!result) return;
-            // Refresh from the server so the top cards, the
-            // in-poll note and currentPollGames all show the game
-            // as saved, not as hoped. The in-flight guard stays on
-            // until the refresh lands, so the card cannot be tapped
-            // again in between.
             return refreshOwnedFromServer().then(function (ok) {
               done();
               VRPoll.toast(ok
-                ? "“" + s.name + "” added to this week's poll ✓"
-                : "“" + s.name + "” added to this week's poll ✓ — tap Refresh to see it here");
+                ? label + " added to this week's poll ✓"
+                : label + " added to this week's poll ✓ — tap Refresh to see it here");
             });
           }).catch(function (err) {
             done();
@@ -2727,12 +2757,16 @@
             wrap.appendChild(a);
           });
           if (dreamportMatch) wrap.appendChild(dreamportLinkEl(dreamportMatch));
-          if (inPoll) {
+          var vstate = suggestionVariantState(s, currentPollGames, dreamportMatch);
+          if (vstate.normal || vstate.dreamport) {
             var note = document.createElement("p");
             note.className = "game-cross";
-            note.textContent = "✓ In this week's poll";
+            note.textContent = "✓ In this week's poll: " +
+              [vstate.normal ? "normal option" : "", vstate.dreamport ? "🌌 Dreamport option" : ""]
+                .filter(Boolean).join(" + ");
             det.appendChild(note);
-          } else {
+          }
+          if (!vstate.normal) {
             var reqBtn = document.createElement("button");
             reqBtn.type = "button";
             reqBtn.className = "btn-copy";
@@ -2740,21 +2774,39 @@
             reqBtn.disabled = !canRequest;
             reqBtn.addEventListener("click", function () { prefillRequest(s.name, s.links[0] ? s.links[0].url : (dreamportMatch ? VRPoll.dreamportGameUrl(dreamportMatch.id) : "")); });
             wrap.appendChild(reqBtn);
-            // Admin direct add (27 Dec 2026): Manage unlocked in
-            // this browser (state isAdmin) can put the game
-            // straight into this week's poll, no request needed.
-            // Request stays alongside it for everyone else's flow.
-            if (manageUnlocked) {
+          }
+          // Admin direct add (27 Dec 2026): Manage unlocked in this
+          // browser. A game that is both normal and Dreamport gets
+          // the choice: normal, 🌌 Dreamport, or both as separate
+          // options. Only missing variants are offered.
+          if (manageUnlocked && (!vstate.normal || (dreamportMatch && !vstate.dreamport))) {
+            var addModes = [];
+            if (dreamportMatch && !vstate.normal && !vstate.dreamport) {
+              addModes = [
+                { mode: "normal", label: "Add normal" },
+                { mode: "dreamport", label: "Add 🌌 Dreamport" },
+                { mode: "both", label: "Add both" }
+              ];
+            } else if (dreamportMatch && vstate.normal && !vstate.dreamport) {
+              addModes = [{ mode: "dreamport", label: "Add 🌌 Dreamport" }];
+            } else if (!vstate.normal) {
+              addModes = [{ mode: "normal", label: dreamportMatch ? "Add normal" : "Add to poll" }];
+            }
+            addModes.forEach(function (am) {
               var addBtn = document.createElement("button");
               addBtn.type = "button";
               addBtn.className = "btn-copy";
               var addingThis = addingToPollName === s.name;
-              addBtn.textContent = addingThis ? "Adding…" : "Add to poll";
+              addBtn.textContent = addingThis ? "Adding…" : am.label;
               addBtn.disabled = !!addingToPollName;
-              addBtn.title = "Add this game straight to this week's poll (Manage is unlocked)";
-              addBtn.addEventListener("click", function () { addSuggestionToPoll(s, addBtn); });
+              addBtn.title = am.mode === "both"
+                ? "Add both the normal and the 🌌 Dreamport option to this week's poll (Manage is unlocked)"
+                : am.mode === "dreamport"
+                  ? "Add the 🌌 Dreamport option to this week's poll (Manage is unlocked)"
+                  : "Add the normal option to this week's poll (Manage is unlocked)";
+              addBtn.addEventListener("click", function () { addSuggestionToPoll(s, addBtn, am.mode, dreamportMatch); });
               wrap.appendChild(addBtn);
-            }
+            });
           }
           det.appendChild(wrap);
           card.appendChild(head);
