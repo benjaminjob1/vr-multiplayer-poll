@@ -204,19 +204,9 @@ module.exports = async function handler(req, res) {
       myVote,
       namedVote,
       myEmailNotifications,
-      requests: state.requests.map((r) => ({
-        id: r.id,
-        name: r.name,
-        link: r.link,
-        links: r.links || [],
-        // Platform flags (no link required) — set at request time or
-        // edited in Manage before approval.
-        platforms: r.platforms || [],
-        why: r.why,
-        by: r.by,
-        status: r.status,
-        createdAt: r.createdAt,
-      })),
+      // Public requests: owner hash stripped, `mine` flags the ones
+      // this device made so only their owner sees Cancel.
+      requests: state.requests.map((r) => S.publicRequest(r, deviceId || "")).filter(Boolean),
       nextWeekDraft: visibleDraft,
       passcodeSet: !!state.passcode,
       dreamportAdminLinked: !!S.cleanDreamportAdmin(state.dreamportAdmin),

@@ -596,6 +596,7 @@ module.exports = async function handler(req, res) {
               links,
               status: "pending",
               createdAt: new Date().toISOString(),
+              ownerHash: S.requestOwnerHash(deviceId),
             };
             await S.updateState(week, (s) => {
               if (canonicalBy) s.voterNames = S.addVoterNameIfNew(s.voterNames, canonicalBy);

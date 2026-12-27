@@ -1,4 +1,8 @@
-/* POST /api/request { name, link?, why?, by? }
+/* POST /api/request { name, link?, why?, by?, deviceId? }
+   POST /api/request { action: "cancel", id, deviceId }
+   Cancel removes your own still-pending request: only the device that
+   made it (owner hash stored at request time) can cancel it, and an
+   approved/not-picked request can no longer be cancelled this way.
    Anyone can suggest a game for a future Sunday — unless game requests
    are disabled (permissions.requests === "disabled"), in which case new
    requests are rejected with 403 requests-disabled. Existing requests
@@ -35,9 +39,33 @@ module.exports = async function handler(req, res) {
   } catch (e) {
     return json(res, 400, { error: "bad-json" });
   }
+  const week = S.nextSundayKey();
+  if (body && body.action === "cancel") {
+    const ownerHash = S.requestOwnerHash(body.deviceId);
+    if (!ownerHash || typeof body.id !== "string" || !body.id) {
+      return json(res, 400, { error: "bad-request" });
+    }
+    try {
+      const { state } = await S.readState(week);
+      const target = (state.requests || []).find((r) => r.id === body.id);
+      if (!target) return json(res, 404, { error: "request-not-found" });
+      if (!target.ownerHash || target.ownerHash !== ownerHash) {
+        return json(res, 403, { error: "not-your-request" });
+      }
+      if (target.status !== "pending") {
+        return json(res, 409, { error: "request-not-pending" });
+      }
+      await S.updateState(week, (s) => {
+        s.requests = (s.requests || []).filter((r) => r.id !== body.id);
+      });
+      return json(res, 200, { ok: true, cancelled: body.id });
+    } catch (e) {
+      console.error("POST /api/request cancel failed", e);
+      return json(res, 500, { error: "request-failed" });
+    }
+  }
   const cleaned = S.cleanRequest(body);
   if (!cleaned) return json(res, 400, { error: "bad-request" });
-  const week = S.nextSundayKey();
   try {
     const { state } = await S.readState(week);
     if (state.permissions.requests === "disabled") {
@@ -79,6 +107,7 @@ module.exports = async function handler(req, res) {
       links,
       status: "pending",
       createdAt: new Date().toISOString(),
+      ownerHash: S.requestOwnerHash(body.deviceId),
     };
     const updated = await S.updateState(week, (s) => {
       // A custom name typed here joins voterNames, as when voting.
@@ -97,7 +126,7 @@ module.exports = async function handler(req, res) {
     } catch (e) {
       console.error("request notification failed", e);
     }
-    return json(res, 200, { ok: true, request: S.normaliseRequest(req0), voterNames: updated.voterNames || [] });
+    return json(res, 200, { ok: true, request: S.publicRequest(req0, body.deviceId), voterNames: updated.voterNames || [] });
   } catch (e) {
     console.error("POST /api/request failed", e);
     return json(res, 500, { error: "request-failed" });

@@ -317,7 +317,13 @@
     return postJson("/api/vote", body);
   }
   function submitRequest(req) {
-    return postJson("/api/request", req);
+    var body = Object.assign({}, req, { deviceId: getDeviceId() });
+    return postJson("/api/request", body);
+  }
+  // Cancel your own still-pending game request (Ben, 27 Dec 2026).
+  // The server only allows the device that made the request.
+  function cancelRequest(id) {
+    return postJson("/api/request", { action: "cancel", id: id, deviceId: getDeviceId() });
   }
   // Per-voter owned games: add a game you own (name + optional store
   // links — one game can carry several, e.g. Steam + Meta) or remove
@@ -1750,6 +1756,7 @@
     deleteVote: deleteVote,
     updateEmail: updateEmail,
     submitRequest: submitRequest,
+    cancelRequest: cancelRequest,
     submitOwnedGame: submitOwnedGame,
     editOwnedGame: editOwnedGame,
     removeOwnedGame: removeOwnedGame,

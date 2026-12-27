@@ -211,7 +211,7 @@
         <div class="card-head" style="margin-top:4px;">
           <h2 id="request-title">Request a game</h2>
         </div>
-        <p class="card-sub">Suggest a game for a future Sunday. Everyone in the group sees the requests here, and Ben picks the ones that go into next week's poll.</p>
+        <p class="card-sub">Suggest a game for a future Sunday. Everyone in the group sees the requests here, and Ben picks the ones that go into next week's poll. You can cancel your own request while it is still pending.</p>
         <div id="req-offline" class="offline-note" hidden>Couldn’t reach the shared list — requests can’t be added or seen right now.</div>
         <div id="req-disabled" class="offline-note" hidden>Game requests are closed right now — the admin has turned them off. Existing requests are still listed below.</div>
         <form class="req-form" id="req-form">
@@ -488,6 +488,34 @@
             copyBtn.textContent = "Copy request for WhatsApp";
             copyBtn.addEventListener("click", function () { VRPoll.copyText(requestText(r), copyBtn); });
             actions.appendChild(copyBtn);
+            // Cancel your own request (Ben, 27 Dec 2026): only on
+            // requests this device made (server-flagged `mine`) and
+            // only while still pending. The server checks ownership
+            // again, so this button is never the only guard.
+            if (r.mine && (r.status || "pending") === "pending") {
+              var cancelBtn = document.createElement("button");
+              cancelBtn.type = "button";
+              cancelBtn.className = "btn-copy btn-remove-danger";
+              cancelBtn.textContent = "Cancel my request";
+              cancelBtn.disabled = !online;
+              cancelBtn.addEventListener("click", function () {
+                if (!window.confirm("Cancel your request for " + r.name + "?")) return;
+                cancelBtn.disabled = true;
+                VRPoll.cancelRequest(r.id).then(function () {
+                  requests = requests.filter(function (x) { return x.id !== r.id; });
+                  renderRequests();
+                  VRPoll.toast("Request cancelled");
+                }).catch(function (err) {
+                  cancelBtn.disabled = false;
+                  VRPoll.toast(err && err.message === "request-not-pending"
+                    ? "That request is no longer pending, so it can't be cancelled"
+                    : err && err.message === "not-your-request"
+                      ? "Only the device that made this request can cancel it"
+                      : "Couldn't cancel the request — try again");
+                });
+              });
+              actions.appendChild(cancelBtn);
+            }
             li.appendChild(actions);
             list.appendChild(li);
           });
