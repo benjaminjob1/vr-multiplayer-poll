@@ -2756,7 +2756,7 @@
             VRPoll.bindStoreLink(a, l.url);
             wrap.appendChild(a);
           });
-          if (dreamportMatch) wrap.appendChild(dreamportLinkEl(dreamportMatch));
+
           var vstate = suggestionVariantState(s, currentPollGames, dreamportMatch);
           if (vstate.normal || vstate.dreamport) {
             var note = document.createElement("p");
@@ -2809,6 +2809,13 @@
             });
           }
           det.appendChild(wrap);
+          // Extra Dreamport details + direct link + original game
+          // details (Ben, 27 Dec 2026), same block as the vote
+          // panel; original store links are in the row above.
+          if (dreamportMatch && typeof VRPoll.dreamportDetailsEl === "function") {
+            var dExtra = VRPoll.dreamportDetailsEl(dreamportMatch, { skipOriginalLinks: true });
+            if (dExtra) det.appendChild(dExtra);
+          }
           card.appendChild(head);
           // "Bump into top 10" (Ben, 29 Nov 2026): only when the Ben
           // & NeonOtter picks sort is active AND the bump is allowed

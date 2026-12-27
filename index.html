@@ -625,10 +625,6 @@
           a.textContent = "Browse Dreamport ↗";
           return a;
         }
-        function dreamportFact(label, value) {
-          if (value === null || value === undefined || value === "" || value === "unknown") return "";
-          return label + ": " + value;
-        }
         function renderDreamportPanel() {
           var box = document.getElementById("dreamport-options");
           if (!box) return;
@@ -726,6 +722,16 @@
               (entry.multiplayer && entry.multiplayer !== "unknown" ? " \u00b7 " + entry.multiplayer : "");
             main.appendChild(name);
             main.appendChild(meta);
+            // Direct link to this game on Dreamport (Ben, 27 Dec
+            // 2026), visible without expanding the details.
+            var direct = document.createElement("a");
+            direct.className = "dreamport-direct";
+            direct.href = VRPoll.dreamportGameUrl(entry.id);
+            direct.target = "_blank";
+            direct.rel = "noopener";
+            direct.textContent = "🌌 Open " + entry.name + " on Dreamport ↗";
+            direct.setAttribute("aria-label", "Open " + entry.name + " on Dreamport");
+            main.appendChild(direct);
             // Store links + cross-platform badge, same as a normal
             // vote option.
             if (links.length) {
@@ -803,27 +809,12 @@
                 dcn.textContent = "⚠️ " + sugg.crossNote;
                 det.appendChild(dcn);
               }
-              var facts = [
-                dreamportFact("Dreamport", entry.kind === "flat2vr" || entry.status === "licensed"
-                  ? "Flat2VR licensed" : "Community, you need your own copy"),
-                dreamportFact("Multiplayer", entry.multiplayer),
-                dreamportFact("Avatar ready", entry.avatarReady),
-                dreamportFact("Comfort", entry.comfort),
-                dreamportFact("Controller", entry.controller),
-                dreamportFact("Play style", entry.playStyle),
-                dreamportFact("Age rating", entry.ageRating ? entry.ageRating + "+" : ""),
-                dreamportFact("Install size", entry.installSizeGB ? entry.installSizeGB + " GB" : ""),
-                dreamportFact("Download size", entry.downloadSizeGB ? entry.downloadSizeGB + " GB" : ""),
-                dreamportFact("Price", typeof entry.price === "number"
-                  ? "£" + entry.price.toFixed(2) + (entry.discount ? " (" + entry.discount + "% off)" : "") : ""),
-                dreamportFact("Requirements", entry.requirements)
-              ].filter(Boolean);
-              if (facts.length) {
-                var fp = document.createElement("p");
-                fp.className = "dreamport-facts";
-                fp.textContent = "🌌 " + facts.join(" · ");
-                det.appendChild(fp);
-              }
+              // Extra Dreamport details + original game details
+              // (Ben, 27 Dec 2026): shared block from games.js.
+              // Direct link and original store links are already
+              // shown above on this row, so not repeated here.
+              var extra = VRPoll.dreamportDetailsEl(entry, { directLink: false, skipOriginalLinks: true });
+              if (extra) det.appendChild(extra);
               // Trailer/details link, fetched only once a Dreamport
               // option is expanded, same media route as normal games.
               var media = dreamportMedia[entry.id];
@@ -866,14 +857,6 @@
               label.appendChild(document.createTextNode("Pick via Dreamport"));
               row.appendChild(label);
             }
-            var view = document.createElement("a");
-            view.className = "dreamport-view";
-            view.href = VRPoll.dreamportGameUrl(entry.id);
-            view.target = "_blank";
-            view.rel = "noopener";
-            view.textContent = "View ↗";
-            view.setAttribute("aria-label", "View " + entry.name + " on Dreamport");
-            row.appendChild(view);
             list.appendChild(row);
           });
           box.appendChild(list);

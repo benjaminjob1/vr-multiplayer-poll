@@ -738,6 +738,160 @@
   function dreamportGameUrl(id) {
     return DREAMPORT_ORIGIN + "/?game=" + encodeURIComponent(id || "") + "#games-section";
   }
+
+  /* Extra Dreamport details (Ben, 27 Dec 2026): the expanded
+     details for a Dreamport option carry everything the Dreamport
+     card itself shows (type, platforms, avatar/comfort/mod risk,
+     controller, play style, sizes, requirements, source), a direct
+     link to that game on Dreamport, and the original game's own
+     details (Steam score, full price/sale info, original store
+     links). Shared by the vote panel, the poll game cards and the
+     suggested cards so they never drift apart. Personal Dreamport
+     marks are never in the catalogue, so nothing personal shows.
+     opts: { directLink: false } when the caller already shows the
+     direct link, { skipOriginalLinks: true } when the caller
+     already shows the original store links. */
+  function dreamportMoney(v) {
+    if (typeof v === "number" && isFinite(v)) return "£" + v.toFixed(2);
+    if (typeof v === "string" && v.trim()) return v.trim();
+    return "";
+  }
+  function dreamportDateText(v, withTime) {
+    if (!v) return "";
+    var d = new Date(v);
+    if (isNaN(d)) return "";
+    return d.toLocaleString("en-GB", withTime
+      ? { weekday: "short", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }
+      : { day: "numeric", month: "short", year: "numeric" });
+  }
+  function dreamportDetailsEl(entry, opts) {
+    if (!entry || !entry.id) return null;
+    opts = opts || {};
+    var wrap = document.createElement("div");
+    wrap.className = "dreamport-extra";
+    function head(text) {
+      var h = document.createElement("p");
+      h.className = "dreamport-extra-head";
+      h.textContent = text;
+      wrap.appendChild(h);
+    }
+    function para(text, cls) {
+      if (!text) return;
+      var el = document.createElement("p");
+      if (cls) el.className = cls;
+      el.textContent = text;
+      wrap.appendChild(el);
+    }
+    function fact(label, value) {
+      if (value === null || value === undefined || value === "" || value === "unknown") return "";
+      return label + ": " + value;
+    }
+    var licensed = entry.kind === "flat2vr" || entry.status === "licensed";
+    head("🌌 Dreamport details");
+    para([
+      fact("Type", licensed ? "Flat2VR licensed" : "Community, free with your own copy of the game"),
+      fact("Platforms", (entry.platforms || []).join(", ")),
+      fact("Multiplayer/co-op", entry.multiplayer),
+      fact("Avatar-ready", entry.avatarReady),
+      fact("Comfort", entry.comfort),
+      fact("Mod risk", entry.modRisk),
+      fact("Controller/hand", entry.controller),
+      fact("Seated/standing", entry.playStyle),
+      fact("Age rating", entry.ageRating ? entry.ageRating + "+" : ""),
+      fact("Install size", entry.installSizeGB ? entry.installSizeGB + " GB" : ""),
+      fact("Download size", entry.downloadSizeGB ? entry.downloadSizeGB + " GB" : ""),
+      fact("Dreamport votes tonight", entry.votes > 0 ? entry.votes : ""),
+      fact("Last checked on Dreamport", dreamportDateText(entry.lastChecked))
+    ].filter(Boolean).join(" · "), "dreamport-facts");
+    if (entry.requirements) para("Requirements: " + entry.requirements);
+    var linkRow = document.createElement("div");
+    linkRow.className = "game-links dreamport-extra-links";
+    if (opts.directLink !== false) {
+      var direct = document.createElement("a");
+      direct.className = "dreamport-direct";
+      direct.href = dreamportGameUrl(entry.id);
+      direct.target = "_blank";
+      direct.rel = "noopener";
+      direct.textContent = "🌌 Open " + entry.name + " on Dreamport ↗";
+      direct.setAttribute("aria-label", "Open " + entry.name + " on Dreamport");
+      linkRow.appendChild(direct);
+    }
+    if (entry.source) {
+      var src = document.createElement("a");
+      src.href = entry.source;
+      src.target = "_blank";
+      src.rel = "noopener";
+      src.textContent = "Dreamport source ↗";
+      linkRow.appendChild(src);
+    }
+    if (linkRow.children.length) wrap.appendChild(linkRow);
+    head("🎮 Original game details");
+    var price = dreamportMoney(entry.price);
+    var was = dreamportMoney(entry.priceInitial);
+    var priceText = "";
+    if (price === "Free") priceText = "Free on Steam";
+    else if (price) {
+      priceText = "Now " + price + (entry.discount ? " (-" + entry.discount + "%)" : "") + " on Steam";
+      if (entry.discount && was) priceText += ", was " + was;
+      var ends = dreamportDateText(entry.discountEndsAt, true);
+      if (entry.discount && ends) priceText += ". Sale ends " + ends + " (your time)";
+      else if (entry.discount) priceText += ". Steam has not published a sale end date";
+      else priceText += ". No sale on right now";
+    }
+    var history = (entry.priceHistory || []).filter(function (h) { return h && h.price != null; });
+    var lowest = history.slice().sort(function (a, b) {
+      var av = parseFloat(String(a.price).replace(/[^0-9.]/g, ""));
+      var bv = parseFloat(String(b.price).replace(/[^0-9.]/g, ""));
+      return (isNaN(av) ? 1e9 : av) - (isNaN(bv) ? 1e9 : bv);
+    })[0];
+    para([
+      fact("Steam score", typeof entry.steamScore === "number"
+        ? entry.steamScore + "% positive" + (entry.steamReviews ? " (" + Number(entry.steamReviews).toLocaleString("en-GB") + " reviews)" : "")
+        : ""),
+      priceText,
+      lowest && entry.discount
+        ? "Lowest seen on Dreamport: " + dreamportMoney(lowest.price) +
+          (dreamportDateText(lowest.at) ? " on " + dreamportDateText(lowest.at) : "")
+        : ""
+    ].filter(Boolean).join(" · "));
+    if (history.length) {
+      para("Price history on Dreamport: " + history.map(function (h) {
+        return (dreamportDateText(h.at) || h.at) + " " + dreamportMoney(h.price) +
+          (h.discount ? " (-" + h.discount + "%)" : "");
+      }).join(" · "));
+    }
+    if (!opts.skipOriginalLinks) {
+      var originals = [];
+      var seen = {};
+      Object.keys(entry.links || {}).forEach(function (k) {
+        var url = entry.links[k];
+        if (!url || seen[url]) return;
+        seen[url] = true;
+        originals.push({ label: k.charAt(0).toUpperCase() + k.slice(1), url: url });
+      });
+      if (entry.steamAppId) {
+        var steamUrl = "https://store.steampowered.com/app/" + entry.steamAppId + "/";
+        if (!seen[steamUrl]) originals.push({ label: "Steam", url: steamUrl });
+      }
+      if (originals.length) {
+        var orow = document.createElement("div");
+        orow.className = "game-links dreamport-extra-links";
+        originals.forEach(function (l) {
+          var a = document.createElement("a");
+          a.href = l.url;
+          a.target = "_blank";
+          a.rel = "noopener";
+          a.textContent = l.label + " (original game) ↗";
+          if (typeof bindStoreLink === "function") bindStoreLink(a, l.url);
+          orow.appendChild(a);
+        });
+        wrap.appendChild(orow);
+      } else {
+        para("No original store link listed for this one; you need your own copy to play it via Dreamport.");
+      }
+    }
+    return wrap;
+  }
   // Plain name for matching: emoji, parentheticals and punctuation
   // stripped, lower case, a trailing "VR" or "3D" dropped (the
   // catalogue calls the Flat2VR titles "... VR", the poll may not).
@@ -1038,20 +1192,13 @@
           flag.textContent = storeLabelForKey(k) + " (no link)";
           wrap.appendChild(flag);
         });
-        if (dreamportMatch && !(g.links || []).some(function (l) { return l.url === dreamportGameUrl(dreamportMatch.id); })) {
-          var dWrap = det.querySelector(".game-links");
-          if (!dWrap) {
-            dWrap = document.createElement("div");
-            dWrap.className = "game-links";
-            det.appendChild(dWrap);
-          }
-          var da = document.createElement("a");
-          da.className = "dreamport-link";
-          da.href = dreamportGameUrl(dreamportMatch.id);
-          da.target = "_blank";
-          da.rel = "noopener";
-          da.textContent = "🌌 Dreamport (Somnium Space) ↗";
-          dWrap.appendChild(da);
+        // Extra Dreamport details + direct link + original game
+        // details (Ben, 27 Dec 2026), same block as the vote
+        // panel. The card's own store links above are the original
+        // game's, so the block does not repeat them.
+        if (dreamportMatch) {
+          var dExtra = dreamportDetailsEl(dreamportMatch, { skipOriginalLinks: true });
+          if (dExtra) det.appendChild(dExtra);
         }
         card.appendChild(head);
         card.appendChild(det);
@@ -1353,6 +1500,7 @@
     fetchDreamportCatalogue: fetchDreamportCatalogue,
     matchDreamport: matchDreamport,
     dreamportGameUrl: dreamportGameUrl,
+    dreamportDetailsEl: dreamportDetailsEl,
     getDreamportAccount: getDreamportAccount,
     setDreamportAccount: setDreamportAccount,
     clearDreamportAccount: clearDreamportAccount,
