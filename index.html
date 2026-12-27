@@ -102,9 +102,9 @@
                  available once a suggestion is typed in. -->
             <div class="req-form other-suggestion" id="other-suggestion">
               <div>
-                <label for="other-suggestion-input">Search any game (for “Other”)</label>
-                <input id="other-suggestion-input" type="text" maxlength="120" placeholder="Search poll, Dreamport, suggested or Steam games…" autocomplete="off" />
-                <p class="vote-note" style="margin-top:6px;">Searches this week's poll, 🌌 Dreamport, other voters' Other suggestions, suggested games and Steam. Picking a poll or Dreamport result adds that option to the first question above; an Other suggestion fills Other with the same wording. Free text works too.</p>
+                <label for="other-suggestion-input">Other game (optional, only if you want to add one)</label>
+                <input id="other-suggestion-input" type="text" maxlength="120" placeholder="Optional: type a game name, search helps you enter it…" autocomplete="off" />
+                <p class="vote-note" style="margin-top:6px;"><strong>You do not need to fill this in to vote.</strong> Only pick Other above and use this box if you want to add a game that is not already listed. Searching is just a helper for entering it: it checks this week's poll, 🌌 Dreamport, other voters' Other suggestions, suggested games and Steam, and you can also just type the name yourself.</p>
                 <label class="other-request-check"><input type="checkbox" id="other-request-check" /> Also request this for next week's poll</label>
               </div>
             </div>
@@ -1330,7 +1330,7 @@
             if (VRPoll.isOtherOption(g.line)) {
               var hint = document.createElement("span");
               hint.className = "vote-other-hint";
-              hint.textContent = "Pick this to suggest your own game below";
+              hint.textContent = "Optional: pick this only if you want to add your own game below";
               wrap.appendChild(hint);
             }
             // Expandable full details (Ben, 2 Dec 2026): the same set
