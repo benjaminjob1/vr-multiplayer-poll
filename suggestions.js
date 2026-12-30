@@ -502,12 +502,13 @@
           },
           {
             name: "Roboquest VR", emoji: "🤖",
-            tag: "🌌 Dreamport · Flat2VR licensed · 2-player co-op",
-            blurb: "Fast roguelite FPS in VR, a licensed Flat2VR Dreamport inside Somnium Space.",
+            tag: "🌌 Dreamport · Flat2VR licensed · 2-player co-op, cross-platform Quest/SteamVR/PS VR2",
+            blurb: "Fast roguelite FPS in VR, a licensed Flat2VR Dreamport inside Somnium Space. Full cross-platform 2-player co-op across Quest, SteamVR and PS VR2.",
             pollKeys: ["roboquest"], pollExclude: [],
             steamScore: 87, steamReviews: 424, released: "2025-11-20", maxPlayers: 2,
             links: [
               { label: "Steam", url: "https://store.steampowered.com/app/3151760/" },
+              { label: "Meta Quest", url: "https://www.meta.com/en-gb/experiences/roboquest-vr/9269393463181825/" },
             ]
           },
           {
