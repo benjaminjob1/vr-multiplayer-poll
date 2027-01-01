@@ -216,10 +216,10 @@ env). This replaced Vercel Blob after the Hobby Blob advanced
 operations quota suspended every store for ~30 days. The old Blob
 stores are untouched: on a Cloudflare miss the code tries one Blob
 read and imports it, so unrecreated keys recover when Blob access
-resumes (~26 Jan 2027). Keys already recreated in Cloudflare (this
-week's poll state, new Dreamport accounts) will not auto-merge with
-the old Blob copies; merge manually then if needed. Do not delete
-the Blob stores.
+resumes (~26 Jan 2027). Weekly poll state, Dreamport accounts and the
+game list are the exception: they are never imported whole, only
+merged by the recovery job (see `RECOVERY.md`). Older poll weeks are
+therefore not imported. Do not delete the Blob stores.
 
 ## Blob recovery merge (automatic, Jan 2027)
 

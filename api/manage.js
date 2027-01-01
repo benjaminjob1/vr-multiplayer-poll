@@ -82,6 +82,7 @@
 
 const { json, readJsonBody, bearerToken } = require("../lib/http");
 const S = require("../lib/state");
+const { addTombstone, trackEmailRemovals } = require("../lib/tombstones");
 const Notify = require("../lib/notify");
 const EmailSubs = require("../lib/email-subs");
 const Dreamport = require("../lib/dreamport");
@@ -343,6 +344,9 @@ module.exports = async function handler(req, res) {
       const names = S.cleanVoterNames(body.names);
       if (names === null) return json(res, 400, { error: "bad-names" });
       const updated = await S.updateState(week, (s) => {
+        const kept = new Set(names.map((n) => n.toLowerCase()));
+        for (const gone of (s.voterNames || []).filter((n) => !kept.has(n.toLowerCase())))
+          addTombstone(s, "voterName", gone);
         s.voterNames = names;
         // A required voter removed from the voter-name list can no
         // longer vote as that name, so drop it from Required voters
@@ -476,7 +480,7 @@ module.exports = async function handler(req, res) {
         if (!existing && !notifyList.includes(oldEmail) && adminEmail !== oldEmail) {
           return json(res, 404, { error: "email-not-found" });
         }
-        const applyEdit = (s2) => {
+        const applyEdit = trackEmailRemovals((s2) => {
           S.ensureManageSecret(s2);
           s2.emailSubscriptions = S.mergeEmailSubscriptions(
             s2.emailSubscriptions, oldEmail, newEmail).subscriptions;
@@ -484,7 +488,7 @@ module.exports = async function handler(req, res) {
           const n = S.normaliseNotificationSettings(s2.notifications);
           n.emails = S.replaceEmailInList(n.emails, oldEmail, newEmail);
           s2.notifications = n;
-        };
+        });
         const updated = await S.updateState(week, applyEdit);
         await S.syncEmailSubscriptionsToOtherWeek(week, updated.emailSubscriptions);
         try { await S.updateState(S.nextWeekKey(), applyEdit); }
@@ -532,7 +536,7 @@ module.exports = async function handler(req, res) {
       const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
       if (email && !S.isValidEmail(email)) return json(res, 400, { error: "bad-email" });
       const prefs = S.cleanEmailPrefs(body.prefs);
-      const updated = await S.updateState(week, (s2) => {
+      const updated = await S.updateState(week, trackEmailRemovals((s2) => {
         S.ensureManageSecret(s2);
         if (!email || body.remove === true) {
           const target = email || s2.adminNotificationEmail;
@@ -556,7 +560,7 @@ module.exports = async function handler(req, res) {
           updatedAt: nowIso,
         }).subscriptions;
         s2.adminNotificationEmail = email;
-      });
+      }));
       await S.syncEmailSubscriptionsToOtherWeek(week, updated.emailSubscriptions);
       // Keep the admin-email pointer in step in the other week too.
       try {
@@ -621,14 +625,14 @@ module.exports = async function handler(req, res) {
       const existing = (targetState.votes || {})[body.id];
       if (!existing) return json(res, 404, { error: "vote-not-found" });
       if (body.action === "delete-vote") {
-        const removed = await S.updateState(targetWeek, (s2) => {
+        const removed = await S.updateState(targetWeek, trackEmailRemovals((s2) => {
           const gone = s2.votes[body.id] || {};
           delete s2.votes[body.id];
           s2.allVotesNotified = S.allVotesComplete(s2);
           s2.emailSubscriptions = S.removeEmailSubscription(
             s2.emailSubscriptions, S.emailIdentity(gone.name, gone.anonHash, body.id), "");
           s2.emailSubscriptions = S.removeEmailSubscription(s2.emailSubscriptions, "device:" + body.id, "");
-        });
+        }));
         await S.syncEmailSubscriptionsToOtherWeek(targetWeek, removed.emailSubscriptions);
         return json(res, 200, { ok: true, deleted: true, week: targetWeek });
       }
@@ -799,6 +803,7 @@ module.exports = async function handler(req, res) {
       }
       await S.updateState(week, (s) => {
         s.requests = (s.requests || []).filter((x) => x.id !== body.id);
+        addTombstone(s, "request", body.id);
       });
       return json(res, 200, { ok: true });
     }

@@ -30,6 +30,7 @@
 
 const { json, bearerToken } = require("../lib/http");
 const S = require("../lib/state");
+const { trackEmailRemovals } = require("../lib/tombstones");
 const EmailSubs = require("../lib/email-subs");
 const Dreamport = require("../lib/dreamport");
 
@@ -75,10 +76,10 @@ async function handleUnsubscribe(req, res, url) {
       const { state } = await S.readState(week);
       const sub = S.cleanEmailSubscriptions(state.emailSubscriptions).find((x) => x.id === id);
       if (sub && EmailSubs.verifyUnsubscribeToken(state.manageSecret, sub, token)) {
-        await S.updateState(week, (s) => {
+        await S.updateState(week, trackEmailRemovals((s) => {
           s.emailSubscriptions = S.cleanEmailSubscriptions(s.emailSubscriptions).filter((x) => x.id !== id);
           if (s.adminNotificationEmail === sub.email) s.adminNotificationEmail = "";
-        });
+        }));
       }
     }
   } catch (e) {

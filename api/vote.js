@@ -60,6 +60,7 @@ const { json, readJsonBody, bearerToken } = require("../lib/http");
 const Notify = require("../lib/notify");
 const EmailSubs = require("../lib/email-subs");
 const S = require("../lib/state");
+const { trackEmailRemovals } = require("../lib/tombstones");
 const Steam = require("../lib/steam");
 
 // Plain name for dedupe: strip emoji / parentheticals, lower-case.
@@ -128,7 +129,7 @@ module.exports = async function handler(req, res) {
       const ipHash = ipRaw ? crypto.createHash("sha256").update(ipRaw).digest("hex") : "";
       const rateLimited = ipHash &&
         S.cleanEmailSendLog(state.emailSendLog).filter((r) => r.ipHash === ipHash).length >= 30;
-      const updated = await S.updateState(week, (s) => {
+      const updated = await S.updateState(week, trackEmailRemovals((s) => {
         S.ensureManageSecret(s);
         if (!newEmail) {
           if (existing) s.emailSubscriptions = S.removeEmailSubscription(s.emailSubscriptions, "", oldEmail);
@@ -152,7 +153,7 @@ module.exports = async function handler(req, res) {
           s.notifications = n;
         }
         if (ipHash) s.emailSendLog = [...S.cleanEmailSendLog(s.emailSendLog), { ipHash, at: Date.now() }].slice(-200);
-      });
+      }));
       await S.syncEmailSubscriptionsToOtherWeek(week, updated.emailSubscriptions);
       try {
         const other = week === S.nextSundayKey() ? S.nextWeekKey() : S.nextSundayKey();
@@ -226,13 +227,13 @@ module.exports = async function handler(req, res) {
       const targetId = target[0];
       const deletedName = target[1].name || "";
       const deletedIdentity = S.emailIdentity(deletedName, target[1].anonHash, targetId);
-      const updated = await S.updateState(week, (s2) => {
+      const updated = await S.updateState(week, trackEmailRemovals((s2) => {
         delete s2.votes[targetId];
         s2.allVotesNotified = S.allVotesComplete(s2);
         // Deleting the vote removes its email subscription too.
         s2.emailSubscriptions = S.removeEmailSubscription(s2.emailSubscriptions, deletedIdentity, "");
         s2.emailSubscriptions = S.removeEmailSubscription(s2.emailSubscriptions, "device:" + targetId, "");
-      });
+      }));
       await S.syncEmailSubscriptionsToOtherWeek(week, updated.emailSubscriptions);
       const resultsVisible = updated.permissions.results === "everyone" || isAdmin;
       return json(res, 200, {
@@ -388,7 +389,7 @@ module.exports = async function handler(req, res) {
       ? S.cleanEmailSendLog(state.state.emailSendLog).filter((r) => r.ipHash === ipHash).length
       : 0;
     const confirmationRateLimited = ipSendCount >= 30;
-    const updated = await S.updateState(week, (s) => {
+    const updated = await S.updateState(week, trackEmailRemovals((s) => {
       // One named vote per name: drop any earlier vote under this name
       // from another device, in the same write (computed from the fresh
       // state inside the callback, so a retried write still sweeps).
@@ -451,7 +452,7 @@ module.exports = async function handler(req, res) {
       // away from a required name), so the next completing vote fires.
       if (S.allVotesComplete(s)) s.allVotesNotified = true;
       else if (s.allVotesNotified) s.allVotesNotified = false;
-    });
+    }));
     // Email notifications (never block the vote on a send failure).
     // One address, one email per event (Ben, 13 Dec 2026): when the
     // voter's own confirmation is due, it replaces the admin

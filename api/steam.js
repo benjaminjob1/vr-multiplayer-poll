@@ -26,6 +26,7 @@
 
 const { json, readJsonBody, bearerToken } = require("../lib/http");
 const S = require("../lib/state");
+const { addTombstone } = require("../lib/tombstones");
 const SL = require("../lib/steamlink");
 
 function originOf(req) {
@@ -170,6 +171,7 @@ module.exports = async function handler(req, res) {
         const links = S.normaliseSteamLinks(s.steamLinks || {});
         delete links[canonicalVoter];
         s.steamLinks = links;
+        addTombstone(s, "steamLink", canonicalVoter);
       });
       return json(res, 200, { ok: true, links: S.publicSteamLinks(updated.steamLinks) });
     }

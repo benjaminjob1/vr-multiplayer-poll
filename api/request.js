@@ -33,6 +33,7 @@
 const crypto = require("node:crypto");
 const { json, readJsonBody } = require("../lib/http");
 const S = require("../lib/state");
+const { addTombstone } = require("../lib/tombstones");
 const Steam = require("../lib/steam");
 const Notify = require("../lib/notify");
 
@@ -75,6 +76,7 @@ module.exports = async function handler(req, res) {
       if (body.action === "cancel") {
         await S.updateState(week, (s) => {
           s.requests = (s.requests || []).filter((r) => r.id !== body.id);
+          addTombstone(s, "request", body.id);
         });
         return json(res, 200, { ok: true, cancelled: body.id });
       }

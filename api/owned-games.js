@@ -36,6 +36,7 @@
 
 const { json, readJsonBody, bearerToken } = require("../lib/http");
 const S = require("../lib/state");
+const { addTombstone } = require("../lib/tombstones");
 const SL = require("../lib/steamlink");
 
 function steamAppIdFromUrl(url) {
@@ -221,6 +222,7 @@ module.exports = async function handler(req, res) {
       const l = (s.ownedGames && s.ownedGames[canonicalVoter]) || [];
       s.ownedGames = s.ownedGames || {};
       s.ownedGames[canonicalVoter] = l.filter((g) => g.name.toLowerCase() !== name.toLowerCase());
+      addTombstone(s, "ownedGame", canonicalVoter + "|" + name);
     });
     return json(res, 200, {
       ok: true,
